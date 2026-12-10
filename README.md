@@ -115,6 +115,8 @@ Vault 侧的 `60-Publish/<管理文件夹>/...` 只是源稿管理结构；公�
 - `SITE_URL`：例如 `https://example.com`
 - `BASE_PATH`：例如 `/` 或 `/blog`
 
+日常发布使用 Astro 静态站。需要在阿里云自托管 Quartz、站内索引服务和评论时，可以从本仓库恢复[微光集 ECS 备用部署](deploy/microlight/README.md)。只有启用该方案时才需要初始化微光集子模块。
+
 ## 文档
 
 - [发布指南](docs/publishing-guide.md)

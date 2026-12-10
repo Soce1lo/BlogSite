@@ -1,0 +1,4 @@
+[submodule "vendor/mirco-light"]
+	path = vendor/mirco-light
+	url = https://github.com/GoblinCwl/mirco-light.git
+	shallow = true

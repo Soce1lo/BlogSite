@@ -1,0 +1,25 @@
+[Unit]
+Description=Collect lifecycle state for the Soce1lo MicroLight Compose project
+After=docker.service
+
+[Service]
+Type=oneshot
+Environment=MICROLIGHT_PROJECT=soce1lo-microlight
+Environment=MICROLIGHT_JOURNAL=/run/soce1lo-microlight-observer/journal
+EnvironmentFile=-/etc/soce1lo-microlight-observer.conf
+RuntimeDirectory=soce1lo-microlight-observer
+RuntimeDirectoryMode=0711
+BindPaths=/opt/soce1lo-microlight/runtime/chronicle:/run/soce1lo-microlight-observer/journal:norbind
+ExecStart=/usr/bin/python3 -I /usr/local/libexec/soce1lo-microlight-observer.py
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateNetwork=true
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID
+TimeoutStartSec=30

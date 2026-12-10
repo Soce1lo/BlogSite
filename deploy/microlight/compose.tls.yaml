@@ -1,0 +1,7 @@
+services:
+  nginx:
+    ports:
+      - "${HTTPS_BIND:-0.0.0.0}:${HTTPS_PORT:-443}:8443"
+    volumes:
+      - ./runtime-config/nginx/tls.conf:/etc/nginx/conf.d/tls.conf:ro
+      - ./runtime/tls:/etc/nginx/tls:ro

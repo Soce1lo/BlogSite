@@ -1,0 +1,10 @@
+/.env
+/content/
+/public/
+/runtime/
+/integrations/
+/upstream/
+/.content-releases/
+/.theme-backups/
+/tools/
+__pycache__/

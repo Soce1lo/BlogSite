@@ -1,0 +1,31 @@
+# The deployed Quartz fork can reload its own source without rebuilding its dependencies.
+x-quartz-ecs: &quartz-ecs
+  environment:
+    NODE_OPTIONS: --max-old-space-size=800
+  volumes:
+    - ./upstream/quartz/quartz:/usr/src/app/quartz
+    - ./upstream/quartz/quartz.config.ts:/usr/src/app/quartz.config.ts:ro
+    - ./upstream/quartz/quartz.layout.ts:/usr/src/app/quartz.layout.ts:ro
+
+services:
+  quartz:
+    <<: *quartz-ecs
+  quartz-watch:
+    <<: *quartz-ecs
+  mysql:
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_bin
+      - --skip-name-resolve
+      - --innodb-buffer-pool-size=128M
+      - --max-connections=60
+      - --temptable-max-ram=64M
+      - --performance-schema=OFF
+  server:
+    environment:
+      GOMEMLIMIT: 240MiB
+      GOMAXPROCS: "2"
+  artalk:
+    environment:
+      GOMEMLIMIT: 144MiB
+      GOMAXPROCS: "2"

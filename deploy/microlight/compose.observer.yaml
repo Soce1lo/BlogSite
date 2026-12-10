@@ -1,0 +1,16 @@
+services:
+  server:
+    environment:
+      QUARTZ_SERVICE_OBSERVER: "1"
+  nginx:
+    healthcheck:
+      test: [CMD, wget, -q, --spider, -T, "3", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 4s
+      retries: 3
+  artalk:
+    healthcheck:
+      test: [CMD, wget, -q, --spider, -T, "3", "http://127.0.0.1:23366/api/v2/version"]
+      interval: 10s
+      timeout: 4s
+      retries: 3

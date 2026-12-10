@@ -1,0 +1,8 @@
+**
+!upstream/
+!upstream/quartz-server/
+!upstream/quartz-server/**
+!runtime-config/
+!runtime-config/customize-server.py
+!runtime-config/empty-integrations.sql
+!runtime-config/server-entrypoint.sh
