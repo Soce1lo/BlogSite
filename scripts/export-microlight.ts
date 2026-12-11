@@ -3,10 +3,11 @@ import { copyFile, lstat, mkdir, readFile, realpath, writeFile } from "node:fs/p
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import matter from "gray-matter";
-import type { SiteEntry } from "../src/lib/content";
+import mediaExtensions from "../deploy/microlight/media-extensions.json" with { type: "json" };
+import { hasDraftProvenanceMismatch, type SiteEntry } from "../src/lib/content";
 import { isFileUrl, isLocalAbsolutePathLeak, isPrivateVaultPathLeak } from "./check-publish-content";
 import { buildMicrolightNavigation } from "./microlight-navigation";
-import { splitFencedCodeSegments } from "./utils/markdown";
+import { rewriteMarkdownDestinations } from "./utils/markdown-destinations";
 import { isPathInside, toPosixPath, walkFiles } from "./utils/path";
 
 const collections = ["blog", "notes", "projects"] as const;
@@ -72,6 +73,9 @@ async function readEntries(root: string) {
     for (const file of await walkFiles(directory, { extensions: [".md", ".mdx"] })) {
       const original = toPosixPath(path.relative(directory, file));
       const { data, content } = matter(await readFile(file, "utf8"), {});
+      if (hasDraftProvenanceMismatch(data)) {
+        throw new Error(`${collection}/${original} 的受管副本缺少已发布来源状态`);
+      }
       if (data.draft === true || data.sourcePublishStatus === "draft" || data.publish_status === "private") {
         drafts++;
         continue;
@@ -80,9 +84,6 @@ async function readEntries(root: string) {
       const route = `${collection}/${original.replace(/\.mdx?$/iu, "")}`;
       const filename = `${route}.md`;
       if (data.draft !== undefined && data.draft !== false) throw new Error(`${filename} 的 draft 必须为布尔值`);
-      if (data.managedBy === "vault-sync" && data.sourcePublishStatus !== "published") {
-        throw new Error(`${filename} 缺少已发布来源状态`);
-      }
       if (data.visibility !== "public" && data.visibility !== "unlisted") {
         throw new Error(`${filename} 缺少有效的 visibility`);
       }
@@ -139,24 +140,16 @@ function rewriteLinks(entry: Entry, entries: ReadonlyMap<string, Entry>, assets:
       /\.[a-z\d]+$/iu.test(target) && !/\.html?$|\.mdx?$/iu.test(target) &&
       target.split("/").every((part) => assetSegment.test(part))
     ) {
+      if (!mediaExtensions.includes(path.posix.extname(target).toLowerCase())) {
+        throw new Error(`${entry.filename} 引用了 ECS 内容包不支持的附件: ${target}`);
+      }
       assets.add(target);
       return `${url.pathname.slice(withinBase ? siteBase.length : 0)}${url.hash}`;
     }
     throw new Error(`${entry.filename} 中的本地引用没有可导出的目标: ${destination}`);
   }
 
-  // The reviewed copies use inline Markdown links and images. Preserve code spans and fences.
-  const pattern = /(?<![\\`])(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)|(?<!\\)(!?\[[^\]\r\n]*\]\([ \t]*)(?:<([^<>\r\n]+)>|([^()\s<>]+))(?=(?:[ \t]+(?:"[^"\r\n]*"|'[^'\r\n]*'|\([^()\r\n]*\)))?[ \t]*\))/gu;
-  const markdown = splitFencedCodeSegments(entry.markdown).map((segment) =>
-    segment.fencedCode ? segment.content : segment.content.replace(
-      pattern,
-      (match, code: string | undefined, start: string, angle: string | undefined, bare: string) => {
-        if (code) return match;
-        const target = rewrite(angle ?? bare, start.startsWith("!"));
-        return angle === undefined ? `${start}${target}` : `${start}<${target}>`;
-      },
-    ),
-  ).join("");
+  const markdown = rewriteMarkdownDestinations(entry.markdown, rewrite);
   return { markdown, links };
 }
 
@@ -172,9 +165,9 @@ export async function exportMicrolight(outputPath: string, sourceRoot = repoRoot
     .filter((entry) => entry.visibility === "unlisted")
     .map((entry) => entry.filename)
     .sort();
-  const aboutPath = path.join(root, "src", "pages", "about.astro");
+  const aboutPath = path.join(root, "src", "data", "about.json");
   if (withNavigation && await realpath(aboutPath) !== aboutPath) {
-    throw new Error("关于页不可使用符号链接");
+    throw new Error("关于页文案不可使用符号链接");
   }
   const navigation = withNavigation
     ? buildMicrolightNavigation(await readFile(aboutPath, "utf8"), publicEntries)

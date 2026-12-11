@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import stat
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -110,6 +111,48 @@ class ContentReleaseTests(unittest.TestCase):
         asset.symlink_to(self.root / ".env")
         with self.assertRaisesRegex(release.ReleaseError, "存在链接"):
             release.run(self.root, "register", self.previous)
+
+
+class ExportedContentReleaseTests(unittest.TestCase):
+    def test_register_reads_the_exporters_package_and_both_reject_unsupported_media(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = Path(temporary).resolve()
+            site, package, deployment = (workspace / name for name in ("site", "package", "deployment"))
+            for collection in ("blog", "notes", "projects"):
+                (site / "src/content" / collection).mkdir(parents=True)
+            assets = site / "public/images"
+            assets.mkdir(parents=True)
+            article = site / "src/content/notes/example.md"
+            metadata = "---\ntitle: Example\ndescription: Note\ncategory: Test\npubDate: 2026-01-01\nvisibility: public\n---\n"
+
+            def export_asset(filename, output):
+                (assets / filename).write_bytes(b"fixture")
+                article.write_text(metadata + f"[Attachment](/images/{filename})\n", encoding="utf-8")
+                return subprocess.run([
+                    "node", "--import", "tsx", "--input-type=module", "-e",
+                    "import { exportMicrolight } from './scripts/export-microlight.ts'; "
+                    "await exportMicrolight(process.argv[2], process.argv[1]);",
+                    str(site), str(output),
+                ], cwd=SCRIPT.parents[2], text=True, capture_output=True)
+
+            exported = export_asset("cover.PNG", package)
+            self.assertEqual(exported.returncode, 0, exported.stderr)
+            chronicle = deployment / "runtime/chronicle"
+            chronicle.mkdir(parents=True)
+            (deployment / "compose.yaml").write_text("services: {}\n", encoding="utf-8")
+            shutil.copytree(package / "content", deployment / "content")
+            shutil.copyfile(package / release.POLICY, chronicle / release.POLICY)
+            registered = release.run(deployment, "register", package)
+            self.assertEqual(release.run(deployment, "verify")["release"], registered["release"])
+
+            rejected = workspace / "rejected"
+            exported = export_asset("table.csv", rejected)
+            self.assertNotEqual(exported.returncode, 0)
+            self.assertIn("images/table.csv", exported.stderr)
+            self.assertFalse(rejected.exists())
+            (package / "content/images/table.csv").write_bytes(b"fixture")
+            with self.assertRaisesRegex(release.ReleaseError, "images/table.csv"):
+                release.run(deployment, "install", package)
 
 
 if __name__ == "__main__":

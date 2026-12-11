@@ -3,6 +3,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import matter from "gray-matter";
 import publishConfig from "../publish.config";
+import { hasDraftProvenanceMismatch } from "../src/lib/content";
 import { splitFencedCodeSegments } from "./utils/markdown";
 import { isDailySourcePath, toPosixPath, walkFiles } from "./utils/path";
 
@@ -177,16 +178,12 @@ export async function checkPublishContent(
       }
     }
 
-    if (
-      parsed.data.managedBy === "vault-sync" &&
-      parsed.data.draft === false &&
-      parsed.data.sourcePublishStatus !== "published"
-    ) {
+    if (hasDraftProvenanceMismatch(parsed.data)) {
       addIssue(
         errors,
         relativePath,
         "draft-provenance-mismatch",
-        "draft: false 必须来自 publish_status: published",
+        "生成详情页的受管副本必须来自 publish_status: published",
       );
     }
 

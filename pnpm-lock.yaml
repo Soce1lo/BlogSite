@@ -20,6 +20,18 @@ importers:
       gray-matter:
         specifier: ^4.0.3
         version: 4.0.3
+      micromark:
+        specifier: ^4.0.2
+        version: 4.0.2
+      micromark-extension-gfm:
+        specifier: ^3.0.0
+        version: 3.0.0
+      micromark-util-decode-string:
+        specifier: ^2.0.1
+        version: 2.0.1
+      micromark-util-normalize-identifier:
+        specifier: ^2.0.1
+        version: 2.0.1
     devDependencies:
       '@astrojs/check':
         specifier: ^0.9.9

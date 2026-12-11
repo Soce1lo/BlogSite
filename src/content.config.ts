@@ -1,6 +1,7 @@
 import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
+import { hasDraftProvenanceMismatch } from "./lib/content";
 
 const contentSchema = z.object({
   title: z.string().min(1),
@@ -18,6 +19,9 @@ const contentSchema = z.object({
   seriesOrder: z.number().optional(),
   topic: z.string().min(1).optional(),
   outputKind: z.enum(["thought", "learned", "built", "revised"]).optional(),
+}).refine((data) => !hasDraftProvenanceMismatch(data), {
+  path: ["sourcePublishStatus"],
+  message: "生成详情页的受管副本必须来自 publish_status: published",
 });
 
 const blog = defineCollection({

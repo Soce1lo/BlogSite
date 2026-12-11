@@ -5,6 +5,7 @@ import path from "node:path";
 import { test, type TestContext } from "node:test";
 import matter from "gray-matter";
 import { exportMicrolight } from "../scripts/export-microlight";
+import type { AboutContent } from "../src/lib/about";
 
 async function setup(t: TestContext) {
   const workspace = await mkdtemp(path.join(tmpdir(), "microlight-export-test-"));
@@ -119,6 +120,55 @@ test("站内链接指向草稿时，导出在写入前失败", async (t) => {
   await assert.rejects(access(output), { code: "ENOENT" });
 });
 
+test("ECS 导出收录嵌套标签和实际引用的 Markdown 附件", async (t) => {
+  const { repo, output, entry } = await setup(t);
+  const source = [
+    '![封面 [示意]](</BlogSite/images/cover.PNG> "封面标题")',
+    "[![缩略图][ cover ]][full]",
+    "![cover][] 和 [full]",
+    "[外链][outside]",
+    "",
+    '[cover]: </BlogSite/images/cover.PNG> "参考标题"',
+    '[full]:',
+    '  /BlogSite/images/full.svg',
+    "  '完整图标题'",
+    "[outside]: <https://example.com/file.csv>",
+    "[unused]: /BlogSite/images/unused.csv",
+    "",
+    "    [缩进代码](/BlogSite/images/code.csv)",
+    "",
+    "> ```md",
+    "> [围栏代码](/BlogSite/images/code.csv)",
+    "> ```",
+    "",
+    "`[行内代码](/BlogSite/images/code.csv)`",
+    "",
+  ].join("\n");
+  await entry("blog/media.md", source);
+  await writeFile(path.join(repo, "public/images/cover.PNG"), "png");
+  await writeFile(path.join(repo, "public/images/full.svg"), "<svg/>");
+
+  const result = await exportMicrolight(output, repo);
+  assert.equal(result.assets, 2);
+  assert.equal(await readFile(path.join(output, "content/images/cover.PNG"), "utf8"), "png");
+  assert.equal(await readFile(path.join(output, "content/images/full.svg"), "utf8"), "<svg/>");
+  const exported = matter(await readFile(path.join(output, "content/blog/media.md"), "utf8")).content;
+  assert.equal(exported, source.replace(/\/BlogSite(?=\/images\/(?:cover\.PNG|full\.svg))/gu, ""));
+});
+
+test("ECS 导出在创建输出前拒绝嵌套标签和引用式链接中的 CSV", async (t) => {
+  const { repo, output, entry } = await setup(t);
+  await writeFile(path.join(repo, "public/images/report.csv"), "name,value\n");
+  for (const body of [
+    "[报告 [明细]](/BlogSite/images/report.csv)",
+    "[报告][csv]\n\n[csv]: /BlogSite/images/report.csv",
+  ]) {
+    await entry("blog/media.md", body);
+    await assert.rejects(exportMicrolight(output, repo), /blog\/media\.md.*images\/report\.csv/u);
+    await assert.rejects(access(output), { code: "ENOENT" });
+  }
+});
+
 test("导出拒绝位于仓库内的目标和指向外部的 public 资源链接", async (t) => {
   const { workspace, repo, output, entry } = await setup(t);
   const outside = path.join(workspace, "outside.svg");
@@ -132,14 +182,37 @@ test("导出拒绝位于仓库内的目标和指向外部的 public 资源链接
 
 test("关于和探索主题复用公开正文和文章关系，单独排除在公开文章索引外", async (t) => {
   const { repo, output, entry } = await setup(t);
-  const about = [
-    '<BaseLayout title="关于 Soce1lo" description="作者摘要">',
-    "<h1>关于 Soce1lo</h1><p>作者署语。</p>",
-    '<article><p>作者公开正文。<a href={withBase("rss.xml")}>订阅</a></p></article>',
-    "</BaseLayout>",
-  ].join("\n");
-  await mkdir(path.join(repo, "src/pages"));
-  await writeFile(path.join(repo, "src/pages/about.astro"), about);
+  const about = {
+    title: "关于作者",
+    description: "作者摘要",
+    eyebrow: "关于",
+    intro: "作者署语。",
+    lead: "作者公开正文。<script>&",
+    paragraphs: ["学习经历。"],
+    trace: {
+      title: "处理问题",
+      steps: [{ label: "证据", title: "验证", description: "查验事实。" }],
+    },
+    writing: {
+      title: "关于写作",
+      description: "重读记录。",
+      steps: [{ title: "复盘", description: "还原约束。" }],
+    },
+    boundaries: {
+      title: "公开边界",
+      public: { label: "可以公开", title: "公共价值", items: ["验证方法。"] },
+      private: { label: "保留私人", title: "私人上下文", items: ["私人草稿。"] },
+    },
+    start: {
+      title: "开始阅读",
+      parts: [
+        { link: "blog", label: "思考" }, "、", { link: "notes", label: "学习" }, "和",
+        { link: "projects", label: "项目" }, "，或者", { link: "rss", label: "[订阅]" },
+      ],
+    },
+  } satisfies AboutContent;
+  await mkdir(path.join(repo, "src/data"));
+  await writeFile(path.join(repo, "src/data/about.json"), JSON.stringify(about));
   await entry("blog/obsidian-personal-knowledge-management-skill.md", "文章原文", {
     title: "知识系统总览",
     series: "KnowledgeVault 实践",
@@ -166,13 +239,18 @@ test("关于和探索主题复用公开正文和文章关系，单独排除在�
   const readPage = async (file: string) => matter(await readFile(path.join(output, "content", file), "utf8"));
   const aboutPage = await readPage("about.md");
   assert.deepEqual(aboutPage.data, {
-    title: "关于 Soce1lo",
+    title: "关于作者",
     description: "作者摘要",
     publish: true,
     navigation: true,
   });
   assert.match(aboutPage.content, /作者署语。/u);
-  assert.match(aboutPage.content, /作者公开正文。<a href="\/index.xml">订阅<\/a>/u);
+  assert.match(aboutPage.content, /作者公开正文。&#60;script&#62;&#38;/u);
+  assert.match(aboutPage.content, /## 处理问题\n\n- 证据 \*\*验证\*\*/u);
+  assert.match(aboutPage.content, /## 关于写作\n\n重读记录。\n\n1\. \*\*复盘\*\*还原约束。/u);
+  assert.match(aboutPage.content, /### 公共价值[\s\S]+### 私人上下文[\s\S]+## 开始阅读/u);
+  assert.ok(aboutPage.content.includes("[思考](/blog/)、[学习](/notes/)和[项目](/projects/)，或者[&#91;订阅&#93;](/index.xml)"));
+  assert.doesNotMatch(aboutPage.content, /<script>|about-trace|withBase|rss\.xml/u);
   const explore = await readPage("explore/index.md");
   assert.match(explore.content, /\]\(\/explore\/knowledge-systems\)/u);
   assert.match(explore.content, /\]\(\/blog\/obsidian-personal-knowledge-management-skill\)/u);

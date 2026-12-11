@@ -18,8 +18,7 @@ POLICY = "content-policy.json"
 KEYS = {"ignorePatterns", "unlistedPatterns", "directoryHiddenPatterns"}
 ARTICLE = re.compile(r"(?:blog|notes|projects)/(?:[a-z0-9-]+/)*[a-z0-9-]+\.md")
 NAVIGATION = re.compile(r"about\.md|explore/[a-z0-9-]+\.md")
-MEDIA = {".avif", ".gif", ".ico", ".jpeg", ".jpg", ".mp3", ".mp4", ".ogg",
-         ".pdf", ".png", ".svg", ".wav", ".webm", ".webp"}
+MEDIA = frozenset(json.loads(Path(__file__).with_name("media-extensions.json").read_text(encoding="utf-8")))
 
 
 class ReleaseError(Exception):

@@ -7,7 +7,7 @@ import test from "node:test";
 import { promisify } from "node:util";
 import type { SiteEntry } from "../src/lib/content";
 import { buildSearchItems, serializeForInlineJson } from "../src/lib/search";
-import { prefixBaseInHtmlImageSources } from "../src/lib/site";
+import { prefixBaseInHtmlImageSources, withBase } from "../src/lib/site";
 import { buildTagGroups, tagId } from "../src/lib/tags";
 
 const projectRoot = path.resolve(import.meta.dirname, "..");
@@ -272,14 +272,13 @@ test("RSS 聚合三个公开集合并排除 starter 内容", async () => {
   assert.doesNotMatch(rss, /BlogSite V1/);
 });
 
-test("首页与 About 呈现 Soce1lo 的成长输出结构和公开管道", async () => {
+test("首页呈现 Soce1lo 的成长输出结构", async () => {
   const outputLogPath = path.join(projectRoot, "src/components/OutputLog.astro");
   const longThreadsPath = path.join(projectRoot, "src/components/LongThreads.astro");
   assert.equal(existsSync(outputLogPath), true, "缺少 OutputLog 组件");
   assert.equal(existsSync(longThreadsPath), true, "缺少 LongThreads 组件");
 
   const home = await readProjectFile("src/pages/index.astro");
-  const about = await readProjectFile("src/pages/about.astro");
   const outputLog = await readProjectFile("src/components/OutputLog.astro");
   const longThreads = await readProjectFile("src/components/LongThreads.astro");
 
@@ -297,19 +296,30 @@ test("首页与 About 呈现 Soce1lo 的成长输出结构和公开管道", asyn
   assert.match(outputLog, /getOutputLabel/);
   assert.match(longThreads, /class="long-threads"/);
   assert.match(longThreads, /最近发布于/);
+});
 
-  assert.match(about, /关于 Soce1lo/);
-  assert.match(about, /我是一名软件工程师/);
-  assert.doesNotMatch(about, /长期建设者|研究型工程师|INTJ|STM32|板上验证|板上实验/);
-  assert.match(about, /class="about-trace"/);
-  assert.doesNotMatch(about, /about-principle/);
-  assert.match(about, /关于这里的文字/);
-  assert.match(about, /捕捉/);
-  assert.match(about, /复盘/);
-  assert.match(about, /公开什么/);
-  assert.match(about, /不公开什么/);
-  assert.match(about, /class="about-boundaries"/);
-  assert.doesNotMatch(about, /\/Users\//);
+test("关于页构建产物保留公开正文、页面语义和站内链接", async () => {
+  await buildProject();
+  const html = await readProjectFile("dist/about/index.html");
+  assert.match(html, /<h1>关于 Soce1lo<\/h1>\s*<p>把好奇心变成可验证的理解。<\/p>/u);
+  const article = html.match(/<article class="prose about-content">([\s\S]+?)<\/article>/u)?.[1];
+  assert.ok(article);
+  assert.match(article, /<p class="lead">我是一名软件工程师/u);
+  assert.doesNotMatch(article, /长期建设者|研究型工程师|INTJ|STM32|板上验证|板上实验|about-principle|\/Users\//u);
+  assert.match(article, /<section class="about-trace" aria-labelledby="about-trace-heading">\s*<h2 id="about-trace-heading">我如何理解和处理问题<\/h2>/u);
+  assert.match(article, /<h2>关于这里的文字<\/h2>[\s\S]+<ol class="about-pipeline">\s*<li><strong>捕捉<\/strong>[\s\S]+<li><strong>复盘<\/strong>/u);
+  assert.match(article, /<h2>公开什么，不公开什么<\/h2>\s*<div class="about-boundaries">/u);
+  assert.match(article, /<section class="about-boundary about-boundary--private">[\s\S]+<h3>不该被公开的上下文<\/h3>/u);
+
+  const routes = [...article.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/gu)]
+    .map(([, href, label]) => [href, label]);
+  const base = process.env.BASE_PATH ?? "/";
+  assert.deepEqual(routes, [
+    [withBase("blog/", base), "思考"],
+    [withBase("notes/", base), "学习"],
+    [withBase("projects/", base), "项目"],
+    [withBase("rss.xml", base), "RSS 订阅"],
+  ]);
 });
 
 test("文章详情构建产物只暴露一个 canonical H1", async () => {

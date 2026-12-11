@@ -1,5 +1,6 @@
 import matter from "gray-matter";
 import { siteProfile } from "../src/data/site-profile";
+import { aboutRoute, type AboutContent } from "../src/lib/about";
 import type { SiteEntry } from "../src/lib/content";
 import { buildExploreItems, filterExploreItems, readExploreFilters } from "../src/lib/explore";
 import { resolveThreads } from "../src/lib/output";
@@ -8,30 +9,45 @@ function navigationPage(title: string, description: string, body: string): strin
   return matter.stringify(body, { title, description, publish: true, navigation: true });
 }
 
-function aboutPage(source: string): string {
-  const title = source.match(/<BaseLayout\s+title="([^"]+)"/u)?.[1];
-  const description = source.match(/<BaseLayout[^>]+\bdescription="([^"]+)"/u)?.[1];
-  const intro = source.match(/<\/h1>\s*<p>([^<]+)<\/p>/u)?.[1];
-  const article = source.match(/<article\b[^>]*>([\s\S]+)<\/article>/u)?.[1];
-  if (!title || !description || !intro || !article) {
-    throw new Error("关于页布局已变化，请核对公开正文的提取范围");
-  }
+function aboutText(value: string): string {
+  // Encode ASCII punctuation and line breaks so copy stays literal in every Markdown context.
+  return value.replace(/[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e\r\n]/gu,
+    (character) => `&#${character.charCodeAt(0)};`);
+}
 
-  const links: Record<string, string> = {
-    "blog/": "/blog/",
-    "notes/": "/notes/",
-    "projects/": "/projects/",
-    "rss.xml": "/index.xml",
-  };
-  const body = article.trim().replace(/^ {4}/gmu, "").replace(
-    /href=\{withBase\("([^"]+)"\)\}/gu,
-    (_, target: string) => {
-      if (!Object.hasOwn(links, target)) throw new Error(`关于页新增链接需核对: ${target}`);
-      return `href="${links[target]}"`;
-    },
-  );
-  if (/[{}]/u.test(body)) throw new Error("关于页包含需要转换的 Astro 表达式");
-  return navigationPage(title, description, `${intro}\n\n${body}\n`);
+function aboutPage(source: string): string {
+  const about: AboutContent = JSON.parse(source);
+  const { title, description, intro, lead, paragraphs, trace, writing, boundaries, start } = about;
+  if (typeof title !== "string" || !title || typeof description !== "string" || !description) {
+    throw new Error("关于页缺少标题或描述");
+  }
+  const body = [
+    aboutText(intro),
+    aboutText(lead),
+    ...paragraphs.map(aboutText),
+    `## ${aboutText(trace.title)}`,
+    trace.steps.map((step) =>
+      `- ${aboutText(step.label)} **${aboutText(step.title)}**\n  ${aboutText(step.description)}`,
+    ).join("\n"),
+    `## ${aboutText(writing.title)}`,
+    aboutText(writing.description),
+    writing.steps.map((step, index) =>
+      `${index + 1}. **${aboutText(step.title)}**${aboutText(step.description)}`,
+    ).join("\n"),
+    `## ${aboutText(boundaries.title)}`,
+    ...[boundaries.public, boundaries.private].flatMap((section) => [
+      aboutText(section.label),
+      `### ${aboutText(section.title)}`,
+      section.items.map((item) => `- ${aboutText(item)}`).join("\n"),
+    ]),
+    `## ${aboutText(start.title)}`,
+    start.parts.map((part) =>
+      typeof part === "string"
+        ? aboutText(part)
+        : `[${aboutText(part.label)}](${aboutRoute(part.link).microlight})`,
+    ).join(""),
+  ];
+  return navigationPage(title, description, body.join("\n\n"));
 }
 
 function text(value: string): string {

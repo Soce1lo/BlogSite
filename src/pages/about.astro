@@ -1,94 +1,65 @@
 ---
+import about from "../data/about.json";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { aboutRoute } from "../lib/about";
 import { withBase } from "../lib/site";
 ---
 
-<BaseLayout
-  title="关于 Soce1lo"
-  description="这里记录我的学习、实践，以及由此展开的思考。"
->
+<BaseLayout title={about.title} description={about.description}>
   <header class="page-heading">
-    <p class="eyebrow">ABOUT / 关于</p>
-    <h1>关于 Soce1lo</h1>
-    <p>把好奇心变成可验证的理解。</p>
+    <p class="eyebrow">{about.eyebrow}</p>
+    <h1>{about.title}</h1>
+    <p>{about.intro}</p>
   </header>
 
   <article class="prose about-content">
-    <p class="lead">
-      我是一名软件工程师，喜欢探究事物如何运转，也关心不同知识之间的联系。面对一个问题，我习惯先理解它的来由、条件和影响，再决定如何行动。我看重经过推敲的判断，也愿意在事实与实践面前修正自己的看法。
-    </p>
-
-    <p>
-      学习对我而言，是一个不断回看、联系和重新理解的过程。过去读过的东西、做过的事情，常常会在新的问题中显出不同的意义。我希望把这些经验慢慢组织起来，形成自己的认识，用来判断方向、解决问题，也拓宽看待事物的视野。
-    </p>
-
-    <p>
-      这里记录我的学习、实践，以及由此展开的思考。写作让我有机会把一个问题想得更深，把一个判断说得更清楚。我希望这些文字经得起日后的重读，也能在与你的交流中，生出新的理解。
-    </p>
+    <p class="lead">{about.lead}</p>
+    {about.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
 
     <section class="about-trace" aria-labelledby="about-trace-heading">
-      <h2 id="about-trace-heading">我如何理解和处理问题</h2>
+      <h2 id="about-trace-heading">{about.trace.title}</h2>
       <div class="about-trace__steps">
-        <div class="about-trace__step">
-          <span class="about-trace__label">问题</span>
-          <strong>先看约束</strong>
-          <p>把目标、边界和未知说清楚，不急着用熟悉的答案覆盖问题。</p>
-        </div>
-        <div class="about-trace__step">
-          <span class="about-trace__label">证据</span>
-          <strong>再做验证</strong>
-          <p>分清事实、选择、计划与假设，用最小实验让判断接受现实检查。</p>
-        </div>
-        <div class="about-trace__step">
-          <span class="about-trace__label">留痕</span>
-          <strong>最后成记录</strong>
-          <p>留下取舍、失败和限制，让以后能够复查，也让经验能够继续生长。</p>
-        </div>
+        {about.trace.steps.map((step) => (
+          <div class="about-trace__step">
+            <span class="about-trace__label">{step.label}</span>
+            <strong>{step.title}</strong>
+            <p>{step.description}</p>
+          </div>
+        ))}
       </div>
     </section>
 
-    <h2>关于这里的文字</h2>
-    <p>
-      写作时，我会重新梳理问题的来由、判断的依据和实践中的取舍，让文章能够独立被理解，也为以后的回看留下线索。
-    </p>
+    <h2>{about.writing.title}</h2>
+    <p>{about.writing.description}</p>
     <ol class="about-pipeline">
-      <li><strong>捕捉</strong><span>从工作、阅读和生活中的真实问题开始，不急着把它们整理成结论。</span></li>
-      <li><strong>复盘</strong><span>还原当时的约束、判断、证据和仍未解决的部分。</span></li>
-      <li><strong>加工</strong><span>连接已有知识，做小实验或实际构建，把直觉变成可检查的理解。</span></li>
-      <li><strong>选择</strong><span>判断哪些内容具有公共价值，并拆掉不必要的私人上下文。</span></li>
-      <li><strong>发布</strong><span>以思考、学习、项目或修订的形式留下输出，允许以后被重新检查。</span></li>
+      {about.writing.steps.map((step) => (
+        <li><strong>{step.title}</strong><span>{step.description}</span></li>
+      ))}
     </ol>
 
-    <h2>公开什么，不公开什么</h2>
+    <h2>{about.boundaries.title}</h2>
     <div class="about-boundaries">
       <section class="about-boundary">
-        <p class="about-boundary__label">可以公开</p>
-        <h3>能帮助别人复用的理解</h3>
+        <p class="about-boundary__label">{about.boundaries.public.label}</p>
+        <h3>{about.boundaries.public.title}</h3>
         <ul>
-          <li>已经形成判断的思考、经历与复盘。</li>
-          <li>经过核验、能够独立阅读的技术学习。</li>
-          <li>项目中的设计由来、方法、取舍与验证方式。</li>
-          <li>观点发生变化时，对旧判断的诚实修订。</li>
+          {about.boundaries.public.items.map((item) => <li>{item}</li>)}
         </ul>
       </section>
       <section class="about-boundary about-boundary--private">
-        <p class="about-boundary__label">留在私人系统</p>
-        <h3>不该被公开的上下文</h3>
+        <p class="about-boundary__label">{about.boundaries.private.label}</p>
+        <h3>{about.boundaries.private.title}</h3>
         <ul>
-          <li>私人日记、原始摘录和仍未想清楚的草稿。</li>
-          <li>未经授权的工作、家庭或他人信息。</li>
-          <li>凭据、敏感路径、设备细节和容易被滥用的状态。</li>
-          <li>缺少基本证据、却被包装成确定结论的内容。</li>
+          {about.boundaries.private.items.map((item) => <li>{item}</li>)}
         </ul>
       </section>
     </div>
 
-    <h2>从这里开始</h2>
-    <p>
-      如果你也在把复杂问题拆开、长期追踪一个主题，或者用实际构建检验想法，可以从
-      <a href={withBase("blog/")}>思考</a>、<a href={withBase("notes/")}>学习</a>和
-      <a href={withBase("projects/")}>项目</a>开始；也可以通过 <a href={withBase("rss.xml")}>RSS 订阅</a>，
-      让新的轨迹自己抵达。
-    </p>
+    <h2>{about.start.title}</h2>
+    <p>{about.start.parts.map((part) =>
+      typeof part === "string" ? part : (
+        <a href={withBase(aboutRoute(part.link).pages)}>{part.label}</a>
+      ),
+    )}</p>
   </article>
 </BaseLayout>
