@@ -1,0 +1,28 @@
+{
+  "protocolVersion": 1,
+  "siteId": "demo",
+  "baseRelease": "r42",
+  "changes": [
+    {
+      "operation": "update",
+      "previousPermalink": "/n/a/",
+      "permalink": "/n/a/",
+      "title": "纸灯的折法",
+      "directory": [
+        "手作",
+        "纸灯"
+      ],
+      "visibility": "public",
+      "showInDirectory": true,
+      "firstPublished": "2026-01-02",
+      "updatedAt": "2026-01-05",
+      "tags": [
+        "纸艺"
+      ],
+      "aliases": [],
+      "markdownRef": "pages/a.md",
+      "assets": []
+    }
+  ],
+  "withdrawals": []
+}

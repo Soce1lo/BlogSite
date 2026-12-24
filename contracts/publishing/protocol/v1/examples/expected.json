@@ -1,0 +1,66 @@
+{
+  "snapshotDigest": "c451f639566229695d77d2d280b776f4d1b35c5aea939f3b2cd65f496d3bc3a8",
+  "requestDigest": "7789cfbd43a9984c60edef3d1bf15ada2bc05a7a2ec28c5a1787578b4cbde315",
+  "candidateDigest": "a69a55d20ee0bdfec4e1264fff74cea3ce4f98ea8395f484084a912a4b109854",
+  "effects": {
+    "details": [
+      {
+        "before": {
+          "aliases": [
+            "/notes/paper-lamp/"
+          ],
+          "directory": [
+            "手作",
+            "纸灯"
+          ],
+          "firstPublished": "2026-01-02",
+          "markdownSha256": "36c28f456161be548dddf8d88413538321d8a8aee16a240b492361db1af89f09",
+          "originalPermalink": "/notes/paper-lamp/",
+          "permalink": "/n/a/",
+          "showInDirectory": true,
+          "tags": [
+            "纸艺"
+          ],
+          "title": "纸灯的折法",
+          "visibility": "public",
+          "assets": [],
+          "pageDigest": "a36e3ebda06945ea0d705ade1abcd00e0c143f604ab50ec50e8ea48b1ebba90f"
+        },
+        "after": {
+          "permalink": "/n/a/",
+          "title": "纸灯的折法",
+          "directory": [
+            "手作",
+            "纸灯"
+          ],
+          "visibility": "public",
+          "showInDirectory": true,
+          "firstPublished": "2026-01-02",
+          "updatedAt": "2026-01-05",
+          "tags": [
+            "纸艺"
+          ],
+          "originalPermalink": "/notes/paper-lamp/",
+          "aliases": [
+            "/notes/paper-lamp/"
+          ],
+          "markdownSha256": "1a76b5ef8f0b5903f97a50f276f6d734bbd9c44c4b9a00b84c2c5b6f05b7e063",
+          "assets": [],
+          "pageDigest": "2968082381253100be6cd5f7a5406c7d305559fedfd7b618120d7358e5335931"
+        }
+      }
+    ],
+    "created": [],
+    "updated": [
+      "/n/a/"
+    ],
+    "withdrawn": [],
+    "moved": [],
+    "changedAssets": [],
+    "removedAssets": [],
+    "affected": [
+      "/n/b/"
+    ]
+  },
+  "reviewRequired": []
+}

@@ -1,0 +1,167 @@
+import { parse, postprocess, preprocess } from "micromark";
+import { gfm } from "micromark-extension-gfm";
+import { decodeString } from "micromark-util-decode-string";
+import { rewriteMarkdownDestinations } from "../scripts/utils/markdown-destinations";
+import { decode } from "./files";
+import { ensure, sha256, type Asset, type Page } from "./protocol";
+
+const privateMarker =
+  /kv2-private|sourceVaultPath|(?:file|obsidian):\/\/|(?:^|[\s"'(=<>])(?:[a-z]:[\\/]|\/(?:users|home|private|volumes|tmp)\/)|(?:^|[\s"'(=<>/\\])(?:90-support[\\/]sites|\.obsidian|01-daily|private|knowledgevault)[\\/]/iu;
+
+export function publicText(value: string) {
+  const readable = decodeString(value).replace(/%([0-9a-f]{2})/giu, (_, hex) =>
+    String.fromCharCode(parseInt(hex, 16)),
+  );
+  ensure(!privateMarker.test(readable) && !value.includes("\0"), "UNSAFE_INPUT");
+}
+
+// Check Markdown tokens, not rendered DOM or regexes that treat fenced examples as live content.
+export function checkMarkdown(text: string) {
+  publicText(text);
+  ensure(text.trim() && !/^\s*(?:---|\+\+\+)\s*(?:\n|$)/u.test(text), "UNSAFE_INPUT");
+  const tokens = postprocess(
+    parse({ extensions: [gfm()] })
+      .document()
+      .write(preprocess()(text, undefined, true)),
+  );
+  let cursor = 0;
+  for (const [event, token, context] of tokens) {
+    if (event !== "enter") continue;
+    ensure(!["htmlFlow", "htmlText"].includes(token.type), "UNSAFE_INPUT");
+    if (token.type === "codeFencedFenceInfo") {
+      ensure(
+        !/^(?:dataview(?:js)?|tasks|base|query|templater)(?:\s|$)/iu.test(context.sliceSerialize(token)),
+        "UNSAFE_INPUT",
+      );
+    }
+    if (["codeFenced", "codeIndented", "codeText"].includes(token.type)) {
+      ensure(!/\[\[|<%/u.test(text.slice(cursor, token.start.offset)), "UNSAFE_INPUT");
+      cursor = token.end.offset;
+    }
+  }
+  ensure(!/\[\[|<%/u.test(text.slice(cursor)), "UNSAFE_INPUT");
+}
+
+export const media: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  gif: "image/gif",
+  webp: "image/webp",
+  svg: "image/svg+xml",
+};
+
+export function checkAsset(asset: Asset, data: Buffer) {
+  const ext = asset.publicPath.split(".").at(-1)!;
+  ensure(
+    data.length === asset.bytes &&
+      sha256(data) === asset.sha256 &&
+      media[ext] === asset.mediaType &&
+      asset.ref.endsWith("." + ext),
+    "ASSET_MISMATCH",
+  );
+  const signature = data.subarray(0, 12).toString("hex");
+  const valid = {
+    png: signature.startsWith("89504e470d0a1a0a"),
+    jpg: signature.startsWith("ffd8ff"),
+    jpeg: signature.startsWith("ffd8ff"),
+    gif: /^47494638(37|39)61/u.test(signature),
+    webp: /^52494646.{8}57454250/u.test(signature),
+    svg: ext === "svg",
+  };
+  ensure(valid[ext as keyof typeof valid], "ASSET_MISMATCH");
+  if (ext === "svg") {
+    const svg = decode(data);
+    publicText(svg);
+    // Accept static diagrams only. External resources, events, animation and active XML are out of scope.
+    ensure(
+      /^\s*<svg[\s>]/iu.test(svg) &&
+        /<\/svg>\s*$/iu.test(svg) &&
+        !/<[!?]|(?:^|\s)(?:on\w+|[\w-]*:?href|src)\s*=|@import|url\s*\(\s*(?!#)|\\|&(?:#\d+|#x[\da-f]+);/iu.test(
+          svg,
+        ),
+      "UNSAFE_INPUT",
+    );
+    for (const match of svg.matchAll(/<\/?([^\s/>]+)/gu)) {
+      ensure(
+        /^(?:svg|g|rect|path|text|tspan|title|desc|defs|marker|circle|line|ellipse|polyline|polygon|style|linearGradient|stop|clipPath)$/u.test(
+          match[1],
+        ),
+        "UNSAFE_INPUT",
+      );
+    }
+  }
+}
+
+export function inspectMetadata(page: Page) {
+  const { firstPublished, updatedAt, title, directory } = page;
+  for (const route of [page.permalink, ...page.aliases, ...page.assets.map((asset) => asset.publicPath)]) {
+    publicText(route);
+  }
+  for (const day of [firstPublished, updatedAt ?? firstPublished]) {
+    const date = new Date(day);
+    ensure(Number.isFinite(+date) && date.toISOString().slice(0, 10) === day, "INVALID_REQUEST");
+  }
+  ensure(!updatedAt || updatedAt >= firstPublished, "INVALID_REQUEST");
+  for (const segment of directory) {
+    ensure(
+      segment === segment.trim() &&
+        segment === segment.normalize("NFC") &&
+        ![".", "..", ".obsidian"].includes(segment),
+      "UNSAFE_INPUT",
+    );
+  }
+  for (const item of [
+    title,
+    ...directory,
+    ...(page.tags ?? []),
+    page.category,
+    page.topic,
+    page.description,
+    page.series,
+  ]) {
+    if (item !== undefined) {
+      publicText(item);
+      ensure(item.trim() && !/\[\[|[<>]/u.test(item), "UNSAFE_INPUT");
+    }
+  }
+  ensure(page.visibility === "public" || !page.showInDirectory, "INVALID_REQUEST");
+}
+
+export interface References {
+  links: string[];
+  images: string[];
+}
+
+export function references(page: Page, markdown: string): References {
+  const links = new Set<string>();
+  const images = new Set<string>();
+  rewriteMarkdownDestinations(markdown, (url, image) => {
+    publicText(url);
+    if (/^(?:https?:\/\/|mailto:)/iu.test(url)) {
+      ensure(!image, "UNSAFE_INPUT");
+      return url;
+    }
+    const route = url.split("#", 1)[0];
+    if (!route && !image && url.startsWith("#")) return url;
+    ensure(
+      /^\/(?!\/)/u.test(route) && !/[\\%?\s]/u.test(route) && !route.split("/").includes(".."),
+      "UNSAFE_INPUT",
+    );
+    if (route.startsWith("/images/")) images.add(route);
+    else {
+      ensure(!image && /^\/(?:[a-z0-9-]+\/)+$/u.test(route), "UNSAFE_INPUT");
+      links.add(route);
+    }
+    return url;
+  });
+  const declared = new Set(page.assets.map((asset) => asset.publicPath));
+  ensure(
+    page.assets.length === declared.size &&
+      images.size === declared.size &&
+      [...images].every((item) => declared.has(item)),
+    "ASSET_MISMATCH",
+    [page.permalink],
+  );
+  return { links: [...links], images: [...images] };
+}

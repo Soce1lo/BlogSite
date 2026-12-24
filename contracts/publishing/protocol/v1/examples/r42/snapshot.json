@@ -1,0 +1,87 @@
+{
+  "snapshotVersion": 1,
+  "siteId": "demo",
+  "baseRelease": "r42",
+  "target": {
+    "repository": "example/demo",
+    "branch": "gh-pages",
+    "baseUrl": "https://example.test/demo/"
+  },
+  "pages": [
+    {
+      "permalink": "/n/a/",
+      "originalPermalink": "/notes/paper-lamp/",
+      "title": "纸灯的折法",
+      "directory": [
+        "手作",
+        "纸灯"
+      ],
+      "visibility": "public",
+      "showInDirectory": true,
+      "firstPublished": "2026-01-02",
+      "aliases": [
+        "/notes/paper-lamp/"
+      ],
+      "tags": [
+        "纸艺"
+      ],
+      "markdownRef": "pages/a.md",
+      "markdownSha256": "36c28f456161be548dddf8d88413538321d8a8aee16a240b492361db1af89f09",
+      "assets": []
+    },
+    {
+      "permalink": "/n/b/",
+      "originalPermalink": "/n/b/",
+      "title": "支架说明",
+      "directory": [
+        "手作",
+        "纸灯"
+      ],
+      "visibility": "public",
+      "showInDirectory": true,
+      "firstPublished": "2026-01-03",
+      "aliases": [],
+      "tags": [
+        "纸艺"
+      ],
+      "markdownRef": "pages/b.md",
+      "markdownSha256": "322e0935d3519a10a322daee503ab8417a7855dae6956fd35b738bda4ab0c67e",
+      "assets": []
+    },
+    {
+      "permalink": "/n/c/",
+      "originalPermalink": "/n/c/",
+      "title": "灯罩试读",
+      "directory": [
+        "手作",
+        "纸灯"
+      ],
+      "visibility": "unlisted",
+      "showInDirectory": false,
+      "firstPublished": "2026-01-04",
+      "aliases": [],
+      "tags": [
+        "仅试读标签"
+      ],
+      "markdownRef": "pages/c.md",
+      "markdownSha256": "f77e52b79339c28d8ce376ceef0fc1b1e3dca69e9689683e8d8ba05e491ab8f0",
+      "assets": []
+    }
+  ],
+  "directories": [
+    {
+      "path": [
+        "手作"
+      ],
+      "permalink": "/d/crafts/"
+    },
+    {
+      "path": [
+        "手作",
+        "纸灯"
+      ],
+      "permalink": "/d/lanterns/"
+    }
+  ],
+  "retiredRoutes": []
+}

@@ -6,6 +6,10 @@
 
 线上地址：[https://soce1lo.github.io/BlogSite/](https://soce1lo.github.io/BlogSite/)
 
+## Quartz 5 本机预览
+
+在 [本地预演指南](docs/publisher-preview.md) 中用合成样例或本仓库已审核的公开副本体验知识目录、全文检索、反链和图谱。[发布协议 1](contracts/publishing/protocol/v1/contract.md) 提供独立的输入与返回约束、快照和可复核样例。现有 Astro 站点及 Pages 的正式发布方式保持不变。
+
 ## 技术栈
 
 - Astro 6

@@ -1,0 +1,163 @@
+import { file, json, limit, outsideLibrary } from "./files";
+import { checkAsset } from "./content";
+import { ensure, validateRequest, type Bundle, type Change, type Page } from "./protocol";
+import { directoriesFor, listed, materialize, navigable, pageInfo, validateBundle } from "./snapshot";
+
+export async function readRequest(dir: string) {
+  await outsideLibrary(dir);
+  const request = json(await file(dir, "request.json"));
+  validateRequest(request);
+  return request;
+}
+
+async function replacement(
+  dir: string,
+  files: Map<string, Buffer>,
+  change: Change,
+  old?: Page,
+): Promise<Page> {
+  const { operation, previousPermalink, markdownRef, markdown, aliases, ...fields } = change;
+  const route = fields.permalink;
+  ensure(!old || old.firstPublished === fields.firstPublished, "SOURCE_CHANGED", [route]);
+  // The old routes are append-only, including when an older client sends aliases: [].
+  const history = new Set([...(old?.aliases ?? []), ...(aliases ?? [])]);
+  if (old && old.permalink !== route) history.add(old.permalink);
+  const body = markdownRef ? await file(dir, markdownRef) : Buffer.from(markdown!);
+  const images = new Map<string, Buffer>();
+  for (const asset of fields.assets) {
+    const bytes = await file(dir, asset.ref, 5 * limit);
+    checkAsset(asset, bytes);
+    images.set(asset.publicPath, bytes);
+  }
+  return {
+    ...fields,
+    originalPermalink: old?.originalPermalink ?? route,
+    aliases: [...history].sort(),
+    ...materialize(files, body, fields.assets, images),
+  };
+}
+
+export async function merge(base: Bundle, dir?: string) {
+  const { snapshot } = base;
+  const request = dir ? await readRequest(dir) : undefined;
+  ensure(
+    !request || (request.siteId === snapshot.siteId && request.baseRelease === snapshot.baseRelease),
+    "BASE_MISMATCH",
+  );
+  const initial = validateBundle(base);
+  const previous = new Map(snapshot.pages.map((page) => [page.permalink, page]));
+  const files = new Map(base.files);
+  const pages = structuredClone(previous);
+  const retired = new Set(snapshot.retiredRoutes);
+  const touched = new Set<string>();
+  const reviewRequired: { reason: string; permalink: string; related?: string; asset?: string }[] = [];
+  type Info = ReturnType<typeof pageInfo>;
+  const effects = {
+    details: [] as { before: Info | null; after: Info | null }[],
+    created: [] as string[],
+    updated: [] as string[],
+    withdrawn: request?.withdrawals ?? [],
+    moved: [] as { from: string; to: string }[],
+    changedAssets: [] as string[],
+    removedAssets: [] as string[],
+    affected: [] as string[],
+  };
+
+  for (const route of effects.withdrawn) {
+    const page = previous.get(route);
+    ensure(page, "BASE_MISMATCH", [route]);
+    touched.add(route);
+    pages.delete(route);
+    effects.details.push({ before: pageInfo(page), after: null });
+    for (const item of [route, ...page.aliases]) retired.add(item);
+    reviewRequired.push({ reason: "WITHDRAWAL", permalink: route });
+  }
+  for (const change of request?.changes ?? []) {
+    const route = change.permalink;
+    const id = change.previousPermalink ?? route;
+    const old = previous.get(id);
+    ensure(!touched.has(id), "ROUTE_CONFLICT", [id]);
+    touched.add(id);
+    if (change.operation === "create") ensure(!old && !pages.has(route), "ROUTE_CONFLICT", [route]);
+    else ensure(old, "BASE_MISMATCH", [id]);
+    ensure(
+      (route === id || !pages.has(route)) && (!initial.byRoute.has(route) || old?.permalink === route),
+      "ROUTE_CONFLICT",
+      [route],
+    );
+
+    const page = await replacement(dir!, files, change, old);
+    if (old) {
+      if (id !== route) {
+        effects.moved.push({ from: id, to: route });
+        reviewRequired.push({ reason: "ADDRESS_CHANGE", permalink: route, related: id });
+      }
+      if (!listed(old) && listed(page)) reviewRequired.push({ reason: "NOW_PUBLIC", permalink: route });
+      if (!navigable(old) && navigable(page)) reviewRequired.push({ reason: "NOW_LISTED", permalink: route });
+      pages.delete(id);
+      // Compare semantic values, not packaging details such as "pages/001.md".
+      if (pageInfo(old).pageDigest !== pageInfo(page).pageDigest) effects.updated.push(route);
+    } else effects.created.push(route);
+    for (const alias of page.aliases) {
+      if (alias !== old?.permalink && !old?.aliases.includes(alias)) {
+        reviewRequired.push({ reason: "NEW_ALIAS", permalink: route, related: alias });
+      }
+    }
+    for (const asset of page.assets) {
+      if (!old?.assets.some((a) => a.publicPath === asset.publicPath && a.sha256 === asset.sha256)) {
+        reviewRequired.push({ reason: "ASSET_CHANGE", permalink: route, asset: asset.publicPath });
+      }
+    }
+    if (!old || effects.updated.includes(route)) {
+      effects.details.push({ before: old ? pageInfo(old) : null, after: pageInfo(page) });
+    }
+    pages.set(route, page);
+  }
+
+  const next = [...pages.values()].sort((a, b) => a.permalink.localeCompare(b.permalink, "en"));
+  const directories = directoriesFor(next, snapshot.directories, request?.directoryMoves);
+  for (const { permalink } of snapshot.directories) {
+    if (!directories.some((d) => d.permalink === permalink)) retired.add(permalink);
+  }
+  const candidate: Bundle = {
+    files,
+    snapshot: { ...snapshot, pages: next, directories, retiredRoutes: [...retired].sort() },
+  };
+  const resolved = validateBundle(candidate);
+  for (const [name, sha] of resolved.assets) {
+    if (sha !== initial.assets.get(name)) effects.changedAssets.push(name);
+  }
+  effects.removedAssets = [...initial.assets.keys()].filter((name) => !resolved.assets.has(name));
+
+  const affected = new Set<string>();
+  for (const [route, refs] of resolved.referencesByPage) {
+    const source = pages.get(route)!;
+    for (const link of refs.links) {
+      const target = resolved.byRoute.get(link)!;
+      if (
+        listed(source) &&
+        !listed(target) &&
+        (touched.has(route) || touched.has(link) || !previous.has(route))
+      ) {
+        reviewRequired.push({ reason: "UNLISTED_LINK", permalink: route, related: link });
+      }
+      if (touched.has(route) || !previous.has(route)) affected.add(target.permalink);
+      if (touched.has(link)) affected.add(route);
+    }
+  }
+  for (const id of touched) {
+    const old = previous.get(id);
+    for (const link of initial.referencesByPage.get(id)?.links ?? []) affected.add(link);
+    for (const page of next) {
+      if (
+        [old, pages.get(id)].some(
+          (p) =>
+            p && listed(p) && ((p.series && p.series === page.series) || (p.topic && p.topic === page.topic)),
+        )
+      )
+        affected.add(page.permalink);
+    }
+  }
+  effects.affected = [...affected].filter((route) => !touched.has(route) && previous.has(route)).sort();
+  return { candidate, effects, reviewRequired, changes: request ?? null };
+}

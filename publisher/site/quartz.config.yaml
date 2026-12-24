@@ -1,0 +1,103 @@
+configuration:
+  pageTitle: Soce1lo 个人实验室
+  pageTitleSuffix: ""
+  enableSPA: true
+  enablePopovers: true
+  prefetch: none
+  analytics: null
+  locale: zh-CN
+  baseUrl: "__SITE__"
+  ignorePatterns:
+    - private
+    - templates
+    - .obsidian
+  theme:
+    fontOrigin: local
+    cdnCaching: true
+    typography:
+      header: Schibsted Grotesk
+      body: Source Sans Pro
+      code: Menlo
+    colors:
+      lightMode:
+        light: "#faf8f8"
+        lightgray: "#e5e5e5"
+        gray: "#727272"
+        darkgray: "#4e4e4e"
+        dark: "#2b2b2b"
+        secondary: "#284b63"
+        tertiary: "#587971"
+        highlight: rgba(143, 159, 169, 0.15)
+        textHighlight: "#fff23688"
+      darkMode:
+        light: "#161618"
+        lightgray: "#393639"
+        gray: "#7f7f7f"
+        darkgray: "#d4d4d4"
+        dark: "#ebebec"
+        secondary: "#7b97aa"
+        tertiary: "#84a59d"
+        highlight: rgba(143, 159, 169, 0.15)
+        textHighlight: "#b3aa0288"
+  links:
+    enabled: true
+    markdownLinkResolution: absolute
+    prettyLinks: false
+    externalLinkIcon: false
+  contentIndex:
+    enableSiteMap: false
+    enableRSS: false
+plugins:
+  - source: "@quartz-community/created-modified-date"
+    enabled: true
+    options:
+      defaultDateType: modified
+      priority:
+        - frontmatter
+    order: 10
+  - source: "@quartz-community/syntax-highlighting"
+    enabled: true
+    options:
+      theme:
+        light: github-light
+        dark: github-dark
+      keepBackground: false
+    order: 20
+  - source: "@quartz-community/github-flavored-markdown"
+    enabled: true
+    order: 30
+    options:
+      enableSmartyPants: false
+  - source: "@quartz-community/obsidian-flavored-markdown"
+    enabled: true
+    options:
+      preset: strict
+      wikilinks: false
+      parseTags: false
+      enableYouTubeEmbed: false
+      enableTweetEmbed: false
+      enableVideoEmbed: false
+      enableInHtmlEmbed: false
+      enableObsidianUri: false
+      markdownEmbeds: false
+      mermaid: false
+      comments: false
+      parseBlockReferences: false
+    order: 40
+  - source: "@quartz-community/description"
+    enabled: true
+    order: 70
+  - source: "@quartz-community/content-page"
+    enabled: true
+  - source: "@quartz-community/unlisted-pages"
+    enabled: true
+    options: {}
+    order: 45
+  - source: "@quartz-community/latex"
+    enabled: true
+    options:
+      renderEngine: katex
+    order: 80
+layout:
+  byPageType:
+    content: {}
