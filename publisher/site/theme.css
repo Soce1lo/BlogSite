@@ -157,6 +157,7 @@ details[open] summary::after, .branch button[aria-expanded="true"] { transform: 
 .feedback { border-top: 1px solid var(--line); margin-top: 2rem; }
 .feedback button { padding: .4rem .9rem; background: var(--wash); border-radius: .5rem; color: var(--blue); }
 .feedback iframe { width: 100%; border: 0; }
+.feedback[aria-busy="true"] [data-comments-container] { min-height: 10rem; }
 #focus { margin-left: auto; }
 body[data-view="article"] .center article { margin-top: 2rem; line-height: 1.93; }
 body[data-view="article"] article :is(p,li,td) a.internal { padding: 1px .16rem; background: var(--wash); border-radius: 4px; }

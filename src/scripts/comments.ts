@@ -66,6 +66,9 @@ export function initializeComments(signal?: AbortSignal): void {
     section.setAttribute("aria-busy", "true");
     client?.remove();
     container.replaceChildren();
+    // giscus reports its frame height when visible. Reveal the reserved area on the
+    // reader's click, before the async script arrives, never on a late network event.
+    container.scrollIntoView({ block: "nearest", behavior: "instant" });
     client = document.createElement("script");
     client.src = "https://giscus.app/client.js";
     client.async = true;
