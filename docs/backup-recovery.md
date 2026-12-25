@@ -1,0 +1,79 @@
+# 发布备份与恢复
+
+备份以实际 `gh-pages` 提交为版本标识。线上核验完成后，Publisher 将完整公开内容、冻结静态产物、构建摘要、限定字段的回执和部署及线上核验证据存入恢复包。清单绑定每个文件的 SHA-256。异地状态在回执中独立记录。公开快照包含获准发布的未列出页面，恢复包和导出目录应由维护者私下保管。
+
+## 准备独立仓库
+
+1. 在备份主机为正式站配置专属 SFTP 账户、独立目录和 SFTP 子系统访问。正式仓库路径以 `/production` 结尾，GitHub Pages 试验站使用独立的 `/trial` 仓库。分别保管访问权限和密码。
+2. 从主机管理端通过独立渠道取得并记录 Ed25519 主机公钥。为 Publisher 准备专属 SSH 身份文件，文件权限设为 `0600`。Publisher 根据固定公钥严格校验主机，SSH 身份和主机公钥在维护配置中指定。
+3. 使用维护会话创建 restic 仓库。初始化时在 restic 的交互提示中输入日常口令。使用 `restic key add` 建立独立的应急口令，并在隔离维护会话中核验应急口令能打开仓库。通过应急渠道保管口令、专用 SFTP 恢复访问方式、固定主机公钥及预期仓库标识。
+4. 在 Mac 上以权限 `0600` 保存每个站点的维护 JSON。示例为虚构主机，`hostKey` 填写完整的 `ssh-ed25519` 公钥。
+
+```json
+{
+  "location": {
+    "kind": "sftp",
+    "profile": "production",
+    "host": "archive.example.test",
+    "port": 22,
+    "username": "blogsite_backup",
+    "hostKey": "ssh-ed25519 <独立核对的公钥>",
+    "identityFile": "/path/to/dedicated-identity",
+    "repositoryPath": "/blogsite/production"
+  }
+}
+```
+
+已完成站点初始化后，从终端运行下列维护命令。用安全输入界面提供口令，将其经标准输入交给凭据入口。凭据由指定 Mac 的钥匙串按站点和运行模式保存，命令行参数只接收配置文件位置。
+
+```sh
+blogsite v2 backup configure --config "$backup_config_file"
+read -rs backup_passphrase
+printf '%s' "$backup_passphrase" | blogsite v2 credential backup
+unset backup_passphrase
+blogsite v2 backup check
+```
+
+本机演练可配置临时目录中的独立 restic 仓库。先以合成口令初始化仓库，再将维护 JSON 的 `location` 设为 `{"kind":"local","path":"/path/to/temp/blogsite-rehearsal/repo"}`。演练、试验站和正式站分别使用各自的站点配置、归档范围和状态记录。
+
+## 查询与补传
+
+```sh
+blogsite v2 backup status --release "$release_id"
+blogsite v2 backup list
+blogsite v2 backup retry --release "$release_id" --request-id "$backup_request_id"
+blogsite v2 backup verify --snapshot "$snapshot_id" --digest "$recovery_digest"
+blogsite v2 backup check
+blogsite v2 backup retention --important "$milestone_release_ids"
+```
+
+`release_id` 是完整 Git 提交 SHA。补传只使用该版本已保存的恢复包。重复补传请求使用原请求号，已存在的匹配快照会重新读回核对。Publisher 从指定的完整 restic snapshot ID 禁用缓存恢复到临时目录，逐文件验证后才登记已备份。补传和只读核查均独立于建站、推送与上线。
+
+`backup check` 读取仓库全部数据，预计耗时结合仓库大小和远端链路判断。保留预演以 Asia/Shanghai 时区划分已核验发布的月和年。它保留最近 30 版、最近 12 个有发布的月份各一版、每年一版、初始接管版本、当前版本、维护者标记的重要版本和未完成异地备份的版本。多个重要版本用逗号分隔。预演输出保留理由和候选版本。已经配置的仓库需要沿独立迁移流程变更。
+
+## 在新目录演练恢复
+
+1. 从独立保存的发布记录取得发布 SHA 和恢复包摘要。使用完整的 restic snapshot ID 导出到一个新目录。
+2. 检查归档摘要、发布版本和站点，随后预备到另一全新目录，再执行独立验证。
+3. 按指定 Mac 的接管流程核验远端头、部署及访客入口。显式执行接管前，恢复工作只生成隔离的文件副本和核验结果。
+
+```sh
+blogsite v2 backup export --snapshot "$snapshot_id" --digest "$recovery_digest" --out "$export_dir"
+blogsite v2 restore inspect --from "$export_dir"
+blogsite v2 restore prepare --from "$export_dir" --digest "$recovery_digest" --out "$new_dir"
+blogsite v2 restore verify --from "$new_dir" --digest "$recovery_digest"
+```
+
+保留独立的配置与凭据获取步骤。`recovery.json` 记录恢复包格式 1、包摘要和逐文件摘要。`content/` 保存完整公开快照，`artifact/manifest.json` 和 `artifact/public/` 保存冻结产物清单和字节。`receipt.json`、`build.json`、`evidence.json` 保存本次发布的有限证据。重新配对、启用交付和接管由维护者通过对应入口执行。
+
+### 在全新的 Mac 上应急导出
+
+安装 Publisher 和 restic，准备权限为 `0600` 的应急配置、专用 SFTP 身份和独立核对的主机公钥。从异地保存的记录取得站点标识、运行模式、完整 snapshot ID 和恢复包摘要。应急导出直接读取指定快照，可以先于本机站点初始化、配对和钥匙串配置执行。使用至少 12 个字符的应急口令，通过标准输入传入本次命令。导出完成后使用 `restore verify` 核验文件，再按接管流程操作。
+
+```sh
+read -rs backup_passphrase
+printf '%s' "$backup_passphrase" | blogsite v2 restore rescue \
+  --config "$rescue_config_file" --site "$site_id" --mode production \
+  --snapshot "$snapshot_id" --digest "$recovery_digest" --out "$export_dir"
+unset backup_passphrase
+```

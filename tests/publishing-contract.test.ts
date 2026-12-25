@@ -38,6 +38,49 @@ test("交接协议独立于 V1 来源字段，拒绝私人登记、任意命令�
   assert.equal(snapshot({ ...baseline, snapshotVersion: 2 }), false);
 });
 
+test("v2 不把设备凭据写入交接包，拒绝越界字段、旧协议和不可归档的确认时间", async () => {
+  const { Ajv2020 } = await import("ajv/dist/2020.js");
+  const json = async (name: string) =>
+    JSON.parse(await readFile(path.join(contractRoot, "../protocol", name + ".json"), "utf8"));
+  const v2 = await json("v2/schema");
+  const responses = await json("v2/responses");
+  const ajv = new Ajv2020({ strictRequired: false, strictTypes: false })
+    .addSchema(await json("v1/schema")).addSchema(await json("v1/responses"));
+  const request = ajv.compile(v2);
+  const reply = ajv.compile(responses);
+  const fixture = await json("v2/examples/selection/request");
+  const auth = { clientId: "client-demo", token: "x".repeat(43) };
+  assert.equal(request(fixture), false);
+  assert.ok(request({ ...fixture, auth }), JSON.stringify(request.errors));
+  for (const invalid of [{ protocolVersion: 1 }, { target: {} }, { command: "git" }, { files: [
+    { ...fixture.files[0], ref: "../outside.md" },
+  ] }, { changes: [{ ...fixture.changes[0], pageId: "private" }] }]) {
+    assert.equal(request({ ...fixture, auth, ...invalid }), false);
+  }
+  const confirmation = {
+    protocolVersion: 2, operation: "release", auth, siteId: "demo", requestId: "req-43",
+    baseRelease: "a".repeat(40), planId: "p-" + "1".repeat(36), target: (await json("v1/examples/r42/snapshot")).target,
+    artifactDigest: "a".repeat(64), inputDigest: "b".repeat(64), confirmedAt: "2026-01-05T10:00:00.123Z",
+    confirmedReviewIds: [], confirmedWithdrawals: [],
+  };
+  assert.ok(request(confirmation), JSON.stringify(request.errors));
+  assert.equal(request({ ...confirmation, confirmedAt: "2026-01-05T10:00:00.123456Z" }), false);
+  assert.equal(request({ ...confirmation, confirmedWithdrawals: undefined }), false);
+  assert.equal(reply({ ...confirmation, ok: true, stage: "verified" }), false);
+  const failure = { protocolVersion: 2, operation: "status", ok: false, code: "REQUEST_NOT_FOUND",
+    message: "请对账", routes: [] };
+  assert.ok(reply(failure), JSON.stringify(reply.errors));
+  assert.equal(reply({ ...failure, auth }), false);
+  const { requestId, planId, inputDigest, artifactDigest } = confirmation;
+  const rejection = { requestId, planId, inputDigest, artifactDigest, accepted: false };
+  const denied = { ...failure, operation: "release", code: "CONFIRMATION_EXPIRED", rejection };
+  assert.ok(reply(denied), JSON.stringify(reply.errors));
+  for (const invalid of [{ operation: "status" }, { code: "REQUEST_NOT_FOUND" }, { code: "REQUEST_CONFLICT" },
+    { rejection: { ...rejection, accepted: true } }, { rejection: { ...rejection, artifactDigest: undefined } }]) {
+    assert.equal(reply({ ...denied, ...invalid }), false);
+  }
+});
+
 function makeDocument(
   publishTarget: "blog" | "notes" | "projects",
   overrides: Record<string, unknown> = {},

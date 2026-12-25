@@ -18,7 +18,7 @@
     "test": "tsx --test tests/*.test.mjs tests/*.test.ts",
     "publisher": "node --import tsx publisher/cli.ts",
     "publisher:setup": "node publisher/setup.mjs",
-    "test:quartz": "node --import tsx --test tests/quartz/*.test.ts",
+    "test:quartz": "node --import tsx --test --test-concurrency=1 tests/quartz/*.test.ts",
     "check:phase1": "node --test tests/phase1-structure.test.mjs",
     "sync:vault": "tsx scripts/sync-from-vault.ts",
     "check:publish": "tsx scripts/check-publish-content.ts",
@@ -41,6 +41,7 @@
     "esbuild": "0.28.1",
     "katex": "0.16.22",
     "parse5": "7.3.0",
+    "playwright-core": "1.66.1",
     "tsx": "^4.22.4",
     "typescript": "^6.0.3"
   }
