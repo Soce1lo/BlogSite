@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import path from "node:path";
 import test from "node:test";
@@ -24,7 +24,9 @@ test("标准 Quartz 全站预演，实际提供的文件与冻结产物逐项一
       "",
       "参见[支架说明](/n/b/#选材)。",
       "",
-      "![折叠图](/images/paper.svg)",
+      "![折叠图](/images/Paper-Map.svg)",
+      "",
+      "参见[原图](/images/Paper-Map.svg)和[试读](/n/c/)。",
       "",
       "> [!note]",
       "> 保留提示",
@@ -37,7 +39,7 @@ test("标准 Quartz 全站预演，实际提供的文件与冻结产物逐项一
   const a = f.request.changes[0];
   a.assets.push({
     ref,
-    publicPath: "/images/paper.svg",
+    publicPath: "/images/Paper-Map.svg",
     mediaType: "image/svg+xml",
     bytes: image.length,
     sha256: hash(image),
@@ -78,7 +80,10 @@ test("标准 Quartz 全站预演，实际提供的文件与冻结产物逐项一
   assert.match(html, /class="callout note"/u);
   assert.equal(html.match(/<h1[ >]/gu)?.length, 1);
   assert.match(html, /href="\/demo\/n\/b\/#/u);
-  assert.match(html, /src="\/demo\/images\/paper.svg"/u);
+  assert.match(html, /<img [^>]*src="\/demo\/images\/Paper-Map\.svg"/u);
+  assert.match(html, /href="\/demo\/images\/Paper-Map\.svg"/u);
+  assert.match(html, /<a [^>]*href="\/demo\/n\/c\/"[^>]*data-no-popover="true"/u);
+  assert.equal(await (await get("images/Paper-Map.svg")).text(), image);
   assert.match(html, /href="https:\/\/example.test\/demo\/n\/a\/" rel="canonical"/u);
   assert.doesNotMatch(html, /cdn\.jsdelivr|\/demo\/demo\/|不应显示的目录|灯罩试读|sourceVaultPath/u);
   assert.match(await (await get("notes/paper-lamp/")).text(), /location.replace\("\/demo\/n\/a\/"/u);
@@ -123,6 +128,18 @@ test("标准 Quartz 全站预演，实际提供的文件与冻结产物逐项一
   const wrongHost = request(response.previewUrl, { headers: { Host: "example.org" } });
   wrongHost.end();
   assert.equal((await once(wrongHost, "response"))[0].statusCode, 403);
+  const buildDir = path.dirname(built.output);
+  const manifest = path.join(buildDir, "manifest.json");
+  const original = await readFile(manifest);
+  const changed = JSON.parse(original.toString());
+  changed.checks.pages++;
+  await writeFile(manifest, JSON.stringify(changed));
+  await assert.rejects(build(), { code: "SOURCE_CHANGED" });
+  await writeFile(manifest, original);
+  await rename(buildDir, buildDir + "-saved");
+  await assert.rejects(build(), { code: "SOURCE_CHANGED" });
+  await rename(buildDir + "-saved", buildDir);
+  assert.equal((await build()).result.artifactDigest, response.artifactDigest);
   const tampered = path.join(built.output, "n/a/index.html");
   const before = await readFile(tampered);
   await writeFile(tampered, Buffer.concat([before, Buffer.from("change")]));

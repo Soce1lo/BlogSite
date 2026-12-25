@@ -1,6 +1,13 @@
 import { extname } from "node:path";
-import { checkAsset, checkMarkdown, inspectMetadata, references, type References } from "./content";
-import { decode, file, json, limit, outsideLibrary, write, writeJson } from "./files";
+import {
+  checkAsset,
+  checkMarkdown,
+  inspectMetadata,
+  publicText,
+  references,
+  type References,
+} from "./content";
+import { decode, file, json, limit, missingAs, outsideLibrary, write, writeJson } from "./files";
 import {
   digest,
   ensure,
@@ -82,8 +89,10 @@ export function validateBundle(bundle: Bundle) {
   const base = new URL(snapshot.target.baseUrl);
   ensure(base.href === snapshot.target.baseUrl && !base.hostname.endsWith("."), "INVALID_REQUEST");
   const occupied = new Set(snapshot.retiredRoutes);
+  for (const route of occupied) publicText(route);
   const byRoute = new Map<string, Page>();
   const assets = new Map<string, string>();
+  const assetNames = new Map<string, string>();
   const referencesByPage = new Map<string, References>();
   const paths = directoryPaths(snapshot.pages);
   for (const dir of snapshot.directories) {
@@ -111,12 +120,18 @@ export function validateBundle(bundle: Bundle) {
     const bytes = files.get(page.markdownRef);
     ensure(bytes && sha256(bytes) === page.markdownSha256, "BASE_MISMATCH");
     const body = decode(bytes);
-    checkMarkdown(body);
-    referencesByPage.set(page.permalink, references(page, body));
+    checkMarkdown(body, base);
+    referencesByPage.set(page.permalink, references(page, body, base));
     for (const asset of page.assets) {
       const file = files.get(asset.ref);
       ensure(file, "ASSET_MISMATCH");
       checkAsset(asset, file);
+      // Quartz folds file slugs to lower case. Two spellings must not resolve to one local file.
+      const name = asset.publicPath.toLowerCase();
+      ensure(!assetNames.has(name) || assetNames.get(name) === asset.publicPath, "ROUTE_CONFLICT", [
+        page.permalink,
+      ]);
+      assetNames.set(name, asset.publicPath);
       const existing = assets.get(asset.publicPath);
       ensure(!existing || existing === asset.sha256, "ASSET_MISMATCH", [page.permalink]);
       assets.set(asset.publicPath, asset.sha256);
@@ -131,16 +146,22 @@ export function validateBundle(bundle: Bundle) {
 }
 
 export async function loadBundle(dir: string, expected?: string): Promise<Bundle> {
-  await outsideLibrary(dir);
-  const bytes = await file(dir, "snapshot.json", 16 * limit);
+  await outsideLibrary(dir).catch(missingAs("BASE_MISSING"));
+  const bytes = await file(dir, "snapshot.json", 16 * limit).catch(missingAs("BASE_MISSING"));
   ensure(!expected || sha256(bytes) === expected, "BASE_MISMATCH");
   const snapshot = json(bytes);
   validateSnapshot(snapshot);
   const files = new Map<string, Buffer>();
   for (const page of snapshot.pages) {
     for (const ref of [page.markdownRef, ...page.assets.map((a) => a.ref)]) {
-      if (!files.has(ref))
-        files.set(ref, await file(dir, ref, ref.startsWith("assets/") ? 5 * limit : limit));
+      if (files.has(ref)) continue;
+      const asset = ref.startsWith("assets/");
+      files.set(
+        ref,
+        await file(dir, ref, asset ? 5 * limit : limit).catch(
+          missingAs(asset ? "ASSET_MISMATCH" : "BASE_MISMATCH"),
+        ),
+      );
     }
   }
   const bundle = { snapshot, files };

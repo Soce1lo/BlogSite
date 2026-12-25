@@ -63,7 +63,7 @@ checksum="$(node -p 'require(process.argv[1]).manifestSha256' "$work/export.json
 publisher_cli import --state "$work/restored" --snapshot "$work/archive/content" --sha256 "$checksum"
 ```
 
-导出只复制基准公开正文、元数据及逐项核对的附件，不携带临时计划。异机使用前需要另存可信的清单摘要和对应构建版本。工作区不能覆盖。遇到损坏时保留现场，在新目录导入并比较 `snapshotDigest`。该操作不恢复私人来源、配对或授权，也不接管线上站点。
+导出只复制基准公开正文、元数据及逐项核对的附件，不携带临时计划。导出目录须独立于工作区，恢复时也须在快照目录外新建工作区。异机使用前需要另存可信的清单摘要和对应构建版本。工作区不能覆盖。遇到损坏时保留现场，在新目录导入并比较 `snapshotDigest`。该操作不恢复私人来源、配对或授权，也不接管线上站点。
 
 ## 验收
 

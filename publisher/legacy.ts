@@ -3,8 +3,9 @@ import path from "node:path";
 import matter from "gray-matter";
 import { hasDraftProvenanceMismatch } from "../src/lib/content";
 import { rewriteMarkdownDestinations } from "../scripts/utils/markdown-destinations";
-import { media } from "./content";
-import { decode, file, limit } from "./files";
+import { isDailySourcePath } from "../scripts/utils/path";
+import { media, publicText } from "./content";
+import { decode, file, limit, outsideLibrary } from "./files";
 import {
   digest,
   ensure,
@@ -30,6 +31,33 @@ function day(raw: unknown) {
   return date.toISOString().slice(0, 10);
 }
 
+// Apply the original eligibility gate before the one-way projection drops source and draft fields.
+// The source name is metadata only. It must never be opened or included in an error message.
+export function eligibleLegacyCopy(data: Record<string, unknown>): boolean {
+  if (data.draft === true) return false;
+  ensure(data.draft === undefined || data.draft === false, "INVALID_REQUEST");
+  ensure(data.managedBy === undefined || data.managedBy === "vault-sync", "INVALID_REQUEST");
+  ensure(
+    !hasDraftProvenanceMismatch(data) &&
+      (data.sourcePublishStatus === undefined || data.sourcePublishStatus === "published") &&
+      (data.publish_status === undefined || data.publish_status === "published"),
+    "UNSAFE_INPUT",
+  );
+  const source = data.sourceVaultPath;
+  ensure(
+    typeof source === "string" &&
+      source.trim() &&
+      !path.win32.isAbsolute(source) &&
+      !source.includes("\\") &&
+      !source.split("/").some((part) => !part || part === "." || part === "..") &&
+      !isDailySourcePath(source),
+    "UNSAFE_INPUT",
+  );
+  publicText(source);
+  ensure(typeof data.description === "string" && typeof data.category === "string", "INVALID_REQUEST");
+  return true;
+}
+
 // Only the three existing, flat site collections are inputs. There is no configurable source root.
 export async function legacyBundle(): Promise<Bundle> {
   const pages: Page[] = [];
@@ -38,14 +66,14 @@ export async function legacyBundle(): Promise<Bundle> {
   for (const [collection, label] of Object.entries(collections)) {
     const dir = path.join(repo, "src/content", collection);
     ensure((await lstat(dir)).isDirectory() && (await realpath(dir)) === dir, "UNSAFE_INPUT");
+    await outsideLibrary(dir);
     for (const name of (await readdir(dir)).sort()) {
       if (name.startsWith(".")) continue;
       ensure(/^[a-z0-9-]+\.md$/u.test(name), "INVALID_REQUEST");
       const source = decode(await file(dir, name));
       ensure(/^---\r?\n/u.test(source), "INVALID_REQUEST");
       const { data, content } = matter(source);
-      if (data.draft === true) continue;
-      ensure(!hasDraftProvenanceMismatch(data) && data.publish_status !== "private", "UNSAFE_INPUT");
+      if (!eligibleLegacyCopy(data)) continue;
       const permalink = `/${collection}/${name.slice(0, -3)}/`;
       const images = new Map<string, Buffer>();
       const refs = new Set<string>();

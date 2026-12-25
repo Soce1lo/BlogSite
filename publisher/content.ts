@@ -5,18 +5,39 @@ import { rewriteMarkdownDestinations } from "../scripts/utils/markdown-destinati
 import { decode } from "./files";
 import { ensure, sha256, type Asset, type Page } from "./protocol";
 
-const privateMarker =
-  /kv2-private|sourceVaultPath|(?:file|obsidian):\/\/|(?:^|[\s"'(=<>])(?:[a-z]:[\\/]|\/(?:users|home|private|volumes|tmp)\/)|(?:^|[\s"'(=<>/\\])(?:90-support[\\/]sites|\.obsidian|01-daily|private|knowledgevault)[\\/]/iu;
+const privateMarker = /kv2-private|sourceVaultPath|(?:file|obsidian):\/\//iu;
+// A CJK punctuation mark or a Markdown backtick also separates a path from surrounding prose.
+// A /users/ segment in an ordinary URL or a relative documentation path is not an absolute path.
+const localPath = /(?<![a-z0-9_./-])(?:[a-z]:[\\/](?!\/)|\/(?:users|home|private|volumes|tmp)\/)/iu;
+const privatePath =
+  /(?<![a-z0-9_-])(?:90-support[\\/]sites(?:[\\/]|$)|(?:\.obsidian|private|knowledgevault)[\\/]|01-daily[\\/](?=[^\s`]))/iu;
 
 export function publicText(value: string) {
   const readable = decodeString(value).replace(/%([0-9a-f]{2})/giu, (_, hex) =>
     String.fromCharCode(parseInt(hex, 16)),
   );
-  ensure(!privateMarker.test(readable) && !value.includes("\0"), "UNSAFE_INPUT");
+  ensure(
+    !privateMarker.test(readable) &&
+      !localPath.test(readable) &&
+      !privatePath.test(readable) &&
+      !value.includes("\0"),
+    "UNSAFE_INPUT",
+  );
+}
+
+function checkExternal(value: string, base: URL) {
+  ensure(URL.canParse(value), "UNSAFE_INPUT");
+  const url = new URL(value);
+  ensure(
+    ["http:", "https:", "mailto:"].includes(url.protocol) && !url.username && !url.password,
+    "UNSAFE_INPUT",
+  );
+  // In-site links must be supplied as logical addresses so the plan can account for every dependency.
+  ensure(url.host !== base.host || !url.pathname.startsWith(base.pathname), "UNSAFE_INPUT");
 }
 
 // Check Markdown tokens, not rendered DOM or regexes that treat fenced examples as live content.
-export function checkMarkdown(text: string) {
+export function checkMarkdown(text: string, base?: URL) {
   publicText(text);
   ensure(text.trim() && !/^\s*(?:---|\+\+\+)\s*(?:\n|$)/u.test(text), "UNSAFE_INPUT");
   const tokens = postprocess(
@@ -28,6 +49,12 @@ export function checkMarkdown(text: string) {
   for (const [event, token, context] of tokens) {
     if (event !== "enter") continue;
     ensure(!["htmlFlow", "htmlText"].includes(token.type), "UNSAFE_INPUT");
+    // The GFM extension contributes literal autolink kinds beyond micromark's core token union.
+    const kind: string = token.type;
+    if (base && ["autolinkProtocol", "literalAutolinkHttp", "literalAutolinkWww"].includes(kind)) {
+      const value = context.sliceSerialize(token);
+      checkExternal(kind === "literalAutolinkWww" ? "https://" + value : value, base);
+    }
     if (token.type === "codeFencedFenceInfo") {
       ensure(
         !/^(?:dataview(?:js)?|tasks|base|query|templater)(?:\s|$)/iu.test(context.sliceSerialize(token)),
@@ -103,6 +130,7 @@ export function inspectMetadata(page: Page) {
     ensure(Number.isFinite(+date) && date.toISOString().slice(0, 10) === day, "INVALID_REQUEST");
   }
   ensure(!updatedAt || updatedAt >= firstPublished, "INVALID_REQUEST");
+  publicText(directory.join("/") + "/");
   for (const segment of directory) {
     ensure(
       segment === segment.trim() &&
@@ -133,13 +161,14 @@ export interface References {
   images: string[];
 }
 
-export function references(page: Page, markdown: string): References {
+export function references(page: Page, markdown: string, base: URL): References {
   const links = new Set<string>();
   const images = new Set<string>();
   rewriteMarkdownDestinations(markdown, (url, image) => {
     publicText(url);
     if (/^(?:https?:\/\/|mailto:)/iu.test(url)) {
       ensure(!image, "UNSAFE_INPUT");
+      checkExternal(url, base);
       return url;
     }
     const route = url.split("#", 1)[0];

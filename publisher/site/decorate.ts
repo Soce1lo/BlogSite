@@ -91,6 +91,7 @@ export function decorate(
   insert(head, `<link rel="stylesheet" href="${base}static/katex/katex.min.css" data-persist="true">`);
   const absolute = new URL(route.slice(1), baseUrl);
   const page = site.current.get(route);
+  const assets = new Map(page?.assets.map((a) => [a.publicPath.toLowerCase(), site.href(a.publicPath)]));
   const article = find("article");
   const headings = headingList(article, site.routes.get(route)!);
   const slots = layout(site, route, headings);
@@ -131,11 +132,10 @@ export function decorate(
     for (const attr of el.attrs) {
       if (attr.name !== "href" && attr.name !== "src") continue;
       if (attr.value.startsWith("#")) continue;
-      // OFM keeps a second src on the image wrapper in addition to Quartz's rewritten <img>.
-      if (attr.name === "src" && page?.assets.some((a) => a.publicPath === attr.value)) {
-        attr.value = site.href(attr.value);
-      }
-      if (attr.value.startsWith("https://cdn.jsdelivr.net/npm/katex@")) {
+      if (
+        (el.tagName === "link" || el.tagName === "script") &&
+        attr.value.startsWith("https://cdn.jsdelivr.net/npm/katex@")
+      ) {
         attr.value = base + "static/katex/" + (attr.name === "src" ? "copy-tex.min.js" : "katex.min.css");
       }
       const target = new URL(attr.value, absolute);
@@ -147,6 +147,13 @@ export function decorate(
         );
         continue;
       }
+      // OFM leaves the original logical path on its wrapper, while Quartz lowercases the
+      // relative <img> and attachment links. Restore the single approved spelling on all three.
+      const logical = target.pathname.startsWith(base)
+        ? "/" + target.pathname.slice(base.length)
+        : target.pathname;
+      const assetPath = assets.get(logical.toLowerCase());
+      if (assetPath) target.pathname = assetPath;
       ensure(target.pathname.startsWith(base), "BUILD_FAILED", [route]);
       const linked = site.byRoute.get("/" + target.pathname.slice(base.length));
       if (el.tagName === "a" && linked && !listed(linked)) set(el, "data-no-popover", "true");
