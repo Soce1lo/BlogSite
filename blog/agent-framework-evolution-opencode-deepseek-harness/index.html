@@ -1,0 +1,282 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><meta name="generator" content="Astro v6.4.8"><meta name="description" content="从执行轨迹出发，讨论可观测性、能力组合与跨角色复用，以及我为什么更看好这种演进方向。"><meta name="giscus:backlink" content="https://soce1lo.github.io/BlogSite/blog/agent-framework-evolution-opencode-deepseek-harness/"><link rel="icon" type="image/svg+xml" href="/BlogSite/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Soce1lo RSS" href="/BlogSite/rss.xml"><title>DeepSeek Harness：编程工具之外 | Soce1lo</title><script>
+      (() => {
+        try {
+          const storedTheme = localStorage.getItem("blogsite-theme");
+          if (storedTheme === "light" || storedTheme === "dark") {
+            document.documentElement.dataset.theme = storedTheme;
+          }
+        } catch {}
+      })();
+    </script><link rel="stylesheet" href="/BlogSite/_astro/BaseLayout.DxX48w4_.css"></head> <body> <div class="reading-progress" data-reading-progress aria-hidden="true"></div> <a class="skip-link" href="#main-content">跳到正文</a> <header class="site-header"> <div class="site-header__inner"> <div class="site-brand"> <a class="site-title" href="/BlogSite/">Soce1lo</a> <span>个人实验室</span> </div> <div class="site-navigation"> <nav aria-label="主导航"> <a href="/BlogSite/explore/">探索</a> <a href="/BlogSite/blog/" aria-current="page">思考</a> <a href="/BlogSite/notes/">学习</a> <a href="/BlogSite/projects/">项目</a> <a href="/BlogSite/tags/">主题</a> <a href="/BlogSite/about/">关于</a> </nav> </div> <div class="site-actions"> <button class="control-button" type="button" data-search-open aria-label="打开站内搜索">
+搜索 <kbd class="search-shortcut" data-search-shortcut aria-hidden="true">Ctrl K</kbd> </button> <button class="control-button" type="button" data-theme-toggle aria-label="切换明暗主题"> <span data-theme-label>主题</span> </button> </div> </div> </header> <main id="main-content" class="page-shell">  <div class="content-detail-shell"> <article class="content-detail"> <a class="back-link" href="/BlogSite/blog/">返回思考</a> <header class="article-header"> <p class="eyebrow">思考 / AI 工程实践</p> <h1>DeepSeek Harness：编程工具之外</h1> <p class="lead">从执行轨迹出发，讨论可观测性、能力组合与跨角色复用，以及我为什么更看好这种演进方向。</p> <div class="content-detail__meta"> <time datetime="2026-11-17T00:00:00.000Z">
+发布于 2026/11/17 </time> <time datetime="2026-11-17T00:00:00.000Z">
+更新于 2026/11/17 </time> <span class="visitor-count" data-visitor-count="https://soce1lo.goatcounter.com/counter/%2FBlogSite%2Fblog%2Fagent-framework-evolution-opencode-deepseek-harness%2F.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 访问 <span class="visitor-count__value" data-visitor-value></span>次
+</span> </div> <div class="reading-tools"> <span class="reading-tools__duration">约 12 分钟阅读</span> <div class="reading-tools__actions" data-reading-actions hidden> <button class="control-button" type="button" data-reading-focus aria-pressed="false">专注阅读</button> <button class="control-button" type="button" data-copy-link>复制链接</button> </div> <p class="reading-tools__status" data-reading-status role="status"></p> <label class="reading-tools__fallback" data-copy-fallback hidden>文章链接（已选中，可手动复制）<input type="text" readonly aria-label="文章链接"></label> </div> <script type="module">const c=document.querySelector("[data-reading-actions]"),a=document.querySelector("[data-reading-focus]"),i=document.querySelector("[data-copy-link]"),o=document.querySelector("[data-reading-status]"),t=document.querySelector("[data-copy-fallback]");c&&(c.hidden=!1);a?.addEventListener("click",()=>{const e=document.documentElement.toggleAttribute("data-reading-focus");a.setAttribute("aria-pressed",String(e)),window.dispatchEvent(new Event("resize"))});i?.addEventListener("click",async()=>{const e=new URL(window.location.pathname,window.location.origin).href;t&&(t.hidden=!0);try{await navigator.clipboard.writeText(e),o&&(o.textContent="链接已复制")}catch{const n=t?.querySelector("input");t&&n&&(t.hidden=!1,n.value=e,n.focus(),n.select()),o&&(o.textContent="请手动复制下方链接")}});</script>  </header> <aside class="content-toc" aria-label="文章目录"> <details class="content-toc__details" open> <summary class="content-toc__summary">目录</summary> <nav> <a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#一次开发对话带来的兴趣"> 一次开发对话带来的兴趣 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#当编程只是工作的一部分"> 当编程只是工作的一部分 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#为什么我看重能力的组合"> 为什么我看重能力的组合 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#这种变化已经在发生"> 这种变化已经在发生 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#为什么我更偏向-dsh"> 为什么我更偏向 DSH </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#参考资料"> 参考资料 </a> </nav> </details> </aside> <div class="prose content-body"><p><em>从一次使用体验，谈我对 Agent 演化方向的理解</em></p>
+<h2 id="一次开发对话带来的兴趣">一次开发对话带来的兴趣</h2>
+<p>我平时主要用 OpenCode 辅助开发。使用过程很自然：告诉模型我要做什么，它去读代码、调用工具、修改文件，我看完结果，再补充要求或纠正理解。几轮下来，一项工作逐渐完成。这个过程中，我既关心结果，也会留意每次交互花了多久、用了多少 token，以及它究竟做了哪些事。</p>
+<p>DeepSeek Harness（下文简称 DSH）最先吸引我的，就是它的<a href="https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/client/ui-trajectory/README.md">轨迹视图</a>。同样是一次开发对话，在我的体验里，它把每轮交互和工具调用呈现得比我原先使用 OpenCode 时更清楚。时间、用量、输入输出，可以沿着执行记录展开查看。我不必只盯着最后一条回复，也能顺着过程理解这次工作是怎样完成的。</p>
+<p>但真正让我想继续研究 DSH 的，是这个体验背后的问题：我们习惯把这类工具叫作“编程 Agent”，可刚才这一整套过程——提出目标、获取材料、调用工具、根据反馈继续行动——究竟有多少部分必须属于编程？如果换成处理一批表格，或者根据材料写一份报告，这套工作方式还成立吗？</p>
+<h2 id="当编程只是工作的一部分">当编程只是工作的一部分</h2>
+<p>我是通过编程接触和理解这类工具的。Claude Code、OpenCode 这样的产品，让我熟悉了模型在环境中执行任务的方式。编程确实是一个很适合的入口：材料是文件，操作能通过工具完成，编译和测试又能给出明确反馈。沿着这个入口，模型可以从“告诉我怎么做”，走到实际参与完成工作。</p>
+<p>可我的工作不会总按工具的分类结束。分析完代码，可能还要统计数据；发现一个问题，需要整理材料解释给别人；形成了结论，又要写报告或者做 PPT。这些环节在软件里属于不同功能，在做事的人眼里却是一项工作的延续。如果每换一种产出，都要重新交代背景、搬运材料，前一个环节积累下来的理解就很难顺畅地带到后面。</p>
+<p>这种延续也发生在工作之外。早在接触 DSH 之前，我就已经在用这类编程 Agent 探索个人知识系统：让模型结合已有笔记，帮助我回看思考、发现联系，再把值得保留的理解逐渐写下来。这件事我已经探索了很久，也一直在实践，博客里的 <a href="../obsidian-personal-knowledge-management-skill/">KnowledgeVault 实践系列</a> 记录的就是这个过程。我还专门写过 <a href="../obsidian-knowledge-system-skill-operating-guide/">知识系统如何与 Agent 协作</a>。它所服务的已经是我的学习、思考和表达，哪些内容真正成为自己的知识，仍然由我判断。</p>
+<p>从这些实际使用出发，我认为，Agent 接下来会越来越多地承接这种连续的工作。编程仍然重要，但数据处理、表格、写作和展示，也会进入同一套执行环境。真正值得关注的，是它能不能带着已有的材料和任务背景继续做事。把几个入口放进同一个界面只是其中一步，底下的能力怎样连接，才决定这种连续性能够走多远。</p>
+<p>顺着这个方向想，我更关心底层该怎样组织。编程、数据分析、报告生成各有特点，但它们也会用到一些相同的能力。如果这些能力可以拆开、复用，再根据任务重新组合，那么增加一种工作方式，就不一定要从头再做一套工具。我更看好的是这样的扩展方式。</p>
+<h2 id="为什么我看重能力的组合">为什么我看重能力的组合</h2>
+<p>插件化吸引我的地方，首先是它允许我们按需要组织能力。不过，把功能拆成插件只是开始：它依赖哪些其他能力？换掉其中一个，会影响哪些部分？卸载之后，留下的事件监听和资源由谁清理？这些问题处理得好，插件才能真正组合起来，工具也才有机会在变化中继续扩展。</p>
+<p>DSH 底层的 Cordis，正是在处理这些问题。它的<a href="https://arxiv.org/abs/2608.25512">论文</a>把动态组合分成两个方面：组件之间的依赖如何管理，以及组件移除时如何撤销它在框架中注册的影响。落到使用上，就是让能力能够按依赖关系接入，也能在退出时清理相应注册和资源。这让我觉得“一切皆插件”有了更扎实的含义：框架需要为能力的组合与替换提供保障。</p>
+<p>Pi 和 DSH 都给使用者留下了扩展工具形态的空间，但做法有所不同。Pi 从精简的主体出发，<a href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md">通过扩展接入工具、事件处理和界面</a>；DSH 则把<a href="https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md">更多运行时组件也纳入插件体系</a>，包括模型适配、工具注册、会话记录和 agent 循环。相比之下，我更欣赏 DSH 把组合深入到这些基础部分的尝试：构建者能够调整的，不只是增加哪些功能，还包括这些功能怎样参与执行。</p>
+<p>沿着这个设计，就可以先确定一种工作需要什么能力，再<a href="https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md">选择插件组合</a>，并控制当前 agent 能看到哪些工具。编程时提供代码与测试工具，数据分析时提供读取、计算和绘图工具，需要汇报时再接入文档与演示能力。这是我期待的组织方式：同一套基础可以形成不同的工作模式，模型每次面对的也可以只是当前任务需要的能力。</p>
+<p>有了这些能力，接下来还要决定怎样把它们用起来。DSH 已有的 <a href="https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/tool-executor-ptc/README.md">PTC，也就是程序化工具调用</a>，正好提供了一个例子。假设我要根据几份表格做汇报，模型可以先写一段程序，调用已暴露的工具读取数据，在程序里完成筛选、计算和合并，再把汇总与异常交给模型解释。之后，它还可以使用相应工具生成图表和演示文件。插件提供可用能力，程序把这些工具组织成具体的执行步骤。</p>
+<p>我认为这也是一种有机会省 token 的方式。逐条读取、循环处理和固定规则的计算，可以留在程序里；需要理解和判断的结果，再交给模型。这样既能减少中间材料进入上下文，也能减少机械步骤中的模型往返。当然，生成代码和工具说明也有成本，程序出错还要重试，实际收益取决于任务。但我认可这种分工：明确的规则交给程序，把模型用在更需要判断的地方。<a href="https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/tool-executor-ptc/README.md#model-experience">PTC 的 token 成本说明</a></p>
+<p>再往前一步，如果某种组合反复有用，就可以把经过验证的程序和输入输出约定保存下来，逐渐做成可维护的工作流。这是我希望在实践中继续做的事，PTC 本身不会自动完成这一步。对我来说，插件化的价值也在这里变得具体：先把能力接进来，按工作需要选择，再用程序组织执行，把成熟的做法留下来。同一套基础，才有机会服务于不同的人和不同的工作。</p>
+<h2 id="这种变化已经在发生">这种变化已经在发生</h2>
+<p>把几款工具的变化放在一起看，这个方向就更具体了。<a href="https://www.anthropic.com/news/claude-3-7-sonnet">Claude Code</a> 展示的是一个重要起点：开发者在终端提出要求，agent 进入项目、操作文件、调用工具，把编程任务推进下去。它也成了 OpenCode 创作者 <a href="https://www.baseten.co/blog/building-ai-agents-open-code-and-open-source-a-conversation-with-dax/">Dax Raad</a> 的参照——让他产生兴趣的，正是模型能够直接在工作环境里做事。</p>
+<p>OpenCode 接着把这种工作方式开放给更多模型和社区参与者。Dax 在<a href="https://www.baseten.co/blog/building-ai-agents-open-code-and-open-source-a-conversation-with-dax/">访谈</a>中说，团队希望做一个开源版的 Claude Code，进一步发挥终端能力，并支持不同模型；社区则能补充团队自己覆盖不到的模型经验。对我来说，这一步的意义在于：使用者能够参与改变工具，围绕同一个基础尝试不同能力和做法。</p>
+<p>OpenAI 的产品变化，进一步把编程与其他工作放到了同一个环境里。<a href="https://openai.com/index/introducing-codex/">Codex 推出云端 agent</a> 时，主要面向软件工程；如今的 ChatGPT 桌面应用已经同时提供 <a href="https://learn.chatgpt.com/docs/use-chatgpt">Chat、Work 和 Codex</a>，分别承接交流、研究与交付件、软件开发。官方也明确说明，Codex 可以用于文档和演示等知识工作。</p>
+<p>这正好回应了前面的问题：写完代码之后，还有数据要分析、材料要整理、结果要表达。同一个人的工作是连续的，产品也开始把这些事情放在一起承接。在我看来，这是 Agent 从编程工具走向更广工作环境的一个鲜明信号。不同入口仍有各自的界面和会话组织，而 Codex 能够处理文档和演示这件事本身，就让我看到编程 Agent 的能力可以延伸到更多任务。</p>
+<p>OpenCode 也在继续变化。我用 V2 时，印象比较深的是多会话页面和工具发现。早期版本已经有标签页和近期会话管理，V2 又加入跨服务器的近期会话视图，以及收件箱、已读未读等状态组织；工具侧把可调用的能力组织为目录，通过 Code Mode 用程序组合调用，并在 MCP 工具变化时增量通知模型。它依然专注编程，但从我的体验看，工作台需要管理的已经是多项并行工作，以及不断变化的能力集合。</p>
+<p>这条演进线上还有一件我觉得很有意思的事：Oh My OpenCode 后来改名为 Oh My OpenAgent，又发展出基于 Pi 分支 Senpi 的 <a href="https://github.com/code-yeongyu/oh-my-openagent">OmO Native</a>。做出这个选择的是 OmO 的维护者。它原本依托 OpenCode 扩展能力，后来却需要更独立地掌握自己的运行方式。<a href="https://github.com/code-yeongyu/oh-my-openagent/blob/dev/ROADMAP.md">项目路线图</a>解释了其中的困难：插件与宿主主循环的交互可能引发重复执行和状态问题，频繁的接口变化也带来成本，因此希望把核心从单一宿主中抽离。</p>
+<p>到了 V2 兼容受阻时，OmO 维护者推荐使用 Native，后来的适配入口也先承担了迁往 Native 的指引；完整的双宿主支持仍在讨论。这个选择让我看到，开源生态中的扩展也会长出自己的方向：当它开始决定任务如何调度、工具如何协作，宿主留出的空间就变得关键。我关心的插件化抽象，也正是在这里接受考验——它究竟能支持一个功能附着上去，还是能让一种新的工作方式生长出来？</p>
+<h2 id="为什么我更偏向-dsh">为什么我更偏向 DSH</h2>
+<p>我更偏向 DSH，首先因为它让执行过程更容易被理解。轨迹视图将请求、工具调用与资源消耗联系起来，使我能够检查结果是怎样形成的、代价发生在哪里。对于需要连续委托任务的工具，这种可观测性提供了判断和改进的依据：只有能区分必要的执行与无效的尝试，使用经验才有机会积累为可复用的方法。</p>
+<p>知识库实践则让我进一步看到，编程、学习和表达虽然有不同的产出，却共享读取材料、组织信息、调用工具和验证结果等能力。框架如何划分这些能力，决定了它们能否跨任务复用。DSH 将能力纳入插件体系，再通过组合适应不同工作，吸引我的正是这一点。专门的办公或开发入口可以保留各自的体验，底层则可以共用一套能力结构。我所追求的统一，落在这些能力及其协作方式上。</p>
+<p>从编程走向更广的工作，意味着框架会不断遇到最初没有预设的任务。此时，一套抽象的价值，要看它能否让新能力接入、让已有能力重新组合，同时保持执行过程可理解。DSH 的设计更接近我的这一期待，因此值得我继续投入实践。我想用知识库和其他真实任务检验：它能否在容纳更多工作方式的同时，仍然保持组合的清晰与维护的可控。这也是我判断这条路线能走多远的依据。</p>
+<h2 id="参考资料">参考资料</h2>
+<ul>
+<li>OpenCode V2：<a href="https://opencode.ai/changelog?area=desktop">桌面更新记录</a></li>
+<li>OpenCode V2：<a href="https://opencode.ai/docs/tools">工具与 Code Mode</a></li>
+<li>OpenCode V2：<a href="https://github.com/anomalyco/opencode/blob/dev/CHANGELOG.md">开发记录</a></li>
+<li>OmO 与 OpenCode V2：<a href="https://github.com/code-yeongyu/oh-my-openagent/issues/7847">Native 使用建议</a></li>
+<li>OmO 与 OpenCode V2：<a href="https://github.com/code-yeongyu/oh-my-openagent/pull/10439">V2 适配入口</a></li>
+<li>OmO 与 OpenCode V2：<a href="https://github.com/code-yeongyu/oh-my-openagent/issues/9389">双宿主讨论</a></li>
+</ul> </div>   <section class="article-comments" aria-labelledby="comments-title" data-github-comments data-repo="Soce1lo/BlogSite" data-repo-id="R_kgDOTJx1xA" data-category="Announcements" data-category-id="DIC_kwDOTJx1xM4DEfsF" data-term="blog/agent-framework-evolution-opencode-deepseek-harness" data-theme-light="https://soce1lo.github.io/BlogSite/giscus/light.css" data-theme-dark="https://soce1lo.github.io/BlogSite/giscus/dark.css"> <h2 id="comments-title">留言</h2> <p class="article-comments__description">
+使用 GitHub 账号参与交流。评论公开保存在
+<a href="https://github.com/Soce1lo/BlogSite/discussions" target="_blank" rel="noopener noreferrer">GitHub Discussions</a>。
+</p> <button class="control-button" type="button" data-comments-load aria-controls="article-discussion" hidden>
+加载评论
+</button> <p class="article-comments__status" data-comments-status role="status" hidden></p> <div class="giscus" id="article-discussion" data-comments-container></div> <noscript><p class="article-comments__description">启用 JavaScript 后可在此留言，也可以前往 GitHub Discussions。</p></noscript> </section> <script type="module" src="/BlogSite/_astro/GitHubComments.astro_astro_type_script_index_0_lang.wwZXPHFW.js"></script> </article> </div>  </main> <footer class="site-footer"> <div class="site-footer__identity"><strong>Soce1lo / PERSONAL LAB</strong><span>理解，构建，保持好奇。</span></div> <p><a href="/BlogSite/rss.xml">订阅 RSS</a></p> <span class="visitor-count visitor-count--site" data-visitor-count="https://soce1lo.goatcounter.com/counter/TOTAL.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 本站累计访问 <span class="visitor-count__value" data-visitor-value></span>次
+</span> </footer> <div hidden data-visitor-analytics data-endpoint="https://soce1lo.goatcounter.com/count" data-path="/BlogSite/blog/agent-framework-evolution-opencode-deepseek-harness/" data-site="https://soce1lo.github.io/" data-production="true"></div> <script type="module" src="/BlogSite/_astro/VisitorAnalytics.astro_astro_type_script_index_0_lang.BlSdRgOw.js"></script> <div class="search-panel" data-search-panel hidden> <section class="search-dialog" role="dialog" aria-modal="true" aria-label="站内搜索"> <div class="search-dialog__header"> <label class="search-field"> <span>搜索</span> <input type="search" data-search-input autocomplete="off" placeholder="标题、摘要、主题"> </label> <button class="control-button" type="button" data-search-close aria-label="关闭搜索">
+关闭
+</button> </div> <ol class="search-results" data-search-results></ol> </section> </div> <script id="site-search-data" type="application/json">[{"title":"多加了一次寄存器读取，为什么没改过的函数也变大了？","description":"在 Cortex-R52 的一组 LTO 实验里，只改周期任务里的一处偏移，初始化函数就少了 2 字节。顺着反汇编，可以找到消失的那条指令。","section":"思考","category":"嵌入式系统","tags":["embedded","llvm","lto","cortex-r52"],"path":"blog/lto-two-byte-call-argument/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/blog/lto-two-byte-call-argument/"},{"title":"QEMU 设备模型实验","description":"在 Mac 上用 MPS2 AN385 跑裸机固件，从 QEMU 的机器模型和双终端串口实验入手，追踪一次寄存器写入如何到达模拟设备。","section":"项目","category":"嵌入式系统","tags":["qemu","virtualization"],"path":"projects/qemu-machine-device-lab/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/qemu-machine-device-lab/"},{"title":"STM32 嵌入式部件全景速通计划","description":"从连接 STM32F103、点亮 LED 的上板记录出发，用七次实验串起采样、数据搬运和串口发送，最后比较轮询与 DMA 的开销。","section":"项目","category":"Embedded Systems","tags":["stm32","embedded-development","performance-engineering"],"path":"projects/stm32-embedded-components-survey/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/stm32-embedded-components-survey/"},{"title":"交易入门：从读图到策略回放","description":"六次交易基础练习。从读懂一根日线和算清一笔模拟交易开始，用同一段历史数据比较买入持有与均线规则。","section":"项目","category":"投资学习","tags":[],"path":"projects/trading-basics-strategy-replay/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/trading-basics-strategy-replay/"},{"title":"从 MPU 配置到故障定位：一次 Cortex-M4 实践","description":"从代码与数据的访问权限开始，记录我怎样配置 Cortex-M4 MPU、尝试违规访问，并沿着异常现场理解一次空指针问题。","section":"思考","category":"嵌入式系统","tags":["embedded","cortex-m4","mpu","fault-debugging"],"path":"blog/cortex-m4-mpu-fault-diagnosis/","date":"2026-11-18T00:00:00.000Z","href":"/BlogSite/blog/cortex-m4-mpu-fault-diagnosis/"},{"title":"DeepSeek Harness：编程工具之外","description":"从执行轨迹出发，讨论可观测性、能力组合与跨角色复用，以及我为什么更看好这种演进方向。","section":"思考","category":"AI 工程实践","tags":["AI","Agent","软件工程"],"path":"blog/agent-framework-evolution-opencode-deepseek-harness/","date":"2026-11-17T00:00:00.000Z","href":"/BlogSite/blog/agent-framework-evolution-opencode-deepseek-harness/"},{"title":"Mac 外接屏幕发热排查：一次微信 UDP 连接引发的 Clash 高占用","description":"从电池、CPU 和网卡流量定位一条异常微信 UDP 连接，单连接重置后 Clash 占用显著下降，机身随后降温。","section":"学习","category":"系统与工具","tags":["macOS","网络排障","Clash"],"path":"notes/mac-heat-clash-wechat-udp-investigation/","date":"2026-10-14T00:00:00.000Z","href":"/BlogSite/notes/mac-heat-clash-wechat-udp-investigation/"},{"title":"我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作","description":"一份面向真实使用的操作地图：以 Daily-first 的内容流、Weekly 决策、研究缓存、行动与公开边界为主线，也说明短内容如何收稿、核验与反馈回流。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","agent","skill","workflow"],"path":"blog/obsidian-knowledge-system-skill-operating-guide/","date":"2026-08-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/"},{"title":"让 Projects 回到真实项目：一次 Obsidian 项目边界重构","description":"一次从项目边界出发的知识系统重构思考：保留 Daily 的自由输入，让项目约束行动，让知识与行动相互牵引。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","project-management","daily-first"],"path":"blog/obsidian-project-boundary-refactor/","date":"2026-08-27T00:00:00.000Z","href":"/BlogSite/blog/obsidian-project-boundary-refactor/"},{"title":"我的个人笔记如何分类：从个人信息管理研究到知识图谱","description":"从个人信息管理、分面分类、Zettelkasten、PARA、MOC 与个人知识图谱研究出发，说明我为什么选择目录、类型、状态、主题、对象、关系与导航相互分工的笔记分类方式。","section":"思考","category":"Knowledge Management","tags":["Obsidian","知识管理","个人知识系统"],"path":"blog/personal-note-classification-knowledge-graph/","date":"2026-08-24T00:00:00.000Z","href":"/BlogSite/blog/personal-note-classification-knowledge-graph/"},{"title":"把 Daily 还给思考：一次 Obsidian 知识系统重构","description":"把 Daily 从固定栏目和任务 Dashboard 中解放出来：以原始思考为入口，让工作台、Weekly、QuickAdd 与知识整理各司其职。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","knowledge-gardening"],"path":"blog/daily-first-knowledge-system-refactor/","date":"2026-08-20T00:00:00.000Z","href":"/BlogSite/blog/daily-first-knowledge-system-refactor/"},{"title":"从 PT 下载到 Jellyfin 入库：一套不破坏做种的动漫整理工作流","description":"以 qBittorrent、MoviePilot 和 Jellyfin 为主线，介绍如何在保留原种做种的前提下，自动完成动漫识别、硬链接整理、元数据刮削与媒体库入库。","section":"思考","category":"Home Lab","tags":["pt","nas","qbittorrent","moviepilot","jellyfin"],"path":"blog/pt-download-to-jellyfin-workflow/","date":"2026-08-13T00:00:00.000Z","href":"/BlogSite/blog/pt-download-to-jellyfin-workflow/"},{"title":"从远程访问 NAS 到多设备互联：我的家庭组网方案","description":"从一台 NAS 的远程访问需求出发，说明我如何把 Tailscale、家庭服务、代理分流和可选 VPS 组成一套低维护的多设备互联方案。","section":"思考","category":"Home Lab","tags":["家庭网络","多设备互联","tailscale","nas","homelab"],"path":"blog/multi-device-home-network/","date":"2026-08-10T00:00:00.000Z","href":"/BlogSite/blog/multi-device-home-network/"},{"title":"我的个人知识系统：从 Daily、项目到公开输出","description":"我的个人知识系统构建实践：以 Daily 为输入、以项目为驱动、以多端口表达和反馈连接外部，记录知识沉淀与短内容输出并行的当前架构及待验证问题。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","workflow","projects","llm-wiki"],"path":"blog/obsidian-personal-knowledge-management-skill/","date":"2026-08-08T00:00:00.000Z","href":"/BlogSite/blog/obsidian-personal-knowledge-management-skill/"},{"title":"用 Obsidian 管理任务：Daily、看板与项目进度的职责分离","description":"一套 Daily-first 的 Obsidian 任务工作流：任务留在上下文中，Tasks 负责解析，看板负责电脑端操作，Bases 负责项目状态，Weekly 负责复盘。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","task-management"],"path":"blog/obsidian-task-management-workflow/","date":"2026-07-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-task-management-workflow/"},{"title":"买电动牙刷时，我如何把营销声量还原成实际价值","description":"一次从冲动消费到主动判断的电动牙刷购买复盘：用真实作用、规模化成本、可靠性和总持有成本穿过品牌曝光与参数竞赛。","section":"思考","category":"Life","tags":["lifestyle","consumer-decisions","consumerism","electric-toothbrush"],"path":"blog/electric-toothbrush-value-first-buying/","date":"2026-07-27T00:00:00.000Z","href":"/BlogSite/blog/electric-toothbrush-value-first-buying/"},{"title":"I2C 协议基础","description":"面向嵌入式工程师的 I2C 物理层、事务格式、实现选择、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["i2c","embedded","protocol"],"path":"notes/i2c-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/i2c-protocol-basics/"},{"title":"SPI 协议基础","description":"面向嵌入式工程师的 SPI 物理层、CPOL/CPHA、Linux spidev、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["spi","embedded","protocol"],"path":"notes/spi-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/spi-protocol-basics/"},{"title":"卡码网设计模式编程课学习计划","description":"围绕 C 中的接口、生命周期与变化隔离，安排概念判断、重点实作和综合练习的一轮训练计划。","section":"项目","category":"Programming","tags":["c","设计模式","软件设计"],"path":"projects/c-design-patterns-learning/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/c-design-patterns-learning/"},{"title":"LeetCode C 语言训练","description":"分阶段用算法题练习 C11 的边界判断、内存所有权与独立实现，并用样例和 Sanitizer 验证。","section":"项目","category":"Programming","tags":["leetcode","c","算法","数据结构"],"path":"projects/leetcode-c-language-training/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/leetcode-c-language-training/"},{"title":"C语言专业级基础知识汇总","description":"面向有 C 工作经验者的考试复习笔记，聚焦类型系统、对象模型、未定义行为、内存、标准库和编译工具链。","section":"学习","category":"Programming","tags":["c","编程语言","编程考试"],"path":"notes/c-language-professional-foundations/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-language-professional-foundations/"},{"title":"C语言专业编程技巧清单","description":"从高质量 C 编程资料中提炼的专业编程技巧，面向考试复习和工程代码审查。","section":"学习","category":"Programming","tags":["c","编程技巧","编程考试"],"path":"notes/c-professional-programming-checklist/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-professional-programming-checklist/"},{"title":"C语言编程题常用代码模板","description":"面向专业级 C 编程考试的可复用代码骨架，覆盖输入输出、常用算法、数据结构、内存安全和边界约定。","section":"学习","category":"Programming","tags":["c","算法","编程考试"],"path":"notes/c-programming-exam-templates/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-programming-exam-templates/"},{"title":"在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视","description":"一次把 LLM Wiki 落地到个人 Obsidian Vault 并持续重构的实践：分离原始输入、Agent 工作稿、人工审视与正式输出。","section":"思考","category":"Knowledge Management","tags":["llm-wiki","obsidian","knowledge-management","agent"],"path":"blog/llm-wiki-derived-layer/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/llm-wiki-derived-layer/"},{"title":"Obsidian 入门：本地 Markdown、链接网络与我的知识库实践","description":"从一个本地文件夹开始，用 Markdown、双向链接、属性和模板组织笔记。以这篇文章的形成过程为例，看资料怎样变成可以回访的理解。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","markdown","llm-wiki"],"path":"blog/obsidian-local-markdown-knowledge-vault/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/obsidian-local-markdown-knowledge-vault/"},{"title":"从 Logseq 到 Obsidian：具体迁移指导","description":"把 Logseq graph 迁到 Obsidian 的可执行步骤、检查边界和完整脚本。迁移脚本只用于一次性迁移，不进入日常写作 gate。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration","guide"],"path":"blog/logseq-to-obsidian-migration-guide/","date":"2026-07-03T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration-guide/"},{"title":"从 Logseq 到 Obsidian：迁移回顾","description":"回顾一次 Logseq 到 Obsidian 的真实知识库迁移：边界、批次、验证、踩坑和最终闭环。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration"],"path":"blog/logseq-to-obsidian-migration/","date":"2026-07-01T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration/"}]</script> <script>
+      (() => {
+        const root = document.documentElement;
+        const searchShortcut = document.querySelector("[data-search-shortcut]");
+        if (searchShortcut && /Mac|iPhone|iPad|iPod/.test(navigator.platform)) {
+          searchShortcut.textContent = "⌘ K";
+        }
+        const themeButton = document.querySelector("[data-theme-toggle]");
+        const themeLabel = document.querySelector("[data-theme-label]");
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
+
+        const getCurrentTheme = () => {
+          if (root.dataset.theme === "light" || root.dataset.theme === "dark") {
+            return root.dataset.theme;
+          }
+          return prefersDark.matches ? "dark" : "light";
+        };
+
+        const updateThemeLabel = () => {
+          if (!themeLabel) return;
+          themeLabel.textContent = getCurrentTheme() === "dark" ? "亮色" : "暗色";
+        };
+
+        themeButton?.addEventListener("click", () => {
+          const nextTheme = getCurrentTheme() === "dark" ? "light" : "dark";
+          root.dataset.theme = nextTheme;
+          try {
+            localStorage.setItem("blogsite-theme", nextTheme);
+          } catch {}
+          updateThemeLabel();
+        });
+        prefersDark.addEventListener?.("change", updateThemeLabel);
+        updateThemeLabel();
+
+        const searchPanel = document.querySelector("[data-search-panel]");
+        const searchInput = document.querySelector("[data-search-input]");
+        const searchResults = document.querySelector("[data-search-results]");
+        const searchOpen = document.querySelector("[data-search-open]");
+        const searchClose = document.querySelector("[data-search-close]");
+        const dataNode = document.getElementById("site-search-data");
+        const searchFocusableSelector = [
+          "a[href]",
+          "button:not([disabled])",
+          "input:not([disabled])",
+          "select:not([disabled])",
+          "textarea:not([disabled])",
+          '[tabindex]:not([tabindex="-1"])',
+        ].join(",");
+        let searchItems = [];
+        let lastFocusedElement = null;
+
+        try {
+          searchItems = JSON.parse(dataNode?.textContent || "[]");
+        } catch {
+          searchItems = [];
+        }
+
+        const normalize = (value) => value.toLowerCase().trim();
+
+        const getSearchFocusableElements = () => {
+          if (!searchPanel || searchPanel.hidden) return [];
+          return Array.from(searchPanel.querySelectorAll(searchFocusableSelector)).filter(
+            (element) =>
+              element instanceof HTMLElement &&
+              !element.hidden &&
+              element.getClientRects().length > 0,
+          );
+        };
+
+        const renderResults = () => {
+          if (!searchResults || !searchInput) return;
+          const query = normalize(searchInput.value);
+          const matches = (query
+            ? searchItems.filter((item) =>
+                normalize(
+                  [
+                    item.title,
+                    item.description,
+                    item.section,
+                    item.category,
+                    ...(item.tags || []),
+                  ].join(" "),
+                ).includes(query),
+              )
+            : searchItems
+          ).slice(0, 8);
+
+          searchResults.textContent = "";
+          if (matches.length === 0) {
+            const empty = document.createElement("li");
+            empty.className = "search-empty";
+            empty.textContent = "没有匹配内容";
+            searchResults.append(empty);
+            return;
+          }
+
+          for (const item of matches) {
+            const row = document.createElement("li");
+            const link = document.createElement("a");
+            const meta = document.createElement("span");
+            const title = document.createElement("strong");
+            const description = document.createElement("span");
+
+            link.href = item.href;
+            meta.className = "search-results__meta";
+            title.className = "search-results__title";
+            description.className = "search-results__description";
+            meta.textContent = [item.section, item.category].filter(Boolean).join(" / ");
+            title.textContent = item.title;
+            description.textContent = item.description;
+            link.append(meta, title, description);
+            row.append(link);
+            searchResults.append(row);
+          }
+        };
+
+        const openSearch = () => {
+          if (!searchPanel || !searchInput) return;
+          if (searchPanel.hidden) {
+            lastFocusedElement = document.activeElement;
+            if (
+              !(lastFocusedElement instanceof HTMLElement) ||
+              lastFocusedElement === document.body
+            ) {
+              lastFocusedElement = searchOpen;
+            }
+          }
+          searchPanel.hidden = false;
+          document.body.classList.add("search-open");
+          renderResults();
+          requestAnimationFrame(() => searchInput.focus());
+        };
+
+        const closeSearch = () => {
+          if (!searchPanel) return;
+          searchPanel.hidden = true;
+          document.body.classList.remove("search-open");
+          lastFocusedElement?.focus();
+          lastFocusedElement = null;
+        };
+
+        searchOpen?.addEventListener("click", openSearch);
+        searchClose?.addEventListener("click", closeSearch);
+        searchInput?.addEventListener("input", renderResults);
+        searchPanel?.addEventListener("click", (event) => {
+          if (event.target === searchPanel) closeSearch();
+        });
+        document.addEventListener("keydown", (event) => {
+          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+            event.preventDefault();
+            openSearch();
+          }
+          if (event.key === "Tab" && searchPanel && !searchPanel.hidden) {
+            const focusableElements = getSearchFocusableElements();
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements.at(-1);
+            const activeElement = document.activeElement;
+            const focusIsOutside = !activeElement || !searchPanel.contains(activeElement);
+
+            if (
+              event.shiftKey &&
+              lastElement &&
+              (activeElement === firstElement || focusIsOutside)
+            ) {
+              event.preventDefault();
+              lastElement.focus();
+            } else if (
+              !event.shiftKey &&
+              firstElement &&
+              (activeElement === lastElement || focusIsOutside)
+            ) {
+              event.preventDefault();
+              firstElement.focus();
+            }
+          }
+          if (event.key === "Escape" && searchPanel && !searchPanel.hidden) {
+            closeSearch();
+          }
+        });
+
+        const readingProgress = document.querySelector("[data-reading-progress]");
+        const tocLinks = Array.from(document.querySelectorAll("[data-toc-link]"));
+        const tocTargets = tocLinks
+          .map((link) => {
+            const slug = link.getAttribute("href")?.slice(1);
+            return slug ? { link, target: document.getElementById(slug) } : null;
+          })
+          .filter((item) => item?.target);
+        let ticking = false;
+
+        const updateReadingState = () => {
+          const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+          const progress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+          readingProgress?.style.setProperty("--reading-progress", String(progress));
+
+          let activeLink = tocTargets[0]?.link;
+          for (const item of tocTargets) {
+            if (item.target.offsetTop <= window.scrollY + 112) {
+              activeLink = item.link;
+            }
+          }
+          for (const link of tocLinks) {
+            const isActive = link === activeLink;
+            link.classList.toggle("is-active", isActive);
+            link.toggleAttribute("aria-current", isActive);
+          }
+          ticking = false;
+        };
+
+        const requestReadingStateUpdate = () => {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(updateReadingState);
+        };
+
+        if (readingProgress || tocLinks.length > 0) {
+          window.addEventListener("scroll", requestReadingStateUpdate, { passive: true });
+          window.addEventListener("resize", requestReadingStateUpdate);
+          requestReadingStateUpdate();
+        }
+      })();
+    </script> </body> </html> <script type="module">const c=document.querySelector(".content-toc__details");if(c instanceof HTMLDetailsElement){const t=window.matchMedia("(max-width: 48rem)"),e=()=>{c.open=!t.matches};e(),t.addEventListener("change",e)}</script>

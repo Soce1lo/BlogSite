@@ -1,0 +1,792 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><meta name="generator" content="Astro v6.4.8"><meta name="description" content="面向有 C 工作经验者的考试复习笔记，聚焦类型系统、对象模型、未定义行为、内存、标准库和编译工具链。"><meta name="giscus:backlink" content="https://soce1lo.github.io/BlogSite/notes/c-language-professional-foundations/"><link rel="icon" type="image/svg+xml" href="/BlogSite/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Soce1lo RSS" href="/BlogSite/rss.xml"><title>C语言专业级基础知识汇总 | Soce1lo</title><script>
+      (() => {
+        try {
+          const storedTheme = localStorage.getItem("blogsite-theme");
+          if (storedTheme === "light" || storedTheme === "dark") {
+            document.documentElement.dataset.theme = storedTheme;
+          }
+        } catch {}
+      })();
+    </script><link rel="stylesheet" href="/BlogSite/_astro/BaseLayout.DxX48w4_.css"></head> <body> <div class="reading-progress" data-reading-progress aria-hidden="true"></div> <a class="skip-link" href="#main-content">跳到正文</a> <header class="site-header"> <div class="site-header__inner"> <div class="site-brand"> <a class="site-title" href="/BlogSite/">Soce1lo</a> <span>个人实验室</span> </div> <div class="site-navigation"> <nav aria-label="主导航"> <a href="/BlogSite/explore/">探索</a> <a href="/BlogSite/blog/">思考</a> <a href="/BlogSite/notes/" aria-current="page">学习</a> <a href="/BlogSite/projects/">项目</a> <a href="/BlogSite/tags/">主题</a> <a href="/BlogSite/about/">关于</a> </nav> </div> <div class="site-actions"> <button class="control-button" type="button" data-search-open aria-label="打开站内搜索">
+搜索 <kbd class="search-shortcut" data-search-shortcut aria-hidden="true">Ctrl K</kbd> </button> <button class="control-button" type="button" data-theme-toggle aria-label="切换明暗主题"> <span data-theme-label>主题</span> </button> </div> </div> </header> <main id="main-content" class="page-shell">  <div class="content-detail-shell"> <article class="content-detail"> <a class="back-link" href="/BlogSite/notes/">返回学习</a> <header class="article-header"> <p class="eyebrow">学习 / C</p> <h1>C语言专业级基础知识汇总</h1> <p class="lead">面向有 C 工作经验者的考试复习笔记，聚焦类型系统、对象模型、未定义行为、内存、标准库和编译工具链。</p> <div class="content-detail__meta"> <time datetime="2026-07-12T00:00:00.000Z">
+发布于 2026/7/12 </time> <time datetime="2026-07-26T00:00:00.000Z">
+更新于 2026/7/26 </time> <span class="visitor-count" data-visitor-count="https://soce1lo.goatcounter.com/counter/%2FBlogSite%2Fnotes%2Fc-language-professional-foundations%2F.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 访问 <span class="visitor-count__value" data-visitor-value></span>次
+</span> </div> <div class="reading-tools"> <span class="reading-tools__duration">约 21 分钟阅读</span> <div class="reading-tools__actions" data-reading-actions hidden> <button class="control-button" type="button" data-reading-focus aria-pressed="false">专注阅读</button> <button class="control-button" type="button" data-copy-link>复制链接</button> </div> <p class="reading-tools__status" data-reading-status role="status"></p> <label class="reading-tools__fallback" data-copy-fallback hidden>文章链接（已选中，可手动复制）<input type="text" readonly aria-label="文章链接"></label> </div> <script type="module">const c=document.querySelector("[data-reading-actions]"),a=document.querySelector("[data-reading-focus]"),i=document.querySelector("[data-copy-link]"),o=document.querySelector("[data-reading-status]"),t=document.querySelector("[data-copy-fallback]");c&&(c.hidden=!1);a?.addEventListener("click",()=>{const e=document.documentElement.toggleAttribute("data-reading-focus");a.setAttribute("aria-pressed",String(e)),window.dispatchEvent(new Event("resize"))});i?.addEventListener("click",async()=>{const e=new URL(window.location.pathname,window.location.origin).href;t&&(t.hidden=!0);try{await navigator.clipboard.writeText(e),o&&(o.textContent="链接已复制")}catch{const n=t?.querySelector("input");t&&n&&(t.hidden=!1,n.value=e,n.focus(),n.select()),o&&(o.textContent="请手动复制下方链接")}});</script>  </header> <aside class="content-toc" aria-label="文章目录"> <details class="content-toc__details" open> <summary class="content-toc__summary">目录</summary> <nav> <a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#适用范围"> 适用范围 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#先建立四层判断"> 先建立四层判断 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#标准定义行为"> 标准定义行为 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#实现定义行为"> 实现定义行为 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#未指定行为"> 未指定行为 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#未定义行为"> 未定义行为 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#翻译过程声明和链接"> 翻译过程、声明和链接 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#从源文件到程序"> 从源文件到程序 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#声明定义和暂定定义"> 声明、定义和暂定定义 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#作用域链接存储期是三组不同概念"> 作用域、链接、存储期是三组不同概念 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#整数类型和转换"> 整数类型和转换 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#类型宽度不要凭平台印象"> 类型宽度不要凭平台印象 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#整数提升"> 整数提升 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#通常算术转换"> 通常算术转换 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#溢出和除法"> 溢出和除法 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#移位"> 移位 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#表达式和求值顺序"> 表达式和求值顺序 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#优先级不等于求值顺序"> 优先级不等于求值顺序 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#短路求值用于守卫"> 短路求值用于守卫 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#对象值类别和生命周期"> 对象、值类别和生命周期 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#对象不是变量的同义词"> 对象不是“变量”的同义词 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#左值与可修改左值"> 左值与可修改左值 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#存储期"> 存储期 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#初始化"> 初始化 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#指针与数组"> 指针与数组 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#数组退化的例外"> 数组退化的例外 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#多维数组参数"> 多维数组参数 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#指针算术边界"> 指针算术边界 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#void-"> void * </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#const-的位置"> const 的位置 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#有效类型别名和对齐"> 有效类型、别名和对齐 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#字符字符串和缓冲区"> 字符、字符串和缓冲区 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#字符串是以空字符结尾的字符序列"> 字符串是以空字符结尾的字符序列 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#strlen-不含终止符"> strlen 不含终止符 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#memcpy-与-memmove"> memcpy 与 memmove </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#eof-和字符分类"> EOF 和字符分类 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#标准-io"> 标准 I/O </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#格式说明符必须匹配真实类型"> 格式说明符必须匹配真实类型 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#s-宽度"> %s 宽度 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#fgets-的边界"> fgets 的边界 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#snprintf"> snprintf </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#动态内存"> 动态内存 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#分配大小"> 分配大小 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#malloccallocrealloc"> malloc、calloc、realloc </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#free"> free </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#所有权约定"> 所有权约定 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#结构体联合枚举和位域"> 结构体、联合、枚举和位域 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#结构体布局"> 结构体布局 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#指定初始化"> 指定初始化 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#柔性数组成员"> 柔性数组成员 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#联合"> 联合 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#枚举"> 枚举 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#位域"> 位域 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#类型限定符"> 类型限定符 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#const"> const </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#volatile"> volatile </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#restrict"> restrict </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#_atomic"> _Atomic </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#预处理器"> 预处理器 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#带参数宏"> 带参数宏 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#多语句宏"> 多语句宏 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#条件编译"> 条件编译 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#标准库高频边界"> 标准库高频边界 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#排序和查找"> 排序和查找 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#字符串转数字"> 字符串转数字 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#时间与随机数"> 时间与随机数 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#常见未定义行为清单"> 常见未定义行为清单 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#优化与调试工具链"> 优化与调试工具链 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#严格警告"> 严格警告 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#sanitizer"> Sanitizer </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#优化级别差异"> 优化级别差异 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#c23-边界"> C23 边界 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#考场决策顺序"> 考场决策顺序 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#编程技巧入口"> 编程技巧入口 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#自测问题"> 自测问题 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#相关笔记"> 相关笔记 </a> </nav> </details> </aside> <div class="prose content-body"><h2 id="适用范围">适用范围</h2>
+<p>这篇笔记按 C11/C17 语义组织，目标不是重讲语法，而是恢复以下能力：</p>
+<ul>
+<li>准确判断一段代码是标准定义、实现定义、未指定还是未定义。</li>
+<li>在时间压力下识别类型转换、对象生命周期、指针、字符串和内存管理风险。</li>
+<li>写出对编译器优化成立的代码，而不是只在某组输入或 <code>-O0</code> 下“看起来能跑”。</li>
+<li>区分 ISO C、POSIX、编译器扩展和特定 ABI 的能力边界。</li>
+</ul>
+<h2 id="先建立四层判断">先建立四层判断</h2>
+<h3 id="标准定义行为">标准定义行为</h3>
+<p>所有符合要求的实现都必须满足标准规定。考试答案应尽量建立在这一层。</p>
+<h3 id="实现定义行为">实现定义行为</h3>
+<p>实现可以选择，但必须记录其选择。例如 C17 中负的有符号整数右移结果、普通 <code>char</code> 是有符号还是无符号。</p>
+<h3 id="未指定行为">未指定行为</h3>
+<p>实现可以从多个允许结果中选择，通常不要求记录。例如函数实参的求值顺序。</p>
+<h3 id="未定义行为">未定义行为</h3>
+<p>标准不施加要求。编译器可以假设它永远不会发生，并据此删除、合并或重排代码。典型例子包括有符号整数溢出、越界访问、未初始化自动对象读取和错误格式说明符。</p>
+<p>不要把“我的机器输出了某个值”当作未定义行为的解释。</p>
+<h2 id="翻译过程声明和链接">翻译过程、声明和链接</h2>
+<h3 id="从源文件到程序">从源文件到程序</h3>
+<p>常见阶段是预处理、编译、汇编、链接。语言标准描述翻译阶段；具体命令和目标文件格式属于实现或平台。</p>
+<ul>
+<li>预处理处理 <code>#include</code>、宏和条件编译。</li>
+<li>每个 <code>.c</code> 文件连同展开的头文件形成一个翻译单元。</li>
+<li>编译器分别处理翻译单元，链接器解析具有链接属性的符号。</li>
+<li>头文件通常放声明、类型定义、宏和 <code>static inline</code> 函数，不放普通外部定义。</li>
+</ul>
+<h3 id="声明定义和暂定定义">声明、定义和暂定定义</h3>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">extern</span><span style="color:#F97583"> int</span><span style="color:#E1E4E8"> global_count;</span><span style="color:#6A737D">  /* 声明，不分配当前定义 */</span></span>
+<span class="line"><span style="color:#F97583">int</span><span style="color:#E1E4E8"> global_count </span><span style="color:#F97583">=</span><span style="color:#79B8FF"> 0</span><span style="color:#E1E4E8">;</span><span style="color:#6A737D">     /* 定义 */</span></span>
+<span class="line"><span style="color:#F97583">int</span><span style="color:#E1E4E8"> cache_size;</span><span style="color:#6A737D">           /* 文件作用域暂定定义 */</span></span></code></pre>
+<p>函数原型必须写完整：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">int</span><span style="color:#B392F0"> parse</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">const</span><span style="color:#F97583"> char</span><span style="color:#F97583"> *</span><span style="color:#FFAB70">text</span><span style="color:#E1E4E8">);</span><span style="color:#6A737D"> /* 有原型 */</span></span>
+<span class="line"><span style="color:#F97583">int</span><span style="color:#B392F0"> legacy</span><span style="color:#E1E4E8">();</span><span style="color:#6A737D">                /* 参数未指定，不等于无参数 */</span></span>
+<span class="line"><span style="color:#F97583">int</span><span style="color:#B392F0"> no_args</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">void</span><span style="color:#E1E4E8">);</span><span style="color:#6A737D">           /* 明确无参数 */</span></span></code></pre>
+<h3 id="作用域链接存储期是三组不同概念">作用域、链接、存储期是三组不同概念</h3>
+<ul>
+<li>作用域决定名字在源代码哪里可见。</li>
+<li>链接决定不同声明是否指向同一实体。</li>
+<li>存储期决定对象的生命周期。</li>
+</ul>
+<p>文件作用域的 <code>static</code> 对象或函数具有内部链接：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">static</span><span style="color:#F97583"> int</span><span style="color:#FFAB70"> cache</span><span style="color:#E1E4E8">[</span><span style="color:#79B8FF">128</span><span style="color:#E1E4E8">];</span></span>
+<span class="line"><span style="color:#F97583">static</span><span style="color:#F97583"> int</span><span style="color:#B392F0"> helper</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">int</span><span style="color:#FFAB70"> x</span><span style="color:#E1E4E8">);</span></span></code></pre>
+<p>头文件中的小函数通常使用：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">static</span><span style="color:#F97583"> inline</span><span style="color:#F97583"> int</span><span style="color:#B392F0"> max_int</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">int</span><span style="color:#FFAB70"> a</span><span style="color:#E1E4E8">, </span><span style="color:#F97583">int</span><span style="color:#FFAB70"> b</span><span style="color:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#E1E4E8">{</span></span>
+<span class="line"><span style="color:#F97583">    return</span><span style="color:#E1E4E8"> a </span><span style="color:#F97583">></span><span style="color:#E1E4E8"> b </span><span style="color:#F97583">?</span><span style="color:#E1E4E8"> a </span><span style="color:#F97583">:</span><span style="color:#E1E4E8"> b;</span></span>
+<span class="line"><span style="color:#E1E4E8">}</span></span></code></pre>
+<p>C 的外部 <code>inline</code> 规则与 C++ 不同且容易受编译模式影响。机考和普通项目中，头文件辅助函数优先使用 <code>static inline</code>。</p>
+<h2 id="整数类型和转换">整数类型和转换</h2>
+<h3 id="类型宽度不要凭平台印象">类型宽度不要凭平台印象</h3>
+<p>标准只规定最小范围和相对关系，不保证：</p>
+<ul>
+<li><code>int</code> 一定为 32 位。</li>
+<li><code>long</code> 一定为 64 位。</li>
+<li>指针能放进 <code>unsigned long</code>。</li>
+<li>普通 <code>char</code> 是有符号类型。</li>
+</ul>
+<p>需要精确宽度时使用 <code>&#x3C;stdint.h></code>；需要表达对象大小和指针差时分别使用 <code>size_t</code> 和 <code>ptrdiff_t</code>。</p>
+<p>常用格式：</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>类型</th><th><code>printf</code></th></tr></thead><tbody><tr><td><code>size_t</code></td><td><code>%zu</code></td></tr><tr><td><code>ptrdiff_t</code></td><td><code>%td</code></td></tr><tr><td><code>intmax_t</code></td><td><code>%jd</code></td></tr><tr><td><code>uint64_t</code></td><td><code>PRIu64</code> 宏</td></tr><tr><td><code>int64_t</code></td><td><code>PRId64</code> 宏</td></tr></tbody></table>
+<p>精确宽度类型是可选类型：只有实现存在恰好相应宽度、且无 padding 的整数类型时才提供。</p>
+<h3 id="整数提升">整数提升</h3>
+<p>等级低于 <code>int</code> 的整数类型通常先提升为 <code>int</code>；如果 <code>int</code> 无法表示其全部值，则提升为 <code>unsigned int</code>。</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">unsigned</span><span style="color:#F97583"> char</span><span style="color:#E1E4E8"> a </span><span style="color:#F97583">=</span><span style="color:#79B8FF"> 200</span><span style="color:#E1E4E8">;</span></span>
+<span class="line"><span style="color:#F97583">unsigned</span><span style="color:#F97583"> char</span><span style="color:#E1E4E8"> b </span><span style="color:#F97583">=</span><span style="color:#79B8FF"> 100</span><span style="color:#E1E4E8">;</span></span>
+<span class="line"><span style="color:#F97583">int</span><span style="color:#E1E4E8"> sum </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> a </span><span style="color:#F97583">+</span><span style="color:#E1E4E8"> b;</span><span style="color:#6A737D"> /* 两个操作数先提升为 int */</span></span></code></pre>
+<p>这意味着：</p>
+<ul>
+<li><code>char</code>、<code>signed char</code>、<code>unsigned char</code>、<code>short</code> 的算术通常在 <code>int</code> 中进行。</li>
+<li>位运算前也会发生整数提升。</li>
+<li><code>~small_unsigned</code> 的结果类型通常是 <code>int</code>，不是原来的小无符号类型。</li>
+</ul>
+<h3 id="通常算术转换">通常算术转换</h3>
+<p>混合整数运算会寻找共同类型。最危险的场景是有符号数和无符号数混合：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">int</span><span style="color:#E1E4E8"> x </span><span style="color:#F97583">=</span><span style="color:#F97583"> -</span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">;</span></span>
+<span class="line"><span style="color:#F97583">unsigned</span><span style="color:#F97583"> int</span><span style="color:#E1E4E8"> y </span><span style="color:#F97583">=</span><span style="color:#79B8FF"> 1</span><span style="color:#E1E4E8">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#F97583">if</span><span style="color:#E1E4E8"> (x </span><span style="color:#F97583">&#x3C;</span><span style="color:#E1E4E8"> y) {</span></span>
+<span class="line"><span style="color:#6A737D">    /* 在常见 32 位 int 实现上通常不会进入 */</span></span>
+<span class="line"><span style="color:#E1E4E8">}</span></span></code></pre>
+<p>比较前，<code>x</code> 可能转换为很大的无符号值。解决方式不是记住某个平台结果，而是避免无意义的符号混用，并在转换前检查范围。</p>
+<h3 id="溢出和除法">溢出和除法</h3>
+<ul>
+<li>无符号整数运算按 <code>2^N</code> 取模。</li>
+<li>有符号整数溢出是未定义行为。</li>
+<li><code>INT_MIN / -1</code> 和相应余数操作无法在 <code>int</code> 表示时是未定义行为。</li>
+<li>从更宽整数窄化到有符号类型，如果值不可表示，结果由实现定义或产生实现定义信号。</li>
+</ul>
+<p>安全加法的基本形式：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">bool</span><span style="color:#B392F0"> add_int_checked</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">int</span><span style="color:#FFAB70"> a</span><span style="color:#E1E4E8">, </span><span style="color:#F97583">int</span><span style="color:#FFAB70"> b</span><span style="color:#E1E4E8">, </span><span style="color:#F97583">int</span><span style="color:#F97583"> *</span><span style="color:#FFAB70">out</span><span style="color:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#E1E4E8">{</span></span>
+<span class="line"><span style="color:#F97583">    if</span><span style="color:#E1E4E8"> ((b </span><span style="color:#F97583">></span><span style="color:#79B8FF"> 0</span><span style="color:#F97583"> &#x26;&#x26;</span><span style="color:#E1E4E8"> a </span><span style="color:#F97583">></span><span style="color:#E1E4E8"> INT_MAX </span><span style="color:#F97583">-</span><span style="color:#E1E4E8"> b) </span><span style="color:#F97583">||</span></span>
+<span class="line"><span style="color:#E1E4E8">        (b </span><span style="color:#F97583">&#x3C;</span><span style="color:#79B8FF"> 0</span><span style="color:#F97583"> &#x26;&#x26;</span><span style="color:#E1E4E8"> a </span><span style="color:#F97583">&#x3C;</span><span style="color:#E1E4E8"> INT_MIN </span><span style="color:#F97583">-</span><span style="color:#E1E4E8"> b)) {</span></span>
+<span class="line"><span style="color:#F97583">        return</span><span style="color:#79B8FF"> false</span><span style="color:#E1E4E8">;</span></span>
+<span class="line"><span style="color:#E1E4E8">    }</span></span>
+<span class="line"><span style="color:#F97583">    *</span><span style="color:#E1E4E8">out </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> a </span><span style="color:#F97583">+</span><span style="color:#E1E4E8"> b;</span></span>
+<span class="line"><span style="color:#F97583">    return</span><span style="color:#79B8FF"> true</span><span style="color:#E1E4E8">;</span></span>
+<span class="line"><span style="color:#E1E4E8">}</span></span></code></pre>
+<h3 id="移位">移位</h3>
+<p>在 C11/C17 中：</p>
+<ul>
+<li>移位量为负，或不小于提升后左操作数的位宽，行为未定义。</li>
+<li>负的有符号数左移，行为未定义。</li>
+<li>非负有符号数左移后结果不可表示，行为未定义。</li>
+<li>负的有符号数右移是实现定义行为。</li>
+<li>无符号右移补零；无符号左移按类型宽度处理。</li>
+</ul>
+<p>需要位模式时使用无符号类型：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">uint32_t</span><span style="color:#E1E4E8"> mask </span><span style="color:#F97583">=</span><span style="color:#B392F0"> UINT32_C</span><span style="color:#E1E4E8">(</span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">&#x3C;&#x3C;</span><span style="color:#E1E4E8"> bit;</span></span></code></pre>
+<h2 id="表达式和求值顺序">表达式和求值顺序</h2>
+<h3 id="优先级不等于求值顺序">优先级不等于求值顺序</h3>
+<p>括号决定分组，通常不决定函数实参先算哪一个。</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#B392F0">f</span><span style="color:#E1E4E8">(i</span><span style="color:#F97583">++</span><span style="color:#E1E4E8">, i</span><span style="color:#F97583">++</span><span style="color:#E1E4E8">);</span><span style="color:#6A737D"> /* 两次修改之间无顺序保证，存在未定义行为 */</span></span></code></pre>
+<p>典型错误：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#FFAB70">a</span><span style="color:#E1E4E8">[i] </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> i</span><span style="color:#F97583">++</span><span style="color:#E1E4E8">;</span><span style="color:#6A737D">       /* 对 i 的访问与修改没有适当顺序 */</span></span>
+<span class="line"><span style="color:#E1E4E8">i </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> i</span><span style="color:#F97583">++</span><span style="color:#F97583"> +</span><span style="color:#79B8FF"> 1</span><span style="color:#E1E4E8">;</span><span style="color:#6A737D">      /* 未定义行为 */</span></span>
+<span class="line"><span style="color:#B392F0">printf</span><span style="color:#E1E4E8">(</span><span style="color:#9ECBFF">"</span><span style="color:#79B8FF">%d</span><span style="color:#79B8FF"> %d</span><span style="color:#9ECBFF">"</span><span style="color:#E1E4E8">, i</span><span style="color:#F97583">++</span><span style="color:#E1E4E8">, i</span><span style="color:#F97583">++</span><span style="color:#E1E4E8">);</span><span style="color:#6A737D"> /* 未定义行为 */</span></span></code></pre>
+<p>提供顺序保证的常见运算包括：</p>
+<ul>
+<li><code>&#x26;&#x26;</code>：左操作数先求值，必要时才求右侧。</li>
+<li><code>||</code>：左操作数先求值，必要时才求右侧。</li>
+<li><code>?:</code>：条件先求值，只求一个分支。</li>
+<li>逗号运算符：左侧完成后再求右侧。</li>
+</ul>
+<p>函数调用前所有实参求值都会完成，但各实参之间的顺序通常未指定。</p>
+<h3 id="短路求值用于守卫">短路求值用于守卫</h3>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">if</span><span style="color:#E1E4E8"> (ptr </span><span style="color:#F97583">!=</span><span style="color:#79B8FF"> NULL</span><span style="color:#F97583"> &#x26;&#x26;</span><span style="color:#E1E4E8"> ptr</span><span style="color:#F97583">-></span><span style="color:#E1E4E8">ready) {</span></span>
+<span class="line"><span style="color:#6A737D">    /* 安全访问 */</span></span>
+<span class="line"><span style="color:#E1E4E8">}</span></span></code></pre>
+<p>不要把按位运算符 <code>&#x26;</code>、<code>|</code> 当成逻辑运算符使用；它们不短路。</p>
+<h2 id="对象值类别和生命周期">对象、值类别和生命周期</h2>
+<h3 id="对象不是变量的同义词">对象不是“变量”的同义词</h3>
+<p>对象是一块具有类型、大小、对齐和存储期的数据存储区域。字符串字面量、数组元素、结构体成员和动态分配区域都涉及对象语义。</p>
+<h3 id="左值与可修改左值">左值与可修改左值</h3>
+<p>左值标识一个对象，但不一定可修改：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">const</span><span style="color:#F97583"> int</span><span style="color:#E1E4E8"> answer </span><span style="color:#F97583">=</span><span style="color:#79B8FF"> 42</span><span style="color:#E1E4E8">;</span></span>
+<span class="line"><span style="color:#6A737D">/* answer 是左值，但不是可修改左值 */</span></span></code></pre>
+<p>数组表达式在多数上下文转换为首元素指针，但数组对象本身不是可赋值对象。</p>
+<h3 id="存储期">存储期</h3>
+<ul>
+<li>自动存储期：通常是块内普通局部对象，离开块后生命周期结束。</li>
+<li>静态存储期：程序整个运行期存在，包括文件作用域对象和块内 <code>static</code>。</li>
+<li>线程存储期：每个线程一份，需要相应语言和实现支持。</li>
+<li>分配存储期：由分配函数开始，<code>free</code> 或成功的 <code>realloc</code> 结束。</li>
+</ul>
+<p>返回局部数组地址是悬空指针：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">int</span><span style="color:#F97583"> *</span><span style="color:#B392F0">bad</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">void</span><span style="color:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#E1E4E8">{</span></span>
+<span class="line"><span style="color:#F97583">    int</span><span style="color:#FFAB70"> local</span><span style="color:#E1E4E8">[</span><span style="color:#79B8FF">4</span><span style="color:#E1E4E8">];</span></span>
+<span class="line"><span style="color:#F97583">    return</span><span style="color:#E1E4E8"> local;</span></span>
+<span class="line"><span style="color:#E1E4E8">}</span></span></code></pre>
+<h3 id="初始化">初始化</h3>
+<ul>
+<li>静态存储期对象在程序启动前完成零初始化。</li>
+<li>未显式初始化的自动对象具有不确定值，读取可能产生未定义行为。</li>
+<li><code>malloc</code> 返回的存储内容不初始化。</li>
+<li><code>calloc</code> 将分配的所有字节置零，但“全零字节”不应被泛化成所有类型的语义零值保证。</li>
+</ul>
+<h2 id="指针与数组">指针与数组</h2>
+<h3 id="数组退化的例外">数组退化的例外</h3>
+<p>数组表达式在多数上下文转换为指向首元素的指针，但以下场景不会做普通退化：</p>
+<ul>
+<li>作为 <code>sizeof</code> 的操作数。</li>
+<li>作为一元 <code>&#x26;</code> 的操作数。</li>
+<li>用字符串字面量初始化数组。</li>
+<li>其他由对应标准版本明确规定的少数上下文。</li>
+</ul>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">int</span><span style="color:#FFAB70"> a</span><span style="color:#E1E4E8">[</span><span style="color:#79B8FF">10</span><span style="color:#E1E4E8">];</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#F97583">sizeof</span><span style="color:#E1E4E8"> a;</span><span style="color:#6A737D">    /* 整个数组的字节数 */</span></span>
+<span class="line"><span style="color:#F97583">sizeof</span><span style="color:#F97583"> &#x26;</span><span style="color:#E1E4E8">a;</span><span style="color:#6A737D">   /* 数组指针的大小 */</span></span></code></pre>
+<p>函数形参中的数组写法会调整为指针：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">void</span><span style="color:#B392F0"> f</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">int</span><span style="color:#FFAB70"> a</span><span style="color:#E1E4E8">[</span><span style="color:#79B8FF">10</span><span style="color:#E1E4E8">]);</span><span style="color:#6A737D"> /* 实际参数类型为 int * */</span></span></code></pre>
+<p>因此在 <code>f</code> 内部使用 <code>sizeof a / sizeof a[0]</code> 得不到调用方数组长度。</p>
+<h3 id="多维数组参数">多维数组参数</h3>
+<p>除第一维外，编译器需要知道步长：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">void</span><span style="color:#B392F0"> process</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">size_t</span><span style="color:#FFAB70"> rows</span><span style="color:#E1E4E8">, </span><span style="color:#F97583">size_t</span><span style="color:#FFAB70"> cols</span><span style="color:#E1E4E8">, </span><span style="color:#F97583">int</span><span style="color:#FFAB70"> a</span><span style="color:#E1E4E8">[rows][cols]);</span></span></code></pre>
+<p>VLA 支持在 C11 中成为条件特性，部分编译器或考试环境可能禁用。最保守的接口是传平坦数组和显式列数：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">int</span><span style="color:#E1E4E8"> value </span><span style="color:#F97583">=</span><span style="color:#FFAB70"> data</span><span style="color:#E1E4E8">[row </span><span style="color:#F97583">*</span><span style="color:#E1E4E8"> cols </span><span style="color:#F97583">+</span><span style="color:#E1E4E8"> col];</span></span></code></pre>
+<h3 id="指针算术边界">指针算术边界</h3>
+<p>指针算术只在同一数组对象及其尾后一位置内有定义：</p>
+<ul>
+<li>可以形成 <code>&#x26;a[n]</code>。</li>
+<li>不能解引用 <code>&#x26;a[n]</code>。</li>
+<li>不应比较或相减来自无关对象的指针来推断地址关系。</li>
+<li>已释放对象的指针不能再用于访问；复制出来的别名同样悬空。</li>
+</ul>
+<h3 id="void-"><code>void *</code></h3>
+<p>对象指针可以与 <code>void *</code> 相互转换并正确往返。标准 C 不允许直接对 <code>void *</code> 做算术；那是常见编译器扩展。</p>
+<p>函数指针和对象指针不是可移植地可互换的类型。</p>
+<h3 id="const-的位置"><code>const</code> 的位置</h3>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">const</span><span style="color:#F97583"> int</span><span style="color:#F97583"> *</span><span style="color:#E1E4E8">p;</span><span style="color:#6A737D">       /* 指向只读 int，p 可改 */</span></span>
+<span class="line"><span style="color:#F97583">int</span><span style="color:#F97583"> *const</span><span style="color:#E1E4E8"> p2 </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> q;</span><span style="color:#6A737D">  /* p2 不可改，所指 int 可改 */</span></span>
+<span class="line"><span style="color:#F97583">const</span><span style="color:#F97583"> int</span><span style="color:#F97583"> *const</span><span style="color:#E1E4E8"> p3 </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> q;</span><span style="color:#6A737D"> /* 两者都不可通过该声明修改 */</span></span></code></pre>
+<p>把实际定义为 <code>const</code> 的对象强制转换后写入，行为未定义。<code>const</code> 不是运行时只读内存的完整模型，但它是类型系统契约。</p>
+<h2 id="有效类型别名和对齐">有效类型、别名和对齐</h2>
+<p>编译器可以假设不兼容类型的指针通常不会指向同一对象，这就是严格别名优化的基础。</p>
+<p>危险写法：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">float</span><span style="color:#E1E4E8"> value </span><span style="color:#F97583">=</span><span style="color:#79B8FF"> 1.0</span><span style="color:#F97583">f</span><span style="color:#E1E4E8">;</span></span>
+<span class="line"><span style="color:#F97583">uint32_t</span><span style="color:#E1E4E8"> bits </span><span style="color:#F97583">=</span><span style="color:#F97583"> *</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">uint32_t</span><span style="color:#F97583"> *</span><span style="color:#E1E4E8">)</span><span style="color:#F97583">&#x26;</span><span style="color:#E1E4E8">value;</span><span style="color:#6A737D"> /* 违反可移植别名规则 */</span></span></code></pre>
+<p>查看对象表示时使用字符类型，或用 <code>memcpy</code> 在同尺寸对象之间复制：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">uint32_t</span><span style="color:#E1E4E8"> bits;</span></span>
+<span class="line"><span style="color:#B392F0">_Static_assert</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">sizeof</span><span style="color:#E1E4E8"> bits </span><span style="color:#F97583">==</span><span style="color:#F97583"> sizeof</span><span style="color:#FFAB70"> value</span><span style="color:#E1E4E8">, </span><span style="color:#9ECBFF">"unexpected float size"</span><span style="color:#E1E4E8">);</span></span>
+<span class="line"><span style="color:#B392F0">memcpy</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">&#x26;</span><span style="color:#FFAB70">bits</span><span style="color:#E1E4E8">, </span><span style="color:#F97583">&#x26;</span><span style="color:#FFAB70">value</span><span style="color:#E1E4E8">, </span><span style="color:#F97583">sizeof</span><span style="color:#FFAB70"> bits</span><span style="color:#E1E4E8">);</span></span></code></pre>
+<p>还要满足对齐要求。把任意字节地址强转为更严格对齐类型并解引用，可能产生未定义行为。</p>
+<p>考试中遇到“网络包/磁盘格式直接强转结构体”的代码，要同时检查：</p>
+<ul>
+<li>对齐。</li>
+<li>大小端。</li>
+<li>结构体 padding。</li>
+<li>严格别名。</li>
+<li>输入缓冲区长度。</li>
+</ul>
+<h2 id="字符字符串和缓冲区">字符、字符串和缓冲区</h2>
+<h3 id="字符串是以空字符结尾的字符序列">字符串是以空字符结尾的字符序列</h3>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">char</span><span style="color:#E1E4E8"> a</span><span style="color:#F97583">[]</span><span style="color:#F97583"> =</span><span style="color:#9ECBFF"> "abc"</span><span style="color:#E1E4E8">;</span><span style="color:#6A737D">       /* 4 字节，可修改数组 */</span></span>
+<span class="line"><span style="color:#F97583">const</span><span style="color:#F97583"> char</span><span style="color:#F97583"> *</span><span style="color:#E1E4E8">p </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> "abc"</span><span style="color:#E1E4E8">;</span><span style="color:#6A737D">  /* 指向字符串字面量，不得修改 */</span></span></code></pre>
+<p>字符串字面量不应通过指针修改。缺少 <code>'\0'</code> 的字符数组不能传给要求 C 字符串的函数。</p>
+<h3 id="strlen-不含终止符"><code>strlen</code> 不含终止符</h3>
+<p>分配副本时需要 <code>len + 1</code>，并检查加法是否溢出：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">size_t</span><span style="color:#E1E4E8"> len </span><span style="color:#F97583">=</span><span style="color:#B392F0"> strlen</span><span style="color:#E1E4E8">(src);</span></span>
+<span class="line"><span style="color:#F97583">if</span><span style="color:#E1E4E8"> (len </span><span style="color:#F97583">==</span><span style="color:#E1E4E8"> SIZE_MAX) {</span></span>
+<span class="line"><span style="color:#F97583">    return</span><span style="color:#79B8FF"> NULL</span><span style="color:#E1E4E8">;</span></span>
+<span class="line"><span style="color:#E1E4E8">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#F97583">char</span><span style="color:#F97583"> *</span><span style="color:#E1E4E8">copy </span><span style="color:#F97583">=</span><span style="color:#B392F0"> malloc</span><span style="color:#E1E4E8">(len </span><span style="color:#F97583">+</span><span style="color:#79B8FF"> 1</span><span style="color:#E1E4E8">);</span></span>
+<span class="line"><span style="color:#F97583">if</span><span style="color:#E1E4E8"> (copy </span><span style="color:#F97583">!=</span><span style="color:#79B8FF"> NULL</span><span style="color:#E1E4E8">) {</span></span>
+<span class="line"><span style="color:#B392F0">    memcpy</span><span style="color:#E1E4E8">(copy, src, len </span><span style="color:#F97583">+</span><span style="color:#79B8FF"> 1</span><span style="color:#E1E4E8">);</span></span>
+<span class="line"><span style="color:#E1E4E8">}</span></span></code></pre>
+<h3 id="memcpy-与-memmove"><code>memcpy</code> 与 <code>memmove</code></h3>
+<ul>
+<li>源和目标不重叠时使用 <code>memcpy</code>。</li>
+<li>可能重叠时使用 <code>memmove</code>。</li>
+<li><code>memcmp</code> 比较对象表示，不等价于所有结构化值的语义比较。</li>
+<li>含 padding 的结构体不能用 <code>memcmp</code> 可靠判断逻辑相等。</li>
+</ul>
+<h3 id="eof-和字符分类"><code>EOF</code> 和字符分类</h3>
+<p><code>getchar</code>、<code>fgetc</code> 返回 <code>int</code>，以同时表示所有 <code>unsigned char</code> 值和 <code>EOF</code>：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">int</span><span style="color:#E1E4E8"> ch;</span></span>
+<span class="line"><span style="color:#F97583">while</span><span style="color:#E1E4E8"> ((ch </span><span style="color:#F97583">=</span><span style="color:#B392F0"> getchar</span><span style="color:#E1E4E8">()) </span><span style="color:#F97583">!=</span><span style="color:#E1E4E8"> EOF) {</span></span>
+<span class="line"><span style="color:#F97583">    unsigned</span><span style="color:#F97583"> char</span><span style="color:#E1E4E8"> uch </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> (</span><span style="color:#F97583">unsigned</span><span style="color:#F97583"> char</span><span style="color:#E1E4E8">)ch;</span></span>
+<span class="line"><span style="color:#6A737D">    /* use uch with isalpha/isdigit/... */</span></span>
+<span class="line"><span style="color:#E1E4E8">}</span></span></code></pre>
+<p>将负的普通 <code>char</code> 直接传给 <code>&#x3C;ctype.h></code> 分类函数，且该值不是 <code>EOF</code>，行为未定义。</p>
+<h2 id="标准-io">标准 I/O</h2>
+<h3 id="格式说明符必须匹配真实类型">格式说明符必须匹配真实类型</h3>
+<p>可变参数不会提供足够类型信息修正错误格式。格式与实参类型不匹配可能是未定义行为。</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">size_t</span><span style="color:#E1E4E8"> n </span><span style="color:#F97583">=</span><span style="color:#79B8FF"> 10</span><span style="color:#E1E4E8">;</span></span>
+<span class="line"><span style="color:#B392F0">printf</span><span style="color:#E1E4E8">(</span><span style="color:#9ECBFF">"</span><span style="color:#79B8FF">%zu\n</span><span style="color:#9ECBFF">"</span><span style="color:#E1E4E8">, n);</span></span></code></pre>
+<p><code>scanf</code> 接收的是目标对象指针，格式必须匹配目标类型：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">long</span><span style="color:#F97583"> long</span><span style="color:#E1E4E8"> value;</span></span>
+<span class="line"><span style="color:#F97583">if</span><span style="color:#E1E4E8"> (</span><span style="color:#B392F0">scanf</span><span style="color:#E1E4E8">(</span><span style="color:#9ECBFF">"</span><span style="color:#79B8FF">%lld</span><span style="color:#9ECBFF">"</span><span style="color:#E1E4E8">, </span><span style="color:#F97583">&#x26;</span><span style="color:#FFAB70">value</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">!=</span><span style="color:#79B8FF"> 1</span><span style="color:#E1E4E8">) {</span></span>
+<span class="line"><span style="color:#6A737D">    /* handle invalid input */</span></span>
+<span class="line"><span style="color:#E1E4E8">}</span></span></code></pre>
+<h3 id="s-宽度"><code>%s</code> 宽度</h3>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">char</span><span style="color:#FFAB70"> word</span><span style="color:#E1E4E8">[</span><span style="color:#79B8FF">32</span><span style="color:#E1E4E8">];</span></span>
+<span class="line"><span style="color:#F97583">if</span><span style="color:#E1E4E8"> (</span><span style="color:#B392F0">scanf</span><span style="color:#E1E4E8">(</span><span style="color:#9ECBFF">"</span><span style="color:#79B8FF">%31s</span><span style="color:#9ECBFF">"</span><span style="color:#E1E4E8">, word) </span><span style="color:#F97583">!=</span><span style="color:#79B8FF"> 1</span><span style="color:#E1E4E8">) {</span></span>
+<span class="line"><span style="color:#6A737D">    /* handle input failure */</span></span>
+<span class="line"><span style="color:#E1E4E8">}</span></span></code></pre>
+<p>宽度不包含自动附加的 <code>'\0'</code> 所需位置，因此缓冲区为 32 时使用 31。</p>
+<h3 id="fgets-的边界"><code>fgets</code> 的边界</h3>
+<p><code>fgets</code> 最多读取 <code>cap - 1</code> 个字符并补终止符；如果缓冲区放不下整行，下一次读取会继续该行。是否需要丢弃剩余字符由输入协议决定。</p>
+<h3 id="snprintf"><code>snprintf</code></h3>
+<p>返回值表示“如果空间足够，本应写入的字符数”，不含终止符。返回值非负且不小于容量时发生截断：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">int</span><span style="color:#E1E4E8"> written </span><span style="color:#F97583">=</span><span style="color:#B392F0"> snprintf</span><span style="color:#E1E4E8">(buf, cap, </span><span style="color:#9ECBFF">"</span><span style="color:#79B8FF">%s</span><span style="color:#9ECBFF">:</span><span style="color:#79B8FF">%d</span><span style="color:#9ECBFF">"</span><span style="color:#E1E4E8">, host, port);</span></span>
+<span class="line"><span style="color:#F97583">if</span><span style="color:#E1E4E8"> (written </span><span style="color:#F97583">&#x3C;</span><span style="color:#79B8FF"> 0</span><span style="color:#F97583"> ||</span><span style="color:#E1E4E8"> (</span><span style="color:#F97583">size_t</span><span style="color:#E1E4E8">)written </span><span style="color:#F97583">>=</span><span style="color:#E1E4E8"> cap) {</span></span>
+<span class="line"><span style="color:#6A737D">    /* encoding error or truncation */</span></span>
+<span class="line"><span style="color:#E1E4E8">}</span></span></code></pre>
+<h2 id="动态内存">动态内存</h2>
+<h3 id="分配大小">分配大小</h3>
+<p>优先写：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">int</span><span style="color:#F97583"> *</span><span style="color:#E1E4E8">a </span><span style="color:#F97583">=</span><span style="color:#B392F0"> malloc</span><span style="color:#E1E4E8">(n </span><span style="color:#F97583">*</span><span style="color:#F97583"> sizeof</span><span style="color:#F97583"> *</span><span style="color:#FFAB70">a</span><span style="color:#E1E4E8">);</span></span></code></pre>
+<p>而不是重复类型名。类型变化时不容易留下错误。但仍必须检查 <code>n * sizeof *a</code> 是否溢出。</p>
+<h3 id="malloccallocrealloc"><code>malloc</code>、<code>calloc</code>、<code>realloc</code></h3>
+<ul>
+<li><code>malloc</code> 分配未初始化存储。</li>
+<li><code>calloc</code> 接收元素数量和元素大小，并把分配字节置零；实现有机会检测乘法溢出。</li>
+<li><code>realloc</code> 可能原地扩展，也可能移动。</li>
+<li><code>realloc</code> 成功后，旧对象生命周期结束，应只使用返回的新指针。</li>
+<li><code>realloc</code> 失败时原对象仍有效。</li>
+</ul>
+<p>错误：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#E1E4E8">ptr </span><span style="color:#F97583">=</span><span style="color:#B392F0"> realloc</span><span style="color:#E1E4E8">(ptr, new_size);</span><span style="color:#6A737D"> /* 失败时丢失原指针 */</span></span></code></pre>
+<p>正确：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">void</span><span style="color:#F97583"> *</span><span style="color:#E1E4E8">tmp </span><span style="color:#F97583">=</span><span style="color:#B392F0"> realloc</span><span style="color:#E1E4E8">(ptr, new_size);</span></span>
+<span class="line"><span style="color:#F97583">if</span><span style="color:#E1E4E8"> (tmp </span><span style="color:#F97583">==</span><span style="color:#79B8FF"> NULL</span><span style="color:#F97583"> &#x26;&#x26;</span><span style="color:#E1E4E8"> new_size </span><span style="color:#F97583">!=</span><span style="color:#79B8FF"> 0</span><span style="color:#E1E4E8">) {</span></span>
+<span class="line"><span style="color:#6A737D">    /* ptr 仍有效 */</span></span>
+<span class="line"><span style="color:#E1E4E8">} </span><span style="color:#F97583">else</span><span style="color:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:#E1E4E8">    ptr </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> tmp;</span></span>
+<span class="line"><span style="color:#E1E4E8">}</span></span></code></pre>
+<p>零大小分配在不同标准版本和实现中有细节差异。考试代码最好显式处理零元素，不依赖 <code>malloc(0)</code> 或 <code>realloc(p, 0)</code> 的具体结果。</p>
+<h3 id="free"><code>free</code></h3>
+<ul>
+<li><code>free(NULL)</code> 安全且无效果。</li>
+<li>重复释放、释放非分配函数返回的地址、释放对象内部地址均为未定义行为。</li>
+<li><code>free</code> 后把某个指针设为 <code>NULL</code> 不会清除其他别名。</li>
+</ul>
+<h3 id="所有权约定">所有权约定</h3>
+<p>对每个动态对象回答：</p>
+<ol>
+<li>谁创建？</li>
+<li>谁拥有？</li>
+<li>谁释放？</li>
+<li>借用指针可以活到什么时候？</li>
+<li>失败路径是否保持原所有权？</li>
+</ol>
+<p>这比“最后统一看看有没有 <code>free</code>”更可靠。</p>
+<h2 id="结构体联合枚举和位域">结构体、联合、枚举和位域</h2>
+<h3 id="结构体布局">结构体布局</h3>
+<ul>
+<li>成员按声明顺序排列，后一个成员地址不早于前一个。</li>
+<li>成员之间和结构体末尾可能有 padding。</li>
+<li><code>sizeof(struct T)</code> 包含尾部 padding，以保证数组元素对齐。</li>
+<li>不同 ABI、编译选项和成员顺序可能产生不同布局。</li>
+</ul>
+<p>可通过 <code>&#x3C;stddef.h></code> 的 <code>offsetof</code> 获取成员偏移，不应手算。</p>
+<p>优化内存时通常将高对齐成员放在前面能减少 padding，但不能替代对目标 ABI 的验证。</p>
+<h3 id="指定初始化">指定初始化</h3>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">struct</span><span style="color:#E1E4E8"> Config {</span></span>
+<span class="line"><span style="color:#F97583">    int</span><span style="color:#E1E4E8"> timeout;</span></span>
+<span class="line"><span style="color:#F97583">    bool</span><span style="color:#E1E4E8"> enabled;</span></span>
+<span class="line"><span style="color:#E1E4E8">};</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#F97583">struct</span><span style="color:#E1E4E8"> Config cfg </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:#E1E4E8">    .timeout </span><span style="color:#F97583">=</span><span style="color:#79B8FF"> 30</span><span style="color:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E1E4E8">    .enabled </span><span style="color:#F97583">=</span><span style="color:#79B8FF"> true</span></span>
+<span class="line"><span style="color:#E1E4E8">};</span></span></code></pre>
+<p>指定初始化比依赖成员顺序更稳健；未列出的成员按静态初始化规则置零。</p>
+<h3 id="柔性数组成员">柔性数组成员</h3>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">struct</span><span style="color:#E1E4E8"> Packet {</span></span>
+<span class="line"><span style="color:#F97583">    size_t</span><span style="color:#E1E4E8"> length;</span></span>
+<span class="line"><span style="color:#F97583">    unsigned</span><span style="color:#F97583"> char</span><span style="color:#E1E4E8"> data</span><span style="color:#F97583">[]</span><span style="color:#E1E4E8">;</span></span>
+<span class="line"><span style="color:#E1E4E8">};</span></span></code></pre>
+<p>柔性数组必须是结构体最后一个成员，结构体还必须有至少一个其他命名成员。分配时检查加法：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">if</span><span style="color:#E1E4E8"> (payload_len </span><span style="color:#F97583">></span><span style="color:#E1E4E8"> SIZE_MAX </span><span style="color:#F97583">-</span><span style="color:#F97583"> sizeof</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">struct</span><span style="color:#E1E4E8"> Packet)) {</span></span>
+<span class="line"><span style="color:#F97583">    return</span><span style="color:#79B8FF"> NULL</span><span style="color:#E1E4E8">;</span></span>
+<span class="line"><span style="color:#E1E4E8">}</span></span>
+<span class="line"><span style="color:#F97583">struct</span><span style="color:#E1E4E8"> Packet </span><span style="color:#F97583">*</span><span style="color:#E1E4E8">p </span><span style="color:#F97583">=</span><span style="color:#B392F0"> malloc</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">sizeof</span><span style="color:#F97583"> *</span><span style="color:#E1E4E8">p </span><span style="color:#F97583">+</span><span style="color:#E1E4E8"> payload_len);</span></span></code></pre>
+<h3 id="联合">联合</h3>
+<p>联合成员共享存储。使用联合做类型重解释涉及标准版本、有效类型和实现行为细节；需要可移植位表示转换时优先使用 <code>memcpy</code>。</p>
+<h3 id="枚举">枚举</h3>
+<p>C17 中枚举与某个能表示其成员值的整数类型兼容，具体选择具有实现相关性。不要假设枚举对象一定与 <code>int</code> 同尺寸，也不要把任意整数自动视为有效业务枚举值。</p>
+<h3 id="位域">位域</h3>
+<p>位域的分配顺序、容器边界、某些类型的有符号性和布局高度依赖实现。它适合与明确 ABI 绑定的代码，不适合作为可移植协议序列化格式。</p>
+<p>不能取得位域的地址，也不能对位域使用 <code>sizeof</code>。</p>
+<h2 id="类型限定符">类型限定符</h2>
+<h3 id="const"><code>const</code></h3>
+<p>表达通过该左值不修改对象的约束。它不自动提供线程安全，也不保证对象一定存放在只读内存。</p>
+<h3 id="volatile"><code>volatile</code></h3>
+<p><code>volatile</code> 要求实现按抽象机规则保留相关访问，典型用途包括内存映射 I/O、某些信号交互和实现定义环境。</p>
+<p>它不保证：</p>
+<ul>
+<li>原子性。</li>
+<li>多线程可见性协议。</li>
+<li>互斥。</li>
+<li>复合操作不可分割。</li>
+</ul>
+<p>多线程同步应使用 <code>_Atomic</code> 和标准内存模型，或平台同步原语。</p>
+<h3 id="restrict"><code>restrict</code></h3>
+<p><code>restrict</code> 是对某段执行期间访问路径的承诺，允许编译器假设相关对象不会通过不允许的别名访问。违反承诺可能导致未定义行为。</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">void</span><span style="color:#B392F0"> add</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">size_t</span><span style="color:#FFAB70"> n</span><span style="color:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#F97583">         int</span><span style="color:#F97583"> *restrict</span><span style="color:#FFAB70"> out</span><span style="color:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#F97583">         const</span><span style="color:#F97583"> int</span><span style="color:#F97583"> *restrict</span><span style="color:#FFAB70"> a</span><span style="color:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#F97583">         const</span><span style="color:#F97583"> int</span><span style="color:#F97583"> *restrict</span><span style="color:#FFAB70"> b</span><span style="color:#E1E4E8">);</span></span></code></pre>
+<p>只有能证明调用方满足不别名条件时才使用，不能把它当作普通性能装饰。</p>
+<h3 id="_atomic"><code>_Atomic</code></h3>
+<p>原子对象解决数据竞争和可见性问题，但仍需要正确选择内存顺序和算法。普通对象上的数据竞争是未定义行为；<code>volatile</code> 不能修复。</p>
+<h2 id="预处理器">预处理器</h2>
+<h3 id="带参数宏">带参数宏</h3>
+<p>参数和整体表达式都加括号：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">#define</span><span style="color:#B392F0"> SQUARE</span><span style="color:#E1E4E8">(</span><span style="color:#FFAB70">x</span><span style="color:#E1E4E8">) ((x) </span><span style="color:#F97583">*</span><span style="color:#E1E4E8"> (x))</span></span></code></pre>
+<p>但它仍会重复求值：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#B392F0">SQUARE</span><span style="color:#E1E4E8">(i</span><span style="color:#F97583">++</span><span style="color:#E1E4E8">);</span><span style="color:#6A737D"> /* 错误：副作用发生多次 */</span></span></code></pre>
+<p>可用 <code>static inline</code> 函数替代时优先使用函数。</p>
+<h3 id="多语句宏">多语句宏</h3>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">#define</span><span style="color:#B392F0"> SWAP_INT</span><span style="color:#E1E4E8">(</span><span style="color:#FFAB70">a</span><span style="color:#E1E4E8">, </span><span style="color:#FFAB70">b</span><span style="color:#E1E4E8">)        </span><span style="color:#79B8FF">\</span></span>
+<span class="line"><span style="color:#F97583">    do</span><span style="color:#E1E4E8"> {                      </span><span style="color:#79B8FF">\</span></span>
+<span class="line"><span style="color:#F97583">        int</span><span style="color:#E1E4E8"> tmp_ </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> (a);       </span><span style="color:#79B8FF">\</span></span>
+<span class="line"><span style="color:#E1E4E8">        (a) </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> (b);            </span><span style="color:#79B8FF">\</span></span>
+<span class="line"><span style="color:#E1E4E8">        (b) </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> tmp_;           </span><span style="color:#79B8FF">\</span></span>
+<span class="line"><span style="color:#E1E4E8">    } </span><span style="color:#F97583">while</span><span style="color:#E1E4E8"> (</span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">)</span></span></code></pre>
+<p>这个宏仍要求参数是可修改左值，并可能与复杂表达式的副作用交互。考试中若无需泛型，直接写函数更清晰。</p>
+<h3 id="条件编译">条件编译</h3>
+<p>区分“宏是否定义”和“宏值是否为真”：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">#ifdef</span><span style="color:#B392F0"> FEATURE</span></span>
+<span class="line"><span style="color:#F97583">#endif</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#F97583">#if</span><span style="color:#B392F0"> FEATURE</span></span>
+<span class="line"><span style="color:#F97583">#endif</span></span></code></pre>
+<p>头文件应有 include guard 或使用实现广泛支持的 <code>#pragma once</code>。最可移植形式是 include guard。</p>
+<h2 id="标准库高频边界">标准库高频边界</h2>
+<h3 id="排序和查找">排序和查找</h3>
+<ul>
+<li><code>qsort</code> 比较函数要形成一致的顺序关系。</li>
+<li>比较器返回负、零、正，不要求返回 <code>-1/0/1</code>。</li>
+<li><code>bsearch</code> 需要数组已经按相同比较规则排序。</li>
+<li>比较器通过 <code>void *</code> 接收对象地址，转换到正确类型后读取。</li>
+</ul>
+<h3 id="字符串转数字">字符串转数字</h3>
+<p>相比 <code>atoi</code>，<code>strtol</code>/<code>strtoll</code> 能报告：</p>
+<ul>
+<li>没有发生转换。</li>
+<li>尾部非法字符。</li>
+<li>超出范围。</li>
+<li>实际停止位置。</li>
+</ul>
+<p>解析无符号数时要额外决定是否接受前导负号；库函数的语义不一定等于业务输入协议。</p>
+<h3 id="时间与随机数">时间与随机数</h3>
+<ul>
+<li><code>rand()</code> 的质量和范围不适合安全用途。</li>
+<li><code>clock()</code> 测量的是实现定义的处理器时间语义，不等于高精度墙钟。</li>
+<li>考试题只需按题目要求使用；不要把平台经验当 ISO C 保证。</li>
+</ul>
+<h2 id="常见未定义行为清单">常见未定义行为清单</h2>
+<ul>
+<li>有符号整数溢出。</li>
+<li>除以零，或不可表示的有符号除法。</li>
+<li>非法移位量、负数左移、不可表示的有符号左移。</li>
+<li>数组越界或解引用尾后指针。</li>
+<li>解引用空指针、悬空指针、无效对齐指针。</li>
+<li>读取未初始化自动对象。</li>
+<li>修改字符串字面量。</li>
+<li>重复释放、错误释放、释放后使用。</li>
+<li>重叠区域调用 <code>memcpy</code>。</li>
+<li><code>printf</code>/<code>scanf</code> 格式与实参类型不匹配。</li>
+<li>把非法值传给 <code>ctype</code> 函数。</li>
+<li>同一完整表达式中对标量对象进行无顺序的冲突访问。</li>
+<li>违反 <code>restrict</code> 契约。</li>
+<li>多线程中对普通对象发生数据竞争。</li>
+<li>通过不允许的类型别名访问对象。</li>
+</ul>
+<h2 id="优化与调试工具链">优化与调试工具链</h2>
+<h3 id="严格警告">严格警告</h3>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0">cc</span><span style="color:#79B8FF"> -std=c17</span><span style="color:#79B8FF"> -O2</span><span style="color:#79B8FF"> -Wall</span><span style="color:#79B8FF"> -Wextra</span><span style="color:#79B8FF"> -Wpedantic</span><span style="color:#79B8FF"> -Wconversion</span><span style="color:#79B8FF"> -Wshadow</span><span style="color:#79B8FF"> \</span></span>
+<span class="line"><span style="color:#79B8FF">  -Wstrict-prototypes</span><span style="color:#79B8FF"> -Wmissing-prototypes</span><span style="color:#79B8FF"> -Wvla</span><span style="color:#79B8FF"> \</span></span>
+<span class="line"><span style="color:#9ECBFF">  solution.c</span><span style="color:#79B8FF"> -o</span><span style="color:#9ECBFF"> solution</span></span></code></pre>
+<p>警告不是标准证明，但能快速发现：</p>
+<ul>
+<li>隐式符号转换和窄化。</li>
+<li>变量遮蔽。</li>
+<li>缺少原型。</li>
+<li>可疑控制流和格式字符串。</li>
+<li>VLA 依赖。</li>
+</ul>
+<h3 id="sanitizer">Sanitizer</h3>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0">cc</span><span style="color:#79B8FF"> -std=c17</span><span style="color:#79B8FF"> -O1</span><span style="color:#79B8FF"> -g3</span><span style="color:#79B8FF"> \</span></span>
+<span class="line"><span style="color:#79B8FF">  -fsanitize=address,undefined</span><span style="color:#79B8FF"> -fno-omit-frame-pointer</span><span style="color:#79B8FF"> \</span></span>
+<span class="line"><span style="color:#9ECBFF">  solution.c</span><span style="color:#79B8FF"> -o</span><span style="color:#9ECBFF"> solution</span></span></code></pre>
+<ul>
+<li>AddressSanitizer 常用于越界、use-after-free 等内存错误。</li>
+<li>UndefinedBehaviorSanitizer 覆盖部分未定义行为，例如某些溢出、非法移位和错误对齐。</li>
+<li>Sanitizer 没有报错不等于程序没有未定义行为，也不替代边界证明。</li>
+</ul>
+<h3 id="优化级别差异">优化级别差异</h3>
+<p>如果代码只在 <code>-O0</code> 正常、在 <code>-O2</code> 异常，首先怀疑：</p>
+<ul>
+<li>未定义行为。</li>
+<li>未初始化读取。</li>
+<li>严格别名或对齐问题。</li>
+<li>数据竞争。</li>
+<li>依赖未指定求值顺序。</li>
+</ul>
+<p>不要用关闭优化作为最终修复。</p>
+<h2 id="c23-边界">C23 边界</h2>
+<p>C23 对语言和库做了多项更新，但考试环境通常不会仅凭“当前年份”自动支持。答题前检查：</p>
+<ul>
+<li>编译命令中的 <code>-std=</code>。</li>
+<li>平台编译器版本。</li>
+<li>题目是否允许扩展。</li>
+</ul>
+<p>除非环境明确支持，不依赖 C23 新关键字、<code>nullptr</code>、新的预处理能力或新库接口。复习 C23 时应对照最新 WG14 文档，而不是把 C++ 同名特性直接套入 C。</p>
+<h2 id="考场决策顺序">考场决策顺序</h2>
+<ol>
+<li>从约束确定复杂度和最大中间值。</li>
+<li>确定数组容量、索引类型和和/积的类型。</li>
+<li>明确区间约定、哨兵和不可达状态。</li>
+<li>先写正确的简单版本，再做常数优化。</li>
+<li>每个指针写清所有权和有效期。</li>
+<li>每个库函数确认参数契约、返回值和失败路径。</li>
+<li>用最小、最大、重复、空和退化输入走一遍。</li>
+</ol>
+<h2 id="编程技巧入口">编程技巧入口</h2>
+<p>语言规则告诉你“什么代码有定义”，但考试时更需要一套稳定的写法来降低失误率。<a href="../c-professional-programming-checklist/">C语言专业编程技巧清单</a> 从 Princeton、NASA、Power of Ten、Modern C、comp.lang.c FAQ、Harvard CS61 和 Linux kernel coding style 中提炼出可执行习惯：</p>
+<ul>
+<li>让代码可机械检查，而不是只靠人工目测。</li>
+<li>保持控制流和函数边界简单。</li>
+<li>明确资源申请、释放和错误清理路径。</li>
+<li>少用宏，且宏必须像完整语法单元。</li>
+<li>不把平台风格误当 ISO C 标准保证。</li>
+</ul>
+<h2 id="自测问题">自测问题</h2>
+<ol>
+<li>为什么 <code>sizeof(array) / sizeof(array[0])</code> 在函数形参中通常失效？</li>
+<li><code>int</code> 与 <code>unsigned int</code> 比较时，负数为什么可能变成大正数？</li>
+<li><code>i = i++ + 1</code> 的问题为什么不是“最终值不确定”，而是未定义行为？</li>
+<li><code>realloc</code> 失败和成功时，原指针各自处于什么状态？</li>
+<li>为什么 <code>return *(int *)a - *(int *)b;</code> 不是可靠的 <code>qsort</code> 比较器？</li>
+<li>为什么 <code>volatile</code> 不能解决线程间数据竞争？</li>
+<li>何时可以形成尾后指针，何时可以解引用？</li>
+<li>为什么含 padding 的结构体不能用 <code>memcmp</code> 判断语义相等？</li>
+<li>为什么 <code>getchar()</code> 必须先保存在 <code>int</code> 中？</li>
+<li>为什么 <code>memcpy</code> 可用于复制对象表示，而不应通过不兼容指针直接重解释？</li>
+<li><code>calloc(n, size)</code> 与 <code>malloc(n * size)</code> 在溢出处理和初始化上有什么区别？</li>
+<li>BFS 为什么通常在入队时标记访问？</li>
+<li>0/1 背包为什么倒序遍历容量？</li>
+<li><code>const int *</code> 与 <code>int *const</code> 分别限制什么？</li>
+<li>哪些行为属于 ISO C，哪些只是 POSIX 或 GNU 扩展？</li>
+</ol>
+<h2 id="相关笔记">相关笔记</h2>
+<ul>
+<li><a href="../c-programming-exam-templates/">C语言编程题常用代码模板</a></li>
+<li><a href="../c-professional-programming-checklist/">C语言专业编程技巧清单</a></li>
+<li>C语言专业级编程考试复习</li>
+<li>C语言专业级考试参考资料</li>
+<li>变量声明</li>
+<li>编程tips</li>
+<li>Cmake</li>
+<li>Linux</li>
+</ul> </div>  <section class="related-reading" aria-labelledby="related-reading-title"><div class="related-reading__header"><div><p class="eyebrow">继续探索</p><h2 id="related-reading-title">延伸阅读</h2></div><span class="related-reading__count">2 篇</span></div><ul class="related-reading__list"><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/notes/c-professional-programming-checklist/"><span class="related-reading__meta">同主题</span><strong class="related-reading__title">C语言专业编程技巧清单</strong><span class="related-reading__description">从高质量 C 编程资料中提炼的专业编程技巧，面向考试复习和工程代码审查。</span></a></li><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/notes/c-programming-exam-templates/"><span class="related-reading__meta">同主题</span><strong class="related-reading__title">C语言编程题常用代码模板</strong><span class="related-reading__description">面向专业级 C 编程考试的可复用代码骨架，覆盖输入输出、常用算法、数据结构、内存安全和边界约定。</span></a></li></ul></section> <section class="article-comments" aria-labelledby="comments-title" data-github-comments data-repo="Soce1lo/BlogSite" data-repo-id="R_kgDOTJx1xA" data-category="Announcements" data-category-id="DIC_kwDOTJx1xM4DEfsF" data-term="notes/c-language-professional-foundations" data-theme-light="https://soce1lo.github.io/BlogSite/giscus/light.css" data-theme-dark="https://soce1lo.github.io/BlogSite/giscus/dark.css"> <h2 id="comments-title">留言</h2> <p class="article-comments__description">
+使用 GitHub 账号参与交流。评论公开保存在
+<a href="https://github.com/Soce1lo/BlogSite/discussions" target="_blank" rel="noopener noreferrer">GitHub Discussions</a>。
+</p> <button class="control-button" type="button" data-comments-load aria-controls="article-discussion" hidden>
+加载评论
+</button> <p class="article-comments__status" data-comments-status role="status" hidden></p> <div class="giscus" id="article-discussion" data-comments-container></div> <noscript><p class="article-comments__description">启用 JavaScript 后可在此留言，也可以前往 GitHub Discussions。</p></noscript> </section> <script type="module" src="/BlogSite/_astro/GitHubComments.astro_astro_type_script_index_0_lang.wwZXPHFW.js"></script> </article> </div>  </main> <footer class="site-footer"> <div class="site-footer__identity"><strong>Soce1lo / PERSONAL LAB</strong><span>理解，构建，保持好奇。</span></div> <p><a href="/BlogSite/rss.xml">订阅 RSS</a></p> <span class="visitor-count visitor-count--site" data-visitor-count="https://soce1lo.goatcounter.com/counter/TOTAL.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 本站累计访问 <span class="visitor-count__value" data-visitor-value></span>次
+</span> </footer> <div hidden data-visitor-analytics data-endpoint="https://soce1lo.goatcounter.com/count" data-path="/BlogSite/notes/c-language-professional-foundations/" data-site="https://soce1lo.github.io/" data-production="true"></div> <script type="module" src="/BlogSite/_astro/VisitorAnalytics.astro_astro_type_script_index_0_lang.BlSdRgOw.js"></script> <div class="search-panel" data-search-panel hidden> <section class="search-dialog" role="dialog" aria-modal="true" aria-label="站内搜索"> <div class="search-dialog__header"> <label class="search-field"> <span>搜索</span> <input type="search" data-search-input autocomplete="off" placeholder="标题、摘要、主题"> </label> <button class="control-button" type="button" data-search-close aria-label="关闭搜索">
+关闭
+</button> </div> <ol class="search-results" data-search-results></ol> </section> </div> <script id="site-search-data" type="application/json">[{"title":"多加了一次寄存器读取，为什么没改过的函数也变大了？","description":"在 Cortex-R52 的一组 LTO 实验里，只改周期任务里的一处偏移，初始化函数就少了 2 字节。顺着反汇编，可以找到消失的那条指令。","section":"思考","category":"嵌入式系统","tags":["embedded","llvm","lto","cortex-r52"],"path":"blog/lto-two-byte-call-argument/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/blog/lto-two-byte-call-argument/"},{"title":"QEMU 设备模型实验","description":"在 Mac 上用 MPS2 AN385 跑裸机固件，从 QEMU 的机器模型和双终端串口实验入手，追踪一次寄存器写入如何到达模拟设备。","section":"项目","category":"嵌入式系统","tags":["qemu","virtualization"],"path":"projects/qemu-machine-device-lab/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/qemu-machine-device-lab/"},{"title":"STM32 嵌入式部件全景速通计划","description":"从连接 STM32F103、点亮 LED 的上板记录出发，用七次实验串起采样、数据搬运和串口发送，最后比较轮询与 DMA 的开销。","section":"项目","category":"Embedded Systems","tags":["stm32","embedded-development","performance-engineering"],"path":"projects/stm32-embedded-components-survey/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/stm32-embedded-components-survey/"},{"title":"交易入门：从读图到策略回放","description":"六次交易基础练习。从读懂一根日线和算清一笔模拟交易开始，用同一段历史数据比较买入持有与均线规则。","section":"项目","category":"投资学习","tags":[],"path":"projects/trading-basics-strategy-replay/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/trading-basics-strategy-replay/"},{"title":"从 MPU 配置到故障定位：一次 Cortex-M4 实践","description":"从代码与数据的访问权限开始，记录我怎样配置 Cortex-M4 MPU、尝试违规访问，并沿着异常现场理解一次空指针问题。","section":"思考","category":"嵌入式系统","tags":["embedded","cortex-m4","mpu","fault-debugging"],"path":"blog/cortex-m4-mpu-fault-diagnosis/","date":"2026-11-18T00:00:00.000Z","href":"/BlogSite/blog/cortex-m4-mpu-fault-diagnosis/"},{"title":"DeepSeek Harness：编程工具之外","description":"从执行轨迹出发，讨论可观测性、能力组合与跨角色复用，以及我为什么更看好这种演进方向。","section":"思考","category":"AI 工程实践","tags":["AI","Agent","软件工程"],"path":"blog/agent-framework-evolution-opencode-deepseek-harness/","date":"2026-11-17T00:00:00.000Z","href":"/BlogSite/blog/agent-framework-evolution-opencode-deepseek-harness/"},{"title":"Mac 外接屏幕发热排查：一次微信 UDP 连接引发的 Clash 高占用","description":"从电池、CPU 和网卡流量定位一条异常微信 UDP 连接，单连接重置后 Clash 占用显著下降，机身随后降温。","section":"学习","category":"系统与工具","tags":["macOS","网络排障","Clash"],"path":"notes/mac-heat-clash-wechat-udp-investigation/","date":"2026-10-14T00:00:00.000Z","href":"/BlogSite/notes/mac-heat-clash-wechat-udp-investigation/"},{"title":"我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作","description":"一份面向真实使用的操作地图：以 Daily-first 的内容流、Weekly 决策、研究缓存、行动与公开边界为主线，也说明短内容如何收稿、核验与反馈回流。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","agent","skill","workflow"],"path":"blog/obsidian-knowledge-system-skill-operating-guide/","date":"2026-08-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/"},{"title":"让 Projects 回到真实项目：一次 Obsidian 项目边界重构","description":"一次从项目边界出发的知识系统重构思考：保留 Daily 的自由输入，让项目约束行动，让知识与行动相互牵引。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","project-management","daily-first"],"path":"blog/obsidian-project-boundary-refactor/","date":"2026-08-27T00:00:00.000Z","href":"/BlogSite/blog/obsidian-project-boundary-refactor/"},{"title":"我的个人笔记如何分类：从个人信息管理研究到知识图谱","description":"从个人信息管理、分面分类、Zettelkasten、PARA、MOC 与个人知识图谱研究出发，说明我为什么选择目录、类型、状态、主题、对象、关系与导航相互分工的笔记分类方式。","section":"思考","category":"Knowledge Management","tags":["Obsidian","知识管理","个人知识系统"],"path":"blog/personal-note-classification-knowledge-graph/","date":"2026-08-24T00:00:00.000Z","href":"/BlogSite/blog/personal-note-classification-knowledge-graph/"},{"title":"把 Daily 还给思考：一次 Obsidian 知识系统重构","description":"把 Daily 从固定栏目和任务 Dashboard 中解放出来：以原始思考为入口，让工作台、Weekly、QuickAdd 与知识整理各司其职。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","knowledge-gardening"],"path":"blog/daily-first-knowledge-system-refactor/","date":"2026-08-20T00:00:00.000Z","href":"/BlogSite/blog/daily-first-knowledge-system-refactor/"},{"title":"从 PT 下载到 Jellyfin 入库：一套不破坏做种的动漫整理工作流","description":"以 qBittorrent、MoviePilot 和 Jellyfin 为主线，介绍如何在保留原种做种的前提下，自动完成动漫识别、硬链接整理、元数据刮削与媒体库入库。","section":"思考","category":"Home Lab","tags":["pt","nas","qbittorrent","moviepilot","jellyfin"],"path":"blog/pt-download-to-jellyfin-workflow/","date":"2026-08-13T00:00:00.000Z","href":"/BlogSite/blog/pt-download-to-jellyfin-workflow/"},{"title":"从远程访问 NAS 到多设备互联：我的家庭组网方案","description":"从一台 NAS 的远程访问需求出发，说明我如何把 Tailscale、家庭服务、代理分流和可选 VPS 组成一套低维护的多设备互联方案。","section":"思考","category":"Home Lab","tags":["家庭网络","多设备互联","tailscale","nas","homelab"],"path":"blog/multi-device-home-network/","date":"2026-08-10T00:00:00.000Z","href":"/BlogSite/blog/multi-device-home-network/"},{"title":"我的个人知识系统：从 Daily、项目到公开输出","description":"我的个人知识系统构建实践：以 Daily 为输入、以项目为驱动、以多端口表达和反馈连接外部，记录知识沉淀与短内容输出并行的当前架构及待验证问题。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","workflow","projects","llm-wiki"],"path":"blog/obsidian-personal-knowledge-management-skill/","date":"2026-08-08T00:00:00.000Z","href":"/BlogSite/blog/obsidian-personal-knowledge-management-skill/"},{"title":"用 Obsidian 管理任务：Daily、看板与项目进度的职责分离","description":"一套 Daily-first 的 Obsidian 任务工作流：任务留在上下文中，Tasks 负责解析，看板负责电脑端操作，Bases 负责项目状态，Weekly 负责复盘。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","task-management"],"path":"blog/obsidian-task-management-workflow/","date":"2026-07-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-task-management-workflow/"},{"title":"买电动牙刷时，我如何把营销声量还原成实际价值","description":"一次从冲动消费到主动判断的电动牙刷购买复盘：用真实作用、规模化成本、可靠性和总持有成本穿过品牌曝光与参数竞赛。","section":"思考","category":"Life","tags":["lifestyle","consumer-decisions","consumerism","electric-toothbrush"],"path":"blog/electric-toothbrush-value-first-buying/","date":"2026-07-27T00:00:00.000Z","href":"/BlogSite/blog/electric-toothbrush-value-first-buying/"},{"title":"I2C 协议基础","description":"面向嵌入式工程师的 I2C 物理层、事务格式、实现选择、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["i2c","embedded","protocol"],"path":"notes/i2c-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/i2c-protocol-basics/"},{"title":"SPI 协议基础","description":"面向嵌入式工程师的 SPI 物理层、CPOL/CPHA、Linux spidev、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["spi","embedded","protocol"],"path":"notes/spi-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/spi-protocol-basics/"},{"title":"卡码网设计模式编程课学习计划","description":"围绕 C 中的接口、生命周期与变化隔离，安排概念判断、重点实作和综合练习的一轮训练计划。","section":"项目","category":"Programming","tags":["c","设计模式","软件设计"],"path":"projects/c-design-patterns-learning/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/c-design-patterns-learning/"},{"title":"LeetCode C 语言训练","description":"分阶段用算法题练习 C11 的边界判断、内存所有权与独立实现，并用样例和 Sanitizer 验证。","section":"项目","category":"Programming","tags":["leetcode","c","算法","数据结构"],"path":"projects/leetcode-c-language-training/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/leetcode-c-language-training/"},{"title":"C语言专业级基础知识汇总","description":"面向有 C 工作经验者的考试复习笔记，聚焦类型系统、对象模型、未定义行为、内存、标准库和编译工具链。","section":"学习","category":"Programming","tags":["c","编程语言","编程考试"],"path":"notes/c-language-professional-foundations/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-language-professional-foundations/"},{"title":"C语言专业编程技巧清单","description":"从高质量 C 编程资料中提炼的专业编程技巧，面向考试复习和工程代码审查。","section":"学习","category":"Programming","tags":["c","编程技巧","编程考试"],"path":"notes/c-professional-programming-checklist/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-professional-programming-checklist/"},{"title":"C语言编程题常用代码模板","description":"面向专业级 C 编程考试的可复用代码骨架，覆盖输入输出、常用算法、数据结构、内存安全和边界约定。","section":"学习","category":"Programming","tags":["c","算法","编程考试"],"path":"notes/c-programming-exam-templates/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-programming-exam-templates/"},{"title":"在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视","description":"一次把 LLM Wiki 落地到个人 Obsidian Vault 并持续重构的实践：分离原始输入、Agent 工作稿、人工审视与正式输出。","section":"思考","category":"Knowledge Management","tags":["llm-wiki","obsidian","knowledge-management","agent"],"path":"blog/llm-wiki-derived-layer/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/llm-wiki-derived-layer/"},{"title":"Obsidian 入门：本地 Markdown、链接网络与我的知识库实践","description":"从一个本地文件夹开始，用 Markdown、双向链接、属性和模板组织笔记。以这篇文章的形成过程为例，看资料怎样变成可以回访的理解。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","markdown","llm-wiki"],"path":"blog/obsidian-local-markdown-knowledge-vault/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/obsidian-local-markdown-knowledge-vault/"},{"title":"从 Logseq 到 Obsidian：具体迁移指导","description":"把 Logseq graph 迁到 Obsidian 的可执行步骤、检查边界和完整脚本。迁移脚本只用于一次性迁移，不进入日常写作 gate。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration","guide"],"path":"blog/logseq-to-obsidian-migration-guide/","date":"2026-07-03T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration-guide/"},{"title":"从 Logseq 到 Obsidian：迁移回顾","description":"回顾一次 Logseq 到 Obsidian 的真实知识库迁移：边界、批次、验证、踩坑和最终闭环。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration"],"path":"blog/logseq-to-obsidian-migration/","date":"2026-07-01T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration/"}]</script> <script>
+      (() => {
+        const root = document.documentElement;
+        const searchShortcut = document.querySelector("[data-search-shortcut]");
+        if (searchShortcut && /Mac|iPhone|iPad|iPod/.test(navigator.platform)) {
+          searchShortcut.textContent = "⌘ K";
+        }
+        const themeButton = document.querySelector("[data-theme-toggle]");
+        const themeLabel = document.querySelector("[data-theme-label]");
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
+
+        const getCurrentTheme = () => {
+          if (root.dataset.theme === "light" || root.dataset.theme === "dark") {
+            return root.dataset.theme;
+          }
+          return prefersDark.matches ? "dark" : "light";
+        };
+
+        const updateThemeLabel = () => {
+          if (!themeLabel) return;
+          themeLabel.textContent = getCurrentTheme() === "dark" ? "亮色" : "暗色";
+        };
+
+        themeButton?.addEventListener("click", () => {
+          const nextTheme = getCurrentTheme() === "dark" ? "light" : "dark";
+          root.dataset.theme = nextTheme;
+          try {
+            localStorage.setItem("blogsite-theme", nextTheme);
+          } catch {}
+          updateThemeLabel();
+        });
+        prefersDark.addEventListener?.("change", updateThemeLabel);
+        updateThemeLabel();
+
+        const searchPanel = document.querySelector("[data-search-panel]");
+        const searchInput = document.querySelector("[data-search-input]");
+        const searchResults = document.querySelector("[data-search-results]");
+        const searchOpen = document.querySelector("[data-search-open]");
+        const searchClose = document.querySelector("[data-search-close]");
+        const dataNode = document.getElementById("site-search-data");
+        const searchFocusableSelector = [
+          "a[href]",
+          "button:not([disabled])",
+          "input:not([disabled])",
+          "select:not([disabled])",
+          "textarea:not([disabled])",
+          '[tabindex]:not([tabindex="-1"])',
+        ].join(",");
+        let searchItems = [];
+        let lastFocusedElement = null;
+
+        try {
+          searchItems = JSON.parse(dataNode?.textContent || "[]");
+        } catch {
+          searchItems = [];
+        }
+
+        const normalize = (value) => value.toLowerCase().trim();
+
+        const getSearchFocusableElements = () => {
+          if (!searchPanel || searchPanel.hidden) return [];
+          return Array.from(searchPanel.querySelectorAll(searchFocusableSelector)).filter(
+            (element) =>
+              element instanceof HTMLElement &&
+              !element.hidden &&
+              element.getClientRects().length > 0,
+          );
+        };
+
+        const renderResults = () => {
+          if (!searchResults || !searchInput) return;
+          const query = normalize(searchInput.value);
+          const matches = (query
+            ? searchItems.filter((item) =>
+                normalize(
+                  [
+                    item.title,
+                    item.description,
+                    item.section,
+                    item.category,
+                    ...(item.tags || []),
+                  ].join(" "),
+                ).includes(query),
+              )
+            : searchItems
+          ).slice(0, 8);
+
+          searchResults.textContent = "";
+          if (matches.length === 0) {
+            const empty = document.createElement("li");
+            empty.className = "search-empty";
+            empty.textContent = "没有匹配内容";
+            searchResults.append(empty);
+            return;
+          }
+
+          for (const item of matches) {
+            const row = document.createElement("li");
+            const link = document.createElement("a");
+            const meta = document.createElement("span");
+            const title = document.createElement("strong");
+            const description = document.createElement("span");
+
+            link.href = item.href;
+            meta.className = "search-results__meta";
+            title.className = "search-results__title";
+            description.className = "search-results__description";
+            meta.textContent = [item.section, item.category].filter(Boolean).join(" / ");
+            title.textContent = item.title;
+            description.textContent = item.description;
+            link.append(meta, title, description);
+            row.append(link);
+            searchResults.append(row);
+          }
+        };
+
+        const openSearch = () => {
+          if (!searchPanel || !searchInput) return;
+          if (searchPanel.hidden) {
+            lastFocusedElement = document.activeElement;
+            if (
+              !(lastFocusedElement instanceof HTMLElement) ||
+              lastFocusedElement === document.body
+            ) {
+              lastFocusedElement = searchOpen;
+            }
+          }
+          searchPanel.hidden = false;
+          document.body.classList.add("search-open");
+          renderResults();
+          requestAnimationFrame(() => searchInput.focus());
+        };
+
+        const closeSearch = () => {
+          if (!searchPanel) return;
+          searchPanel.hidden = true;
+          document.body.classList.remove("search-open");
+          lastFocusedElement?.focus();
+          lastFocusedElement = null;
+        };
+
+        searchOpen?.addEventListener("click", openSearch);
+        searchClose?.addEventListener("click", closeSearch);
+        searchInput?.addEventListener("input", renderResults);
+        searchPanel?.addEventListener("click", (event) => {
+          if (event.target === searchPanel) closeSearch();
+        });
+        document.addEventListener("keydown", (event) => {
+          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+            event.preventDefault();
+            openSearch();
+          }
+          if (event.key === "Tab" && searchPanel && !searchPanel.hidden) {
+            const focusableElements = getSearchFocusableElements();
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements.at(-1);
+            const activeElement = document.activeElement;
+            const focusIsOutside = !activeElement || !searchPanel.contains(activeElement);
+
+            if (
+              event.shiftKey &&
+              lastElement &&
+              (activeElement === firstElement || focusIsOutside)
+            ) {
+              event.preventDefault();
+              lastElement.focus();
+            } else if (
+              !event.shiftKey &&
+              firstElement &&
+              (activeElement === lastElement || focusIsOutside)
+            ) {
+              event.preventDefault();
+              firstElement.focus();
+            }
+          }
+          if (event.key === "Escape" && searchPanel && !searchPanel.hidden) {
+            closeSearch();
+          }
+        });
+
+        const readingProgress = document.querySelector("[data-reading-progress]");
+        const tocLinks = Array.from(document.querySelectorAll("[data-toc-link]"));
+        const tocTargets = tocLinks
+          .map((link) => {
+            const slug = link.getAttribute("href")?.slice(1);
+            return slug ? { link, target: document.getElementById(slug) } : null;
+          })
+          .filter((item) => item?.target);
+        let ticking = false;
+
+        const updateReadingState = () => {
+          const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+          const progress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+          readingProgress?.style.setProperty("--reading-progress", String(progress));
+
+          let activeLink = tocTargets[0]?.link;
+          for (const item of tocTargets) {
+            if (item.target.offsetTop <= window.scrollY + 112) {
+              activeLink = item.link;
+            }
+          }
+          for (const link of tocLinks) {
+            const isActive = link === activeLink;
+            link.classList.toggle("is-active", isActive);
+            link.toggleAttribute("aria-current", isActive);
+          }
+          ticking = false;
+        };
+
+        const requestReadingStateUpdate = () => {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(updateReadingState);
+        };
+
+        if (readingProgress || tocLinks.length > 0) {
+          window.addEventListener("scroll", requestReadingStateUpdate, { passive: true });
+          window.addEventListener("resize", requestReadingStateUpdate);
+          requestReadingStateUpdate();
+        }
+      })();
+    </script> </body> </html> <script type="module">const c=document.querySelector(".content-toc__details");if(c instanceof HTMLDetailsElement){const t=window.matchMedia("(max-width: 48rem)"),e=()=>{c.open=!t.matches};e(),t.addEventListener("change",e)}</script>

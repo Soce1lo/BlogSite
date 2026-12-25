@@ -1,0 +1,446 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><meta name="generator" content="Astro v6.4.8"><meta name="description" content="从连接 STM32F103、点亮 LED 的上板记录出发，用七次实验串起采样、数据搬运和串口发送，最后比较轮询与 DMA 的开销。"><meta name="giscus:backlink" content="https://soce1lo.github.io/BlogSite/projects/stm32-embedded-components-survey/"><link rel="icon" type="image/svg+xml" href="/BlogSite/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Soce1lo RSS" href="/BlogSite/rss.xml"><title>STM32 嵌入式部件全景速通计划 | Soce1lo</title><script>
+      (() => {
+        try {
+          const storedTheme = localStorage.getItem("blogsite-theme");
+          if (storedTheme === "light" || storedTheme === "dark") {
+            document.documentElement.dataset.theme = storedTheme;
+          }
+        } catch {}
+      })();
+    </script><link rel="stylesheet" href="/BlogSite/_astro/BaseLayout.DxX48w4_.css"></head> <body> <div class="reading-progress" data-reading-progress aria-hidden="true"></div> <a class="skip-link" href="#main-content">跳到正文</a> <header class="site-header"> <div class="site-header__inner"> <div class="site-brand"> <a class="site-title" href="/BlogSite/">Soce1lo</a> <span>个人实验室</span> </div> <div class="site-navigation"> <nav aria-label="主导航"> <a href="/BlogSite/explore/">探索</a> <a href="/BlogSite/blog/">思考</a> <a href="/BlogSite/notes/">学习</a> <a href="/BlogSite/projects/" aria-current="page">项目</a> <a href="/BlogSite/tags/">主题</a> <a href="/BlogSite/about/">关于</a> </nav> </div> <div class="site-actions"> <button class="control-button" type="button" data-search-open aria-label="打开站内搜索">
+搜索 <kbd class="search-shortcut" data-search-shortcut aria-hidden="true">Ctrl K</kbd> </button> <button class="control-button" type="button" data-theme-toggle aria-label="切换明暗主题"> <span data-theme-label>主题</span> </button> </div> </div> </header> <main id="main-content" class="page-shell">  <div class="content-detail-shell"> <article class="content-detail"> <a class="back-link" href="/BlogSite/projects/">返回项目</a> <header class="article-header"> <p class="eyebrow">项目 / 嵌入式与系统实验</p> <h1>STM32 嵌入式部件全景速通计划</h1> <p class="lead">从连接 STM32F103、点亮 LED 的上板记录出发，用七次实验串起采样、数据搬运和串口发送，最后比较轮询与 DMA 的开销。</p> <div class="content-detail__meta"> <time datetime="2026-11-27T00:00:00.000Z">
+发布于 2026/11/27 </time> <time datetime="2026-11-27T00:00:00.000Z">
+更新于 2026/11/27 </time> <span class="visitor-count" data-visitor-count="https://soce1lo.goatcounter.com/counter/%2FBlogSite%2Fprojects%2Fstm32-embedded-components-survey%2F.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 访问 <span class="visitor-count__value" data-visitor-value></span>次
+</span> </div> <div class="reading-tools"> <span class="reading-tools__duration">约 7 分钟阅读</span> <div class="reading-tools__actions" data-reading-actions hidden> <button class="control-button" type="button" data-reading-focus aria-pressed="false">专注阅读</button> <button class="control-button" type="button" data-copy-link>复制链接</button> </div> <p class="reading-tools__status" data-reading-status role="status"></p> <label class="reading-tools__fallback" data-copy-fallback hidden>文章链接（已选中，可手动复制）<input type="text" readonly aria-label="文章链接"></label> </div> <script type="module">const c=document.querySelector("[data-reading-actions]"),a=document.querySelector("[data-reading-focus]"),i=document.querySelector("[data-copy-link]"),o=document.querySelector("[data-reading-status]"),t=document.querySelector("[data-copy-fallback]");c&&(c.hidden=!1);a?.addEventListener("click",()=>{const e=document.documentElement.toggleAttribute("data-reading-focus");a.setAttribute("aria-pressed",String(e)),window.dispatchEvent(new Event("resize"))});i?.addEventListener("click",async()=>{const e=new URL(window.location.pathname,window.location.origin).href;t&&(t.hidden=!0);try{await navigator.clipboard.writeText(e),o&&(o.textContent="链接已复制")}catch{const n=t?.querySelector("input");t&&n&&(t.hidden=!1,n.value=e,n.focus(),n.select()),o&&(o.textContent="请手动复制下方链接")}});</script>  </header> <aside class="content-toc" aria-label="文章目录"> <details class="content-toc__details" open> <summary class="content-toc__summary">目录</summary> <nav> <a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#项目定位"> 项目定位 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#三种学习深度"> 三种学习深度 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#7-次集中学习"> 7 次集中学习 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#每次实验只问六件事"> 每次实验只问六件事 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#部件地图"> 部件地图 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#性能调优闭环"> 性能调优闭环 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#综合链路验收"> 综合链路验收 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#完成标准"> 完成标准 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#参考资料"> 参考资料 </a> </nav> </details> </aside> <div class="prose content-body"><p>2026 年 8 月 13 日，我在 Windows 虚拟机里识别并连接了 STM32F103 目标板，点亮了板上的 LED。这给后续实验留下了一个可以回查的起点。下一次上板时，我想先改一个 GPIO 输出参数，观察 LED 怎样响应，再沿着启动代码、时钟和引脚配置，把这个现象解释清楚。</p>
+<p>串口收发、复位后能否重复下载，以及用 DWT 计数器测量运行周期，都还需要各自的板上记录。下面的七次实验是接下来的路线。</p>
+<h2 id="项目定位">项目定位</h2>
+<p>这是一个面向已有 C 或嵌入式经验者的 STM32F103 速通项目。目的不是从零学习语法，也不是机械复刻教程中的所有例程，而是把一套完整入门教程当作嵌入式开发的部件地图：快速走过启动、输入输出、时间、中断、采集、搬运、通信、电源、可靠性和存储，再用一个综合数据链路把它们串起来。</p>
+<p>配套课件共 207 页，源码目录包含 39 个实际 Keil 工程。项目把它们压缩为 <strong>7 次、每次 2～3 小时，总计约 16～20 小时</strong> 的集中学习。每类部件选择一个代表性实验上板，其余例程只做实现对照或快速通读。</p>
+<h2 id="三种学习深度">三种学习深度</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>层级</th><th>方法</th><th>目的</th></tr></thead><tbody><tr><td>P0 主实验</td><td>真机运行，修改一个参数或故障条件，保存观测结果</td><td>建立硬件、代码与现象之间的因果关系</td></tr><tr><td>P1 对照实验</td><td>比较两个工程的初始化和主路径，必要时才都上板</td><td>看清轮询/中断、CPU/DMA、软件/硬件外设的取舍</td></tr><tr><td>P2 快速通读</td><td>阅读课件、框图和源码差异，回答新增了哪个机制</td><td>跳过重复应用场景，不遗漏系统部件</td></tr></tbody></table>
+<p>每次学习只保留一页结论：部件位置、初始化依赖、数据或控制路径、观测方法、失败与恢复、性能预算。</p>
+<h2 id="7-次集中学习">7 次集中学习</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th align="right">次数</th><th>部件范围</th><th>代表实验</th><th>本次产出</th></tr></thead><tbody><tr><td align="right">1</td><td>启动、工程结构、GPIO、输入输出与调试</td><td>工程模板、按键控制 LED、OLED</td><td>从复位到 <code>main</code>、RCC、GPIO 和观测端的最小系统图</td></tr><tr><td align="right">2</td><td>NVIC/EXTI、定时器、PWM、输入捕获</td><td>外部中断、定时中断、输入捕获</td><td>中断优先级、定时器时基与波形测量时间线</td></tr><tr><td align="right">3</td><td>ADC、DMA 与缓冲区</td><td>DMA+ADC 多通道；对照 CPU 搬运</td><td><code>ADC → DMA → RAM</code> 数据流和首次性能基线</td></tr><tr><td align="right">4</td><td>USART、帧格式与数据包</td><td>串口文本数据包</td><td>接收状态机、超时和日志边界</td></tr><tr><td align="right">5</td><td>I2C、SPI 与外部器件</td><td>硬件 I2C 读传感器、硬件 SPI 读写 Flash</td><td>总线事务、错误恢复和软硬件实现对照</td></tr><tr><td align="right">6</td><td>RTC、低功耗、看门狗、内部 Flash</td><td>RTC、Stop、IWDG、内部 Flash</td><td>复位域、掉电保持、唤醒、恢复和持久化状态图</td></tr><tr><td align="right">7</td><td>综合数据链路与性能闭环</td><td><code>TIM → ADC+DMA → 缓冲区 → UART</code></td><td>可持续运行、可测量、可回归的数据链路</td></tr></tbody></table>
+<p>这 7 次可以连续完成，也可以在 7～14 天内隔天完成。遇到工具或接线问题时，只修复当前阻塞点，不把整个项目重新扩张为长期初学课程。</p>
+<h2 id="每次实验只问六件事">每次实验只问六件事</h2>
+<ol>
+<li>这个外设在 CPU、总线、引脚和内存之间处于什么位置；</li>
+<li>初始化依赖哪些时钟、引脚映射、寄存器、NVIC 或 DMA；</li>
+<li>正常路径怎样运行，软件从哪里观测；</li>
+<li>改变频率、缓冲区、优先级、超时或输入后，现象为何变化；</li>
+<li>时钟未开、标志未清、地址错误或外设无响应时，先检查哪里；</li>
+<li>它占用了多少周期、带宽、RAM、Flash 或实时预算。</li>
+</ol>
+<p>这样的提问方式比“例程能不能跑”更接近真实嵌入式系统：一个部件必须同时具备初始化、数据路径、状态、错误、恢复和预算。</p>
+<h2 id="部件地图">部件地图</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>系统问题</th><th>教程部件</th><th>需要形成的认识</th></tr></thead><tbody><tr><td>系统怎样开始运行</td><td>启动文件、CMSIS、时钟、工程结构</td><td>从复位到 <code>main</code> 的依赖和边界</td></tr><tr><td>软件怎样接触物理世界</td><td>GPIO、按键、LED、OLED</td><td>电气模式、输入输出和最小观测入口</td></tr><tr><td>事件怎样及时到达软件</td><td>EXTI、NVIC、定时器</td><td>轮询、中断、优先级、共享状态和截止时间</td></tr><tr><td>连续信号怎样变成数据</td><td>ADC</td><td>采样时间、通道、精度和吞吐</td></tr><tr><td>数据怎样以更低的 CPU 成本搬运</td><td>DMA</td><td>方向、宽度、计数、缓冲区生命周期和并发</td></tr><tr><td>字节流怎样变成协议</td><td>USART</td><td>帧、缓冲、状态机、超时和日志边界</td></tr><tr><td>板上器件怎样通信</td><td>I2C、SPI</td><td>事务、时序、ACK/片选、超时和总线恢复</td></tr><tr><td>时间和状态怎样跨过空闲与掉电</td><td>RTC、BKP、PWR</td><td>时钟域、保存内容、唤醒源和恢复代价</td></tr><tr><td>软件失控后怎样恢复</td><td>IWDG、WWDG</td><td>故障检测、喂狗合同和复位原因</td></tr><tr><td>配置怎样持久化</td><td>内部 Flash、外部 Flash</td><td>擦写粒度、寿命、busy 和掉电风险</td></tr></tbody></table>
+<h2 id="性能调优闭环">性能调优闭环</h2>
+<p>项目只做一个完整闭环，避免为每章制造孤立的微基准。综合链路固定为：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>TIM 固定节拍 → ADC 多通道采样 → RAM 缓冲区 → UART 分包发送</span></span>
+<span class="line"><span>                       │</span></span>
+<span class="line"><span>                       └─ 基线：CPU 轮询搬运</span></span>
+<span class="line"><span>                          优化：DMA 批量搬运</span></span></code></pre>
+<p>闭环有八步：</p>
+<ol>
+<li>固定采样频率、通道数、批大小、系统时钟、工具链和优化级别；</li>
+<li>以每批 CPU 活跃周期为主指标，同时记录最大时延、丢样、吞吐、Flash 和 RAM；</li>
+<li>用 DWT <code>CYCCNT</code> 校准计数器读取开销，被测区间不打印、不停断点；</li>
+<li>轮询版本在同一负载下重复至少 30 次，保存最小值、中位数和最大值；</li>
+<li>判断成本来自等待转换、逐样本搬运、发送粒度还是日志；</li>
+<li>首选只把轮询搬运改为 DMA 批量搬运，不同时修改其他变量；</li>
+<li>用同一负载重复测量，并回归数据、丢样、最大时延、内存和错误路径；</li>
+<li>证据支持且代价可接受则保留，否则回退、修正假设或停止。</li>
+</ol>
+<p>如果没有电流表或功耗分析仪，只报告 CPU 活跃时间和唤醒延迟，不把它们直接写成实际能耗收益。</p>
+<h2 id="综合链路验收">综合链路验收</h2>
+<p>首轮使用以下试验目标，不把它们包装成通用产品指标：</p>
+<ul>
+<li>以 100 Hz 或本轮固定频率连续运行 10 分钟，样本序号无缺口；</li>
+<li>最坏一次处理路径小于采样周期，UART 输出不进入被测区间；</li>
+<li>DMA 缓冲区没有越界、静默覆盖或半包数据；</li>
+<li>主动制造一次错误输入或外设超时，能够观测失败并进入明确的恢复或停止路径；</li>
+<li>优化前后使用相同负载完成至少 30 次测量，并同时回归功能、时延、内存和错误路径；</li>
+<li>最终明确写出保留、回退、继续验证或停止。</li>
+</ul>
+<p>传感器、外部 Flash、RTC、看门狗和低功耗可以在主链路完成后继续接入，但不是速通项目的阻塞项。先完成一条清晰、可验证的数据链路，再扩展系统复杂度。</p>
+<h2 id="完成标准">完成标准</h2>
+<ul>
+<li>207 页课件全部归入部件地图，没有遗漏章节；</li>
+<li>7 次集中学习完成，约 14 个代表性工程真实上板，其余示例完成对照或快速通读；</li>
+<li>能闭卷画出启动、输入输出、中断、时间、采集、搬运、通信、电源、恢复和存储的关系；</li>
+<li><code>TIM → ADC+DMA → 缓冲区 → UART</code> 连续运行通过验收；</li>
+<li>至少完成一次从基线、定位、单变量优化到回归和取舍的闭环；</li>
+<li>明确 STM32F103 的结论不能直接外推到带复杂 Cache、MMU、多核或完整 PMU 的平台。</li>
+</ul>
+<h2 id="参考资料">参考资料</h2>
+<ul>
+<li><a href="https://jiangxiekeji.com">江协科技官方网站</a></li>
+<li><a href="https://jiangxiekeji.com/download.html">STM32 入门教程资料下载</a></li>
+</ul> </div>  <section class="related-reading" aria-labelledby="related-reading-title"><div class="related-reading__header"><div><p class="eyebrow">继续探索</p><h2 id="related-reading-title">延伸阅读</h2></div><span class="related-reading__count">1 篇</span></div><ul class="related-reading__list"><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/projects/qemu-machine-device-lab/"><span class="related-reading__meta">同主题</span><strong class="related-reading__title">QEMU 设备模型实验</strong><span class="related-reading__description">在 Mac 上用 MPS2 AN385 跑裸机固件，从 QEMU 的机器模型和双终端串口实验入手，追踪一次寄存器写入如何到达模拟设备。</span></a></li></ul></section> <section class="article-comments" aria-labelledby="comments-title" data-github-comments data-repo="Soce1lo/BlogSite" data-repo-id="R_kgDOTJx1xA" data-category="Announcements" data-category-id="DIC_kwDOTJx1xM4DEfsF" data-term="projects/stm32-embedded-components-survey" data-theme-light="https://soce1lo.github.io/BlogSite/giscus/light.css" data-theme-dark="https://soce1lo.github.io/BlogSite/giscus/dark.css"> <h2 id="comments-title">留言</h2> <p class="article-comments__description">
+使用 GitHub 账号参与交流。评论公开保存在
+<a href="https://github.com/Soce1lo/BlogSite/discussions" target="_blank" rel="noopener noreferrer">GitHub Discussions</a>。
+</p> <button class="control-button" type="button" data-comments-load aria-controls="article-discussion" hidden>
+加载评论
+</button> <p class="article-comments__status" data-comments-status role="status" hidden></p> <div class="giscus" id="article-discussion" data-comments-container></div> <noscript><p class="article-comments__description">启用 JavaScript 后可在此留言，也可以前往 GitHub Discussions。</p></noscript> </section> <script type="module" src="/BlogSite/_astro/GitHubComments.astro_astro_type_script_index_0_lang.wwZXPHFW.js"></script> </article> </div>  </main> <footer class="site-footer"> <div class="site-footer__identity"><strong>Soce1lo / PERSONAL LAB</strong><span>理解，构建，保持好奇。</span></div> <p><a href="/BlogSite/rss.xml">订阅 RSS</a></p> <span class="visitor-count visitor-count--site" data-visitor-count="https://soce1lo.goatcounter.com/counter/TOTAL.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 本站累计访问 <span class="visitor-count__value" data-visitor-value></span>次
+</span> </footer> <div hidden data-visitor-analytics data-endpoint="https://soce1lo.goatcounter.com/count" data-path="/BlogSite/projects/stm32-embedded-components-survey/" data-site="https://soce1lo.github.io/" data-production="true"></div> <script type="module" src="/BlogSite/_astro/VisitorAnalytics.astro_astro_type_script_index_0_lang.BlSdRgOw.js"></script> <div class="search-panel" data-search-panel hidden> <section class="search-dialog" role="dialog" aria-modal="true" aria-label="站内搜索"> <div class="search-dialog__header"> <label class="search-field"> <span>搜索</span> <input type="search" data-search-input autocomplete="off" placeholder="标题、摘要、主题"> </label> <button class="control-button" type="button" data-search-close aria-label="关闭搜索">
+关闭
+</button> </div> <ol class="search-results" data-search-results></ol> </section> </div> <script id="site-search-data" type="application/json">[{"title":"多加了一次寄存器读取，为什么没改过的函数也变大了？","description":"在 Cortex-R52 的一组 LTO 实验里，只改周期任务里的一处偏移，初始化函数就少了 2 字节。顺着反汇编，可以找到消失的那条指令。","section":"思考","category":"嵌入式系统","tags":["embedded","llvm","lto","cortex-r52"],"path":"blog/lto-two-byte-call-argument/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/blog/lto-two-byte-call-argument/"},{"title":"QEMU 设备模型实验","description":"在 Mac 上用 MPS2 AN385 跑裸机固件，从 QEMU 的机器模型和双终端串口实验入手，追踪一次寄存器写入如何到达模拟设备。","section":"项目","category":"嵌入式系统","tags":["qemu","virtualization"],"path":"projects/qemu-machine-device-lab/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/qemu-machine-device-lab/"},{"title":"STM32 嵌入式部件全景速通计划","description":"从连接 STM32F103、点亮 LED 的上板记录出发，用七次实验串起采样、数据搬运和串口发送，最后比较轮询与 DMA 的开销。","section":"项目","category":"Embedded Systems","tags":["stm32","embedded-development","performance-engineering"],"path":"projects/stm32-embedded-components-survey/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/stm32-embedded-components-survey/"},{"title":"交易入门：从读图到策略回放","description":"六次交易基础练习。从读懂一根日线和算清一笔模拟交易开始，用同一段历史数据比较买入持有与均线规则。","section":"项目","category":"投资学习","tags":[],"path":"projects/trading-basics-strategy-replay/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/trading-basics-strategy-replay/"},{"title":"从 MPU 配置到故障定位：一次 Cortex-M4 实践","description":"从代码与数据的访问权限开始，记录我怎样配置 Cortex-M4 MPU、尝试违规访问，并沿着异常现场理解一次空指针问题。","section":"思考","category":"嵌入式系统","tags":["embedded","cortex-m4","mpu","fault-debugging"],"path":"blog/cortex-m4-mpu-fault-diagnosis/","date":"2026-11-18T00:00:00.000Z","href":"/BlogSite/blog/cortex-m4-mpu-fault-diagnosis/"},{"title":"DeepSeek Harness：编程工具之外","description":"从执行轨迹出发，讨论可观测性、能力组合与跨角色复用，以及我为什么更看好这种演进方向。","section":"思考","category":"AI 工程实践","tags":["AI","Agent","软件工程"],"path":"blog/agent-framework-evolution-opencode-deepseek-harness/","date":"2026-11-17T00:00:00.000Z","href":"/BlogSite/blog/agent-framework-evolution-opencode-deepseek-harness/"},{"title":"Mac 外接屏幕发热排查：一次微信 UDP 连接引发的 Clash 高占用","description":"从电池、CPU 和网卡流量定位一条异常微信 UDP 连接，单连接重置后 Clash 占用显著下降，机身随后降温。","section":"学习","category":"系统与工具","tags":["macOS","网络排障","Clash"],"path":"notes/mac-heat-clash-wechat-udp-investigation/","date":"2026-10-14T00:00:00.000Z","href":"/BlogSite/notes/mac-heat-clash-wechat-udp-investigation/"},{"title":"我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作","description":"一份面向真实使用的操作地图：以 Daily-first 的内容流、Weekly 决策、研究缓存、行动与公开边界为主线，也说明短内容如何收稿、核验与反馈回流。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","agent","skill","workflow"],"path":"blog/obsidian-knowledge-system-skill-operating-guide/","date":"2026-08-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/"},{"title":"让 Projects 回到真实项目：一次 Obsidian 项目边界重构","description":"一次从项目边界出发的知识系统重构思考：保留 Daily 的自由输入，让项目约束行动，让知识与行动相互牵引。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","project-management","daily-first"],"path":"blog/obsidian-project-boundary-refactor/","date":"2026-08-27T00:00:00.000Z","href":"/BlogSite/blog/obsidian-project-boundary-refactor/"},{"title":"我的个人笔记如何分类：从个人信息管理研究到知识图谱","description":"从个人信息管理、分面分类、Zettelkasten、PARA、MOC 与个人知识图谱研究出发，说明我为什么选择目录、类型、状态、主题、对象、关系与导航相互分工的笔记分类方式。","section":"思考","category":"Knowledge Management","tags":["Obsidian","知识管理","个人知识系统"],"path":"blog/personal-note-classification-knowledge-graph/","date":"2026-08-24T00:00:00.000Z","href":"/BlogSite/blog/personal-note-classification-knowledge-graph/"},{"title":"把 Daily 还给思考：一次 Obsidian 知识系统重构","description":"把 Daily 从固定栏目和任务 Dashboard 中解放出来：以原始思考为入口，让工作台、Weekly、QuickAdd 与知识整理各司其职。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","knowledge-gardening"],"path":"blog/daily-first-knowledge-system-refactor/","date":"2026-08-20T00:00:00.000Z","href":"/BlogSite/blog/daily-first-knowledge-system-refactor/"},{"title":"从 PT 下载到 Jellyfin 入库：一套不破坏做种的动漫整理工作流","description":"以 qBittorrent、MoviePilot 和 Jellyfin 为主线，介绍如何在保留原种做种的前提下，自动完成动漫识别、硬链接整理、元数据刮削与媒体库入库。","section":"思考","category":"Home Lab","tags":["pt","nas","qbittorrent","moviepilot","jellyfin"],"path":"blog/pt-download-to-jellyfin-workflow/","date":"2026-08-13T00:00:00.000Z","href":"/BlogSite/blog/pt-download-to-jellyfin-workflow/"},{"title":"从远程访问 NAS 到多设备互联：我的家庭组网方案","description":"从一台 NAS 的远程访问需求出发，说明我如何把 Tailscale、家庭服务、代理分流和可选 VPS 组成一套低维护的多设备互联方案。","section":"思考","category":"Home Lab","tags":["家庭网络","多设备互联","tailscale","nas","homelab"],"path":"blog/multi-device-home-network/","date":"2026-08-10T00:00:00.000Z","href":"/BlogSite/blog/multi-device-home-network/"},{"title":"我的个人知识系统：从 Daily、项目到公开输出","description":"我的个人知识系统构建实践：以 Daily 为输入、以项目为驱动、以多端口表达和反馈连接外部，记录知识沉淀与短内容输出并行的当前架构及待验证问题。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","workflow","projects","llm-wiki"],"path":"blog/obsidian-personal-knowledge-management-skill/","date":"2026-08-08T00:00:00.000Z","href":"/BlogSite/blog/obsidian-personal-knowledge-management-skill/"},{"title":"用 Obsidian 管理任务：Daily、看板与项目进度的职责分离","description":"一套 Daily-first 的 Obsidian 任务工作流：任务留在上下文中，Tasks 负责解析，看板负责电脑端操作，Bases 负责项目状态，Weekly 负责复盘。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","task-management"],"path":"blog/obsidian-task-management-workflow/","date":"2026-07-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-task-management-workflow/"},{"title":"买电动牙刷时，我如何把营销声量还原成实际价值","description":"一次从冲动消费到主动判断的电动牙刷购买复盘：用真实作用、规模化成本、可靠性和总持有成本穿过品牌曝光与参数竞赛。","section":"思考","category":"Life","tags":["lifestyle","consumer-decisions","consumerism","electric-toothbrush"],"path":"blog/electric-toothbrush-value-first-buying/","date":"2026-07-27T00:00:00.000Z","href":"/BlogSite/blog/electric-toothbrush-value-first-buying/"},{"title":"I2C 协议基础","description":"面向嵌入式工程师的 I2C 物理层、事务格式、实现选择、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["i2c","embedded","protocol"],"path":"notes/i2c-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/i2c-protocol-basics/"},{"title":"SPI 协议基础","description":"面向嵌入式工程师的 SPI 物理层、CPOL/CPHA、Linux spidev、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["spi","embedded","protocol"],"path":"notes/spi-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/spi-protocol-basics/"},{"title":"卡码网设计模式编程课学习计划","description":"围绕 C 中的接口、生命周期与变化隔离，安排概念判断、重点实作和综合练习的一轮训练计划。","section":"项目","category":"Programming","tags":["c","设计模式","软件设计"],"path":"projects/c-design-patterns-learning/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/c-design-patterns-learning/"},{"title":"LeetCode C 语言训练","description":"分阶段用算法题练习 C11 的边界判断、内存所有权与独立实现，并用样例和 Sanitizer 验证。","section":"项目","category":"Programming","tags":["leetcode","c","算法","数据结构"],"path":"projects/leetcode-c-language-training/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/leetcode-c-language-training/"},{"title":"C语言专业级基础知识汇总","description":"面向有 C 工作经验者的考试复习笔记，聚焦类型系统、对象模型、未定义行为、内存、标准库和编译工具链。","section":"学习","category":"Programming","tags":["c","编程语言","编程考试"],"path":"notes/c-language-professional-foundations/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-language-professional-foundations/"},{"title":"C语言专业编程技巧清单","description":"从高质量 C 编程资料中提炼的专业编程技巧，面向考试复习和工程代码审查。","section":"学习","category":"Programming","tags":["c","编程技巧","编程考试"],"path":"notes/c-professional-programming-checklist/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-professional-programming-checklist/"},{"title":"C语言编程题常用代码模板","description":"面向专业级 C 编程考试的可复用代码骨架，覆盖输入输出、常用算法、数据结构、内存安全和边界约定。","section":"学习","category":"Programming","tags":["c","算法","编程考试"],"path":"notes/c-programming-exam-templates/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-programming-exam-templates/"},{"title":"在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视","description":"一次把 LLM Wiki 落地到个人 Obsidian Vault 并持续重构的实践：分离原始输入、Agent 工作稿、人工审视与正式输出。","section":"思考","category":"Knowledge Management","tags":["llm-wiki","obsidian","knowledge-management","agent"],"path":"blog/llm-wiki-derived-layer/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/llm-wiki-derived-layer/"},{"title":"Obsidian 入门：本地 Markdown、链接网络与我的知识库实践","description":"从一个本地文件夹开始，用 Markdown、双向链接、属性和模板组织笔记。以这篇文章的形成过程为例，看资料怎样变成可以回访的理解。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","markdown","llm-wiki"],"path":"blog/obsidian-local-markdown-knowledge-vault/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/obsidian-local-markdown-knowledge-vault/"},{"title":"从 Logseq 到 Obsidian：具体迁移指导","description":"把 Logseq graph 迁到 Obsidian 的可执行步骤、检查边界和完整脚本。迁移脚本只用于一次性迁移，不进入日常写作 gate。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration","guide"],"path":"blog/logseq-to-obsidian-migration-guide/","date":"2026-07-03T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration-guide/"},{"title":"从 Logseq 到 Obsidian：迁移回顾","description":"回顾一次 Logseq 到 Obsidian 的真实知识库迁移：边界、批次、验证、踩坑和最终闭环。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration"],"path":"blog/logseq-to-obsidian-migration/","date":"2026-07-01T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration/"}]</script> <script>
+      (() => {
+        const root = document.documentElement;
+        const searchShortcut = document.querySelector("[data-search-shortcut]");
+        if (searchShortcut && /Mac|iPhone|iPad|iPod/.test(navigator.platform)) {
+          searchShortcut.textContent = "⌘ K";
+        }
+        const themeButton = document.querySelector("[data-theme-toggle]");
+        const themeLabel = document.querySelector("[data-theme-label]");
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
+
+        const getCurrentTheme = () => {
+          if (root.dataset.theme === "light" || root.dataset.theme === "dark") {
+            return root.dataset.theme;
+          }
+          return prefersDark.matches ? "dark" : "light";
+        };
+
+        const updateThemeLabel = () => {
+          if (!themeLabel) return;
+          themeLabel.textContent = getCurrentTheme() === "dark" ? "亮色" : "暗色";
+        };
+
+        themeButton?.addEventListener("click", () => {
+          const nextTheme = getCurrentTheme() === "dark" ? "light" : "dark";
+          root.dataset.theme = nextTheme;
+          try {
+            localStorage.setItem("blogsite-theme", nextTheme);
+          } catch {}
+          updateThemeLabel();
+        });
+        prefersDark.addEventListener?.("change", updateThemeLabel);
+        updateThemeLabel();
+
+        const searchPanel = document.querySelector("[data-search-panel]");
+        const searchInput = document.querySelector("[data-search-input]");
+        const searchResults = document.querySelector("[data-search-results]");
+        const searchOpen = document.querySelector("[data-search-open]");
+        const searchClose = document.querySelector("[data-search-close]");
+        const dataNode = document.getElementById("site-search-data");
+        const searchFocusableSelector = [
+          "a[href]",
+          "button:not([disabled])",
+          "input:not([disabled])",
+          "select:not([disabled])",
+          "textarea:not([disabled])",
+          '[tabindex]:not([tabindex="-1"])',
+        ].join(",");
+        let searchItems = [];
+        let lastFocusedElement = null;
+
+        try {
+          searchItems = JSON.parse(dataNode?.textContent || "[]");
+        } catch {
+          searchItems = [];
+        }
+
+        const normalize = (value) => value.toLowerCase().trim();
+
+        const getSearchFocusableElements = () => {
+          if (!searchPanel || searchPanel.hidden) return [];
+          return Array.from(searchPanel.querySelectorAll(searchFocusableSelector)).filter(
+            (element) =>
+              element instanceof HTMLElement &&
+              !element.hidden &&
+              element.getClientRects().length > 0,
+          );
+        };
+
+        const renderResults = () => {
+          if (!searchResults || !searchInput) return;
+          const query = normalize(searchInput.value);
+          const matches = (query
+            ? searchItems.filter((item) =>
+                normalize(
+                  [
+                    item.title,
+                    item.description,
+                    item.section,
+                    item.category,
+                    ...(item.tags || []),
+                  ].join(" "),
+                ).includes(query),
+              )
+            : searchItems
+          ).slice(0, 8);
+
+          searchResults.textContent = "";
+          if (matches.length === 0) {
+            const empty = document.createElement("li");
+            empty.className = "search-empty";
+            empty.textContent = "没有匹配内容";
+            searchResults.append(empty);
+            return;
+          }
+
+          for (const item of matches) {
+            const row = document.createElement("li");
+            const link = document.createElement("a");
+            const meta = document.createElement("span");
+            const title = document.createElement("strong");
+            const description = document.createElement("span");
+
+            link.href = item.href;
+            meta.className = "search-results__meta";
+            title.className = "search-results__title";
+            description.className = "search-results__description";
+            meta.textContent = [item.section, item.category].filter(Boolean).join(" / ");
+            title.textContent = item.title;
+            description.textContent = item.description;
+            link.append(meta, title, description);
+            row.append(link);
+            searchResults.append(row);
+          }
+        };
+
+        const openSearch = () => {
+          if (!searchPanel || !searchInput) return;
+          if (searchPanel.hidden) {
+            lastFocusedElement = document.activeElement;
+            if (
+              !(lastFocusedElement instanceof HTMLElement) ||
+              lastFocusedElement === document.body
+            ) {
+              lastFocusedElement = searchOpen;
+            }
+          }
+          searchPanel.hidden = false;
+          document.body.classList.add("search-open");
+          renderResults();
+          requestAnimationFrame(() => searchInput.focus());
+        };
+
+        const closeSearch = () => {
+          if (!searchPanel) return;
+          searchPanel.hidden = true;
+          document.body.classList.remove("search-open");
+          lastFocusedElement?.focus();
+          lastFocusedElement = null;
+        };
+
+        searchOpen?.addEventListener("click", openSearch);
+        searchClose?.addEventListener("click", closeSearch);
+        searchInput?.addEventListener("input", renderResults);
+        searchPanel?.addEventListener("click", (event) => {
+          if (event.target === searchPanel) closeSearch();
+        });
+        document.addEventListener("keydown", (event) => {
+          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+            event.preventDefault();
+            openSearch();
+          }
+          if (event.key === "Tab" && searchPanel && !searchPanel.hidden) {
+            const focusableElements = getSearchFocusableElements();
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements.at(-1);
+            const activeElement = document.activeElement;
+            const focusIsOutside = !activeElement || !searchPanel.contains(activeElement);
+
+            if (
+              event.shiftKey &&
+              lastElement &&
+              (activeElement === firstElement || focusIsOutside)
+            ) {
+              event.preventDefault();
+              lastElement.focus();
+            } else if (
+              !event.shiftKey &&
+              firstElement &&
+              (activeElement === lastElement || focusIsOutside)
+            ) {
+              event.preventDefault();
+              firstElement.focus();
+            }
+          }
+          if (event.key === "Escape" && searchPanel && !searchPanel.hidden) {
+            closeSearch();
+          }
+        });
+
+        const readingProgress = document.querySelector("[data-reading-progress]");
+        const tocLinks = Array.from(document.querySelectorAll("[data-toc-link]"));
+        const tocTargets = tocLinks
+          .map((link) => {
+            const slug = link.getAttribute("href")?.slice(1);
+            return slug ? { link, target: document.getElementById(slug) } : null;
+          })
+          .filter((item) => item?.target);
+        let ticking = false;
+
+        const updateReadingState = () => {
+          const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+          const progress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+          readingProgress?.style.setProperty("--reading-progress", String(progress));
+
+          let activeLink = tocTargets[0]?.link;
+          for (const item of tocTargets) {
+            if (item.target.offsetTop <= window.scrollY + 112) {
+              activeLink = item.link;
+            }
+          }
+          for (const link of tocLinks) {
+            const isActive = link === activeLink;
+            link.classList.toggle("is-active", isActive);
+            link.toggleAttribute("aria-current", isActive);
+          }
+          ticking = false;
+        };
+
+        const requestReadingStateUpdate = () => {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(updateReadingState);
+        };
+
+        if (readingProgress || tocLinks.length > 0) {
+          window.addEventListener("scroll", requestReadingStateUpdate, { passive: true });
+          window.addEventListener("resize", requestReadingStateUpdate);
+          requestReadingStateUpdate();
+        }
+      })();
+    </script> </body> </html> <script type="module">const c=document.querySelector(".content-toc__details");if(c instanceof HTMLDetailsElement){const t=window.matchMedia("(max-width: 48rem)"),e=()=>{c.open=!t.matches};e(),t.addEventListener("change",e)}</script>

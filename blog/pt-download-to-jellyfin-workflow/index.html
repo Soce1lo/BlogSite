@@ -1,0 +1,438 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><meta name="generator" content="Astro v6.4.8"><meta name="description" content="以 qBittorrent、MoviePilot 和 Jellyfin 为主线，介绍如何在保留原种做种的前提下，自动完成动漫识别、硬链接整理、元数据刮削与媒体库入库。"><meta name="giscus:backlink" content="https://soce1lo.github.io/BlogSite/blog/pt-download-to-jellyfin-workflow/"><link rel="icon" type="image/svg+xml" href="/BlogSite/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Soce1lo RSS" href="/BlogSite/rss.xml"><title>从 PT 下载到 Jellyfin 入库：一套不破坏做种的动漫整理工作流 | Soce1lo</title><script>
+      (() => {
+        try {
+          const storedTheme = localStorage.getItem("blogsite-theme");
+          if (storedTheme === "light" || storedTheme === "dark") {
+            document.documentElement.dataset.theme = storedTheme;
+          }
+        } catch {}
+      })();
+    </script><link rel="stylesheet" href="/BlogSite/_astro/BaseLayout.DxX48w4_.css"></head> <body> <div class="reading-progress" data-reading-progress aria-hidden="true"></div> <a class="skip-link" href="#main-content">跳到正文</a> <header class="site-header"> <div class="site-header__inner"> <div class="site-brand"> <a class="site-title" href="/BlogSite/">Soce1lo</a> <span>个人实验室</span> </div> <div class="site-navigation"> <nav aria-label="主导航"> <a href="/BlogSite/explore/">探索</a> <a href="/BlogSite/blog/" aria-current="page">思考</a> <a href="/BlogSite/notes/">学习</a> <a href="/BlogSite/projects/">项目</a> <a href="/BlogSite/tags/">主题</a> <a href="/BlogSite/about/">关于</a> </nav> </div> <div class="site-actions"> <button class="control-button" type="button" data-search-open aria-label="打开站内搜索">
+搜索 <kbd class="search-shortcut" data-search-shortcut aria-hidden="true">Ctrl K</kbd> </button> <button class="control-button" type="button" data-theme-toggle aria-label="切换明暗主题"> <span data-theme-label>主题</span> </button> </div> </div> </header> <main id="main-content" class="page-shell">  <div class="content-detail-shell"> <article class="content-detail"> <a class="back-link" href="/BlogSite/blog/">返回思考</a> <header class="article-header"> <p class="eyebrow">思考 / 家庭影音自动化</p> <h1>从 PT 下载到 Jellyfin 入库：一套不破坏做种的动漫整理工作流</h1> <p class="lead">以 qBittorrent、MoviePilot 和 Jellyfin 为主线，介绍如何在保留原种做种的前提下，自动完成动漫识别、硬链接整理、元数据刮削与媒体库入库。</p> <div class="content-detail__meta"> <time datetime="2026-08-13T00:00:00.000Z">
+发布于 2026/8/13 </time> <time datetime="2026-09-15T00:00:00.000Z">
+更新于 2026/9/15 </time> <span class="visitor-count" data-visitor-count="https://soce1lo.goatcounter.com/counter/%2FBlogSite%2Fblog%2Fpt-download-to-jellyfin-workflow%2F.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 访问 <span class="visitor-count__value" data-visitor-value></span>次
+</span> </div> <div class="reading-tools"> <span class="reading-tools__duration">约 14 分钟阅读</span> <div class="reading-tools__actions" data-reading-actions hidden> <button class="control-button" type="button" data-reading-focus aria-pressed="false">专注阅读</button> <button class="control-button" type="button" data-copy-link>复制链接</button> </div> <p class="reading-tools__status" data-reading-status role="status"></p> <label class="reading-tools__fallback" data-copy-fallback hidden>文章链接（已选中，可手动复制）<input type="text" readonly aria-label="文章链接"></label> </div> <script type="module">const c=document.querySelector("[data-reading-actions]"),a=document.querySelector("[data-reading-focus]"),i=document.querySelector("[data-copy-link]"),o=document.querySelector("[data-reading-status]"),t=document.querySelector("[data-copy-fallback]");c&&(c.hidden=!1);a?.addEventListener("click",()=>{const e=document.documentElement.toggleAttribute("data-reading-focus");a.setAttribute("aria-pressed",String(e)),window.dispatchEvent(new Event("resize"))});i?.addEventListener("click",async()=>{const e=new URL(window.location.pathname,window.location.origin).href;t&&(t.hidden=!0);try{await navigator.clipboard.writeText(e),o&&(o.textContent="链接已复制")}catch{const n=t?.querySelector("input");t&&n&&(t.hidden=!1,n.value=e,n.focus(),n.select()),o&&(o.textContent="请手动复制下方链接")}});</script> <details class="series-navigation"> <summary class="series-navigation__summary"> <span class="series-navigation__summary-label">专题</span> <strong class="series-navigation__summary-title">Home Lab</strong> <span class="series-navigation__count">
+第 2 / 共 2 篇
+</span> <span class="series-navigation__toggle"> <span class="series-navigation__expand">展开目录</span> <span class="series-navigation__collapse">收起目录</span> </span> </summary> <nav aria-label="Home Lab目录"> <ol class="series-navigation__list"> <li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/multi-device-home-network/"> <span class="series-navigation__order">1</span> <span class="series-navigation__title">从远程访问 NAS 到多设备互联：我的家庭组网方案</span> </a> </li><li class="series-navigation__item is-current"> <span class="series-navigation__item-link" aria-current="page"> <span class="series-navigation__order">2</span> <span class="series-navigation__title">从 PT 下载到 Jellyfin 入库：一套不破坏做种的动漫整理工作流</span> </span> </li> </ol> </nav> </details> </header> <aside class="content-toc" aria-label="文章目录"> <details class="content-toc__details" open> <summary class="content-toc__summary">目录</summary> <nav> <a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#最终工作流"> 最终工作流 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#qbittorrent原始文件和做种状态的唯一管理者"> qBittorrent：原始文件和做种状态的唯一管理者 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#共享路径先统一新任务不迁移旧种子"> 共享路径：先统一新任务，不迁移旧种子 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#硬链接一份内容两个目录入口"> 硬链接：一份内容，两个目录入口 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#moviepilot识别整理和元数据编排层"> MoviePilot：识别、整理和元数据编排层 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#动漫识别不要用一条大正则解决所有标题"> 动漫识别：不要用一条大正则解决所有标题 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#jellyfin媒体库消费方也是动漫元数据的唯一写入方"> Jellyfin：媒体库消费方，也是动漫元数据的唯一写入方 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#动漫元数据把写入方收敛到一处"> 动漫元数据：把写入方收敛到一处 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#从手动整理到自动入库效果如何"> 从手动整理到自动入库，效果如何 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#自动化仍然保留哪些安全边界"> 自动化仍然保留哪些安全边界 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#这套流程最值得保留的部分"> 这套流程最值得保留的部分 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#参考资料"> 参考资料 </a> </nav> </details> </aside> <div class="prose content-body"><p>我使用 PT 下载动漫时，最初的流程并不复杂：qBittorrent 负责下载和做种，MoviePilot 负责把文件整理成 Jellyfin 能理解的目录结构，再由 Jellyfin 展示海报、季度和集数。</p>
+<p>真正麻烦的是中间那一步。</p>
+<p>许多动漫种子使用发布组自己的命名方式，标题里混着罗马音、季度、合集范围、压制参数和特殊篇标记。MoviePilot 一旦识别失败，我就要手动测试名称、增加识别词，再主动触发整理。自动化工具虽然都在，日常操作却依然停留在“下载完成后记得回来处理”。</p>
+<p>我想改掉的正是这个断点，但前提比“能自动入库”更严格：不能移动或修改 qBittorrent 正在做种的原文件，不能让一次错误识别批量污染媒体库，也不能为了统一路径让已有种子重新校验甚至重新下载。</p>
+<p>最后落地的方案是一条带安全门的自动流水线：只有明确打上标签的任务会进入 MoviePilot；识别通过后使用硬链接建立媒体库入口；电影和剧集由 MoviePilot 刮削，动漫库则交给 Jellyfin 与 Bangumi 插件写回元数据。原始下载文件继续留在 qBittorrent 管理下，做种路径不变。</p>
+<h2 id="最终工作流">最终工作流</h2>
+<p>整个过程可以概括为：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>添加 PT 种子，并选择自动整理标签</span></span>
+<span class="line"><span>                 |</span></span>
+<span class="line"><span>                 v</span></span>
+<span class="line"><span>       qBittorrent 下载与做种</span></span>
+<span class="line"><span>                 |</span></span>
+<span class="line"><span>         下载完成后发出通知</span></span>
+<span class="line"><span>                 |</span></span>
+<span class="line"><span>                 v</span></span>
+<span class="line"><span> MoviePilot 识别标题、媒体类型、季度与集数</span></span>
+<span class="line"><span>                 |</span></span>
+<span class="line"><span>       TMDB + 窄范围自定义识别词</span></span>
+<span class="line"><span>                 |</span></span>
+<span class="line"><span>                 v</span></span>
+<span class="line"><span> 在媒体库目录创建硬链接、重命名</span></span>
+<span class="line"><span>      电影/剧集在此刮削元数据</span></span>
+<span class="line"><span>                 |</span></span>
+<span class="line"><span>                 v</span></span>
+<span class="line"><span>     Jellyfin 扫描媒体库并展示</span></span>
+<span class="line"><span>   动漫库由 Jellyfin + Bangumi 写回元数据</span></span></code></pre>
+<p>这里没有任何一步需要修改原视频内容。qBittorrent 管理下载副本与 PT 状态；MoviePilot 管理识别和媒体库目录，并为电影、剧集刮削元数据；Jellyfin 扫描媒体库，同时负责动漫库的元数据刮削。职责清楚后，自动化才不会反过来干扰做种。</p>
+<h2 id="qbittorrent原始文件和做种状态的唯一管理者">qBittorrent：原始文件和做种状态的唯一管理者</h2>
+<p>在这套流程里，qBittorrent 的下载目录始终是源数据。种子哈希、保存路径、完成状态、上传状态和站点规则都由 qBittorrent 维护，MoviePilot 不接管这些信息。</p>
+<p>为了让后续自动化有明确边界，我没有让 MoviePilot 扫描所有已完成任务，而是使用一个专门标签：</p>
+<ul>
+<li>MoviePilot 发起的下载会自动带上标签；</li>
+<li>手工添加 PT 种子时，只有主动选择该标签，任务完成后才会自动整理；</li>
+<li>已经在做种的历史任务不补标签，因此不会被一次性重新处理；</li>
+<li>没有标签的临时下载、测试任务和不希望入库的内容继续由 qBittorrent 单独管理。</li>
+</ul>
+<p>标签在这里不是分类装饰，而是自动化的授权开关。它把“所有完成任务都可能被处理”收缩成“只有我明确选中的任务会被处理”。</p>
+<h2 id="共享路径先统一新任务不迁移旧种子">共享路径：先统一新任务，不迁移旧种子</h2>
+<p>硬链接要求源文件和目标文件位于同一个文件系统。Docker 环境还多一层限制：qBittorrent 和 MoviePilot 不仅要看到同一份数据，还要对新任务使用一致的容器内路径。</p>
+<p>我把目录关系收敛成一个共享媒体根目录：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>media-root/</span></span>
+<span class="line"><span>├── download/    # qBittorrent 原始下载与做种</span></span>
+<span class="line"><span>└── library/     # MoviePilot 整理后的媒体库入口</span></span></code></pre>
+<p>两个目录从同一个根目录挂进相关容器，避免把下载目录和媒体库分别映射成两个互不相干的 Docker 挂载点。这样 MoviePilot 才能在 <code>download/</code> 与 <code>library/</code> 之间创建真正的硬链接。</p>
+<p>已有种子的路径迁移则采用兼容方式，而不是批量修改：</p>
+<ol>
+<li>保留 qBittorrent 原来的容器内下载路径，现有任务继续按原路径做种；</li>
+<li>额外挂载共享媒体根目录，让 qBittorrent 能看到 MoviePilot 使用的新路径；</li>
+<li>只把“以后新增任务”的默认保存目录切换到统一路径；</li>
+<li>不调用 qBittorrent 的位置迁移接口，也不离线修改恢复数据；</li>
+<li>重建容器前后逐项比较种子哈希、保存路径和内容路径。</li>
+</ol>
+<p>这个顺序看起来保守，却把迁移风险限制在 Docker 配置层。旧任务没有移动，新任务自然进入新合同，两套路径可以在过渡期共存。</p>
+<h2 id="硬链接一份内容两个目录入口">硬链接：一份内容，两个目录入口</h2>
+<p>整理完成后，下载目录和媒体库目录里会各出现一个文件名，但它们指向的是磁盘上的同一份数据。</p>
+<p>这带来三个直接收益：</p>
+<ul>
+<li>MoviePilot 可以在媒体库一侧使用适合 Jellyfin 的文件名和目录结构；</li>
+<li>qBittorrent 一侧的原路径和文件名保持不变，继续校验与做种；</li>
+<li>视频主体只占一份空间，不需要为媒体库再复制一份大文件。</li>
+</ul>
+<p>硬链接也有容易误解的边界。重命名媒体库入口不会影响下载目录中的入口，但修改文件内容会同时改变两边看到的数据。删除其中一个入口不会立刻释放空间，只有最后一个硬链接也被删除后，磁盘空间才会真正回收。</p>
+<p>因此，我把 MoviePilot 的整理方式固定为硬链接，不使用“移动”；同时把内容修改、清理下载目录和媒体库删除视为三类不同操作，不让 Jellyfin 目录承担种子生命周期管理。</p>
+<h2 id="moviepilot识别整理和元数据编排层">MoviePilot：识别、整理和元数据编排层</h2>
+<p>qBittorrent 下载完成后，会调用 MoviePilot 的立即整理入口。MoviePilot 再检查标签、任务状态和下载路径，符合条件才继续识别。</p>
+<p>一次成功整理通常包含这些动作：</p>
+<ol>
+<li>从种子标题中提取作品名、年份、媒体类型、季度和集数；</li>
+<li>查询 TMDB，确定稳定的媒体 ID 和元数据；</li>
+<li>根据动画电影、日番、国漫等分类规则选择媒体库目录；</li>
+<li>按 Jellyfin 友好的模板建立季度目录和文件名；</li>
+<li>创建硬链接；电影和剧集在此生成海报、简介等刮削信息，动漫库则留给 Jellyfin + Bangumi；</li>
+<li>让 Jellyfin 在整理后的媒体库中发现新内容。</li>
+</ol>
+<p>MoviePilot、qBittorrent、Jellyfin 和代理服务运行在一个专用 Docker 网络中，服务之间使用容器名通信。这样重建容器后不需要依赖容易变化的内部 IP，也不用绕到宿主机端口再返回容器。</p>
+<p>代理则只提供给确实需要访问外部元数据的服务。MoviePilot 通过显式代理访问 TMDB 和必要的代码源；qBittorrent 的下载与做种出口没有被代理接管，Jellyfin 的本地播放链路也不会绕过代理容器。这种做法比给整个 NAS 开透明代理更容易判断故障范围。</p>
+<h2 id="动漫识别不要用一条大正则解决所有标题">动漫识别：不要用一条大正则解决所有标题</h2>
+<p>基础链路稳定后，剩下的主要问题是动漫命名。</p>
+<p>升级 MoviePilot 并恢复 TMDB 连通后，我先对现有动漫任务进行只读识别测试，没有立即开启自动整理。第一轮只有 25 个样本中的 17 个能正确命中；失败项主要是罗马音标题、发布组自定义简称、国漫英文名和剧场版别名。</p>
+<p>我没有增加一条宽泛规则去删除所有方括号或画质参数，而是把内置识别放在自定义词表之前。规范的发布名通常已经足够让 MoviePilot 识别；只有预览确实失败、并且同类命名以后仍会重复出现时，才增加窄范围规则。必要时直接指定 TMDB ID、媒体类型和季度：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>\[发布组\]\s+作品英文名 => 作品标准名 {[tmdbid=987654;type=tv;s=1]}</span></span></code></pre>
+<p>像 <code>1080p</code>、<code>WEB-DL</code>、<code>中字</code>、<code>REPACK</code> 或裸露的 <code>S01E01</code> 都不适合作为全局规则锚点，因为它们会命中过多无关资源。发布组名前缀、罗马数字季度和 <code>PV</code>、<code>NCOP</code>、<code>NCED</code>、<code>Menu</code> 等特典标记也不应由一条全局正则处理。特殊篇、OVA 和跨季度合集必须单独校对集数，不与普通季度规则混在一起。</p>
+<p>每次整理先在 MoviePilot 中只选正片文件做预览，确认标题、类型、季度、集数和目标路径；通过后才以 <code>link</code> 执行。只有预览失败时才写入词表，并再次预览同一原始文件。比如 <code>Chou Kaguya-hime! - Movie</code> 无法由内置检索命中，才补充指向 TMDB <code>1575337</code> 的电影规则；同目录的 <code>ray MV</code> 不匹配该规则，也不会被误入动画电影库。</p>
+<p>实际回归验证表明，《为美好的世界献上爆焰！》12 集和《皇家国教骑士团 OVA》10 集都无需新增剧名规则即可完整识别，并以硬链接进入日番库。它们的下载源和媒体库入口设备号、inode、大小均一致，链接数至少为 2；Jellyfin 扫描后分别显示 12 集与 10 集。这个结果只代表当前样本，不意味着以后所有 PT 命名都能无条件识别。</p>
+<p>更重要的收益是形成了一套安全增量方法：新标题失败时增加窄规则，并在全量回归通过后再进入自动整理。</p>
+<h2 id="jellyfin媒体库消费方也是动漫元数据的唯一写入方">Jellyfin：媒体库消费方，也是动漫元数据的唯一写入方</h2>
+<p>Jellyfin 不直接读取 qBittorrent 的下载目录，而是只挂载 MoviePilot 整理后的媒体库。这样下载目录里复杂的发布名、合集结构、截图和校验文件不会直接出现在 Jellyfin 中。</p>
+<p>媒体库按用途分开，例如：</p>
+<ul>
+<li>动画电影；</li>
+<li>日番；</li>
+<li>国漫；</li>
+<li>其他电影和电视剧分类。</li>
+</ul>
+<p>MoviePilot 负责决定内容应进入哪个目录，Jellyfin 负责扫描、展示和播放。缺少媒体库时只补对应路径，不重建已有库，也不把一次配置修改变成全库迁移。</p>
+<p>Jellyfin 在这个流程里不只是消费方：动漫库的元数据由它写回，电影和剧集则只读。为什么写入方必须唯一，见下一节。</p>
+<h2 id="动漫元数据把写入方收敛到一处">动漫元数据：把写入方收敛到一处</h2>
+<p>基础流水线跑通后，动漫库里还留着一层隐患：MoviePilot 和 Jellyfin 插件都会刮削动漫元数据，写出的 NFO 会互相覆盖。日番库里甚至同时出现过 MoviePilot 式的 <code>&#x3C;uniqueid></code> 和 Jellyfin 式的 <code>&#x3C;fileinfo></code>，说明两个写入方在反复改写同一份文件。</p>
+<p>处理方式和整理路径同源：让每个媒体库只有一个写入方。</p>
+<ul>
+<li>动漫三库交给 Jellyfin + Bangumi 插件，由它刮削并写回 NFO 与图片；</li>
+<li>MoviePilot 对这三个目录关闭刮削，继续负责识别、硬链接、重命名和媒体库刷新；</li>
+<li>电影和剧集仍然由 MoviePilot 写 NFO，Jellyfin 只读。</li>
+</ul>
+<p>切换后重新刷新了三个动漫库：Bangumi 覆盖从日番 1/19 提升到 19/19、国漫 0/1 到 1/1，动漫 NFO 总数从 426 增到 440，刷新过程中没有出现元数据被互相覆盖或回退。硬链接的 inode 基线也逐条比对过，视频文件零删除、零路径漂移。</p>
+<p>这条规则服务于最初的目标：不破坏做种，不让一次错误配置污染媒体库，并且任何一步都能回退到切换前的状态。</p>
+<h2 id="从手动整理到自动入库效果如何">从手动整理到自动入库，效果如何</h2>
+<p>这次改造的价值不在于多运行了几个容器，而在于把原来需要记住的人工动作变成了可以验证的固定流程。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>项目</th><th>改造前</th><th>改造后</th></tr></thead><tbody><tr><td>下载完成后的动作</td><td>记得回到 MoviePilot 手动触发</td><td>qBittorrent 完成后立即通知 MoviePilot</td></tr><tr><td>自动化范围</td><td>容易误扫全部完成任务</td><td>只有明确标签的任务进入整理</td></tr><tr><td>动漫识别样本</td><td>17 / 25</td><td>25 / 25，原成功项无 ID 漂移</td></tr><tr><td>TMDB 访问</td><td>连接不稳定，识别链路会中断</td><td>MoviePilot 使用隔离代理稳定访问</td></tr><tr><td>新任务路径</td><td>qBittorrent 与 MoviePilot 路径语义不一致</td><td>新任务统一使用共享媒体根目录</td></tr><tr><td>历史任务</td><td>迁移可能触发移动或重新校验</td><td>哈希、保存路径和内容路径保持不变</td></tr><tr><td>媒体文件占用</td><td>复制会产生第二份视频</td><td>硬链接只保留一份内容数据</td></tr><tr><td>Jellyfin 目录</td><td>分类不完整</td><td>动画电影、日番和国漫分别入库</td></tr><tr><td>动漫元数据写入方</td><td>MoviePilot 与 Jellyfin 插件互相覆盖</td><td>动漫三库只由 Jellyfin + Bangumi 写入</td></tr></tbody></table>
+<p>为了确认“没有破坏做种”不是一句主观判断，我还做了两类验证。</p>
+<p>第一类是 qBittorrent 状态对比：容器调整前后导出任务信息，比较所有种子哈希、保存路径、内容路径和未完成任务数量。结果保持一致，qBittorrent 本身也没有随着这次改造升级。</p>
+<p>第二类是文件系统验证：从最近的整理历史中抽取三组源文件和媒体库文件，检查设备号、inode、文件大小和链接数。三组样本都指向同一个 inode，链接数不少于 2，证明媒体库入口确实是硬链接，而不是悄悄复制出来的第二份文件。</p>
+<h2 id="自动化仍然保留哪些安全边界">自动化仍然保留哪些安全边界</h2>
+<p>这条流水线可以自动运行，但不是无人值守地相信所有输入。</p>
+<ul>
+<li>纯正片且批量预览全部正确的手工种子，才选择自动整理标签；</li>
+<li>含 PV、CM、Menu、NCOP/NCED 或其他特典的整包不加自动整理标签，只在 MoviePilot 中选择正片文件手动预览和硬链接；</li>
+<li>新识别词先只读预览，再写入窄范围规则；</li>
+<li>MoviePilot 只使用硬链接，不移动做种文件；</li>
+<li>下载目录和媒体库必须位于同一文件系统；</li>
+<li>qBittorrent 的站点规则、分享率和删除策略仍由 qBittorrent 管理；</li>
+<li>删除媒体库入口不会替代 qBittorrent 的种子清理流程；</li>
+<li>特殊篇、合集和季度偏移仍可能需要人工确认；</li>
+<li>容器重建前备份 qBittorrent 配置、MoviePilot 数据库和 Jellyfin 配置，失败时只恢复配置，不移动媒体数据。</li>
+</ul>
+<p>如果以后出现误识别，最安全的处理方式不是直接改视频文件，而是先停用对应标签或监控，修正规则后重新整理媒体库入口。下载目录仍然保存着由 qBittorrent 管理的原始内容，可以作为稳定回退点。</p>
+<h2 id="这套流程最值得保留的部分">这套流程最值得保留的部分</h2>
+<p>一开始，我以为问题只是“MoviePilot 为什么认不出某个动漫标题”。真正整理完之后才发现，识别率只是最后一公里。前面还有代理是否稳定、容器能否互相发现、两边路径是否一致、硬链接是否跨挂载、旧任务是否会被移动，以及自动化究竟被什么条件触发。</p>
+<p>把这些问题一次拆开后，工作流变得很朴素：qBittorrent 保留原种，MoviePilot 只处理明确授权的任务，Jellyfin 只消费整理结果。遇到新命名时增加窄规则，遇到路径调整时只影响未来任务，所有高风险改动都用哈希、路径和 inode 复验。</p>
+<p>现在我添加一个希望入库的 PT 种子，会先看它是否是纯正片任务：是的话可以在 qBittorrent 中选择自动整理标签；不是的话就在完成后只选正片文件预览，再让 MoviePilot 创建硬链接。两种路径都不移动原文件，Jellyfin 只读取整理后的入口，原文件继续留在原位置做种。</p>
+<p>这正是我希望家庭影音自动化达到的状态：平时不需要惦记它，出问题时知道每一层负责什么，也始终保留不会伤到原始数据的退路。</p>
+<p>如果更关心这些服务如何在外网安全访问，可以继续阅读<a href="../multi-device-home-network/">从远程访问 NAS 到多设备互联：我的家庭组网方案</a>。</p>
+<h2 id="参考资料">参考资料</h2>
+<ul>
+<li><a href="https://wiki.movie-pilot.org/zh/reorganize">MoviePilot 文件整理</a></li>
+<li><a href="https://wiki.movie-pilot.org/zh/configuration">MoviePilot 配置参考</a></li>
+<li><a href="https://wiki.movie-pilot.org/zh/advanced">MoviePilot 高级设置与自定义识别词</a></li>
+<li><a href="https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-%28qBittorrent-5.0%29#Set-torrent-location">qBittorrent Web API：设置种子位置</a></li>
+</ul> </div> <nav class="series-navigation__pager series-pager" aria-label="专题文章切换"><a class="series-navigation__pager-link" href="/BlogSite/blog/multi-device-home-network/"><span class="series-navigation__pager-label">上一篇</span><strong>从远程访问 NAS 到多设备互联：我的家庭组网方案</strong></a></nav> <section class="related-reading" aria-labelledby="related-reading-title"><div class="related-reading__header"><div><p class="eyebrow">继续探索</p><h2 id="related-reading-title">延伸阅读</h2></div><span class="related-reading__count">1 篇</span></div><ul class="related-reading__list"><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/multi-device-home-network/"><span class="related-reading__meta">同系列</span><strong class="related-reading__title">从远程访问 NAS 到多设备互联：我的家庭组网方案</strong><span class="related-reading__description">从一台 NAS 的远程访问需求出发，说明我如何把 Tailscale、家庭服务、代理分流和可选 VPS 组成一套低维护的多设备互联方案。</span></a></li></ul></section> <section class="article-comments" aria-labelledby="comments-title" data-github-comments data-repo="Soce1lo/BlogSite" data-repo-id="R_kgDOTJx1xA" data-category="Announcements" data-category-id="DIC_kwDOTJx1xM4DEfsF" data-term="blog/pt-download-to-jellyfin-workflow" data-theme-light="https://soce1lo.github.io/BlogSite/giscus/light.css" data-theme-dark="https://soce1lo.github.io/BlogSite/giscus/dark.css"> <h2 id="comments-title">留言</h2> <p class="article-comments__description">
+使用 GitHub 账号参与交流。评论公开保存在
+<a href="https://github.com/Soce1lo/BlogSite/discussions" target="_blank" rel="noopener noreferrer">GitHub Discussions</a>。
+</p> <button class="control-button" type="button" data-comments-load aria-controls="article-discussion" hidden>
+加载评论
+</button> <p class="article-comments__status" data-comments-status role="status" hidden></p> <div class="giscus" id="article-discussion" data-comments-container></div> <noscript><p class="article-comments__description">启用 JavaScript 后可在此留言，也可以前往 GitHub Discussions。</p></noscript> </section> <script type="module" src="/BlogSite/_astro/GitHubComments.astro_astro_type_script_index_0_lang.wwZXPHFW.js"></script> </article> </div>  </main> <footer class="site-footer"> <div class="site-footer__identity"><strong>Soce1lo / PERSONAL LAB</strong><span>理解，构建，保持好奇。</span></div> <p><a href="/BlogSite/rss.xml">订阅 RSS</a></p> <span class="visitor-count visitor-count--site" data-visitor-count="https://soce1lo.goatcounter.com/counter/TOTAL.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 本站累计访问 <span class="visitor-count__value" data-visitor-value></span>次
+</span> </footer> <div hidden data-visitor-analytics data-endpoint="https://soce1lo.goatcounter.com/count" data-path="/BlogSite/blog/pt-download-to-jellyfin-workflow/" data-site="https://soce1lo.github.io/" data-production="true"></div> <script type="module" src="/BlogSite/_astro/VisitorAnalytics.astro_astro_type_script_index_0_lang.BlSdRgOw.js"></script> <div class="search-panel" data-search-panel hidden> <section class="search-dialog" role="dialog" aria-modal="true" aria-label="站内搜索"> <div class="search-dialog__header"> <label class="search-field"> <span>搜索</span> <input type="search" data-search-input autocomplete="off" placeholder="标题、摘要、主题"> </label> <button class="control-button" type="button" data-search-close aria-label="关闭搜索">
+关闭
+</button> </div> <ol class="search-results" data-search-results></ol> </section> </div> <script id="site-search-data" type="application/json">[{"title":"多加了一次寄存器读取，为什么没改过的函数也变大了？","description":"在 Cortex-R52 的一组 LTO 实验里，只改周期任务里的一处偏移，初始化函数就少了 2 字节。顺着反汇编，可以找到消失的那条指令。","section":"思考","category":"嵌入式系统","tags":["embedded","llvm","lto","cortex-r52"],"path":"blog/lto-two-byte-call-argument/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/blog/lto-two-byte-call-argument/"},{"title":"QEMU 设备模型实验","description":"在 Mac 上用 MPS2 AN385 跑裸机固件，从 QEMU 的机器模型和双终端串口实验入手，追踪一次寄存器写入如何到达模拟设备。","section":"项目","category":"嵌入式系统","tags":["qemu","virtualization"],"path":"projects/qemu-machine-device-lab/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/qemu-machine-device-lab/"},{"title":"STM32 嵌入式部件全景速通计划","description":"从连接 STM32F103、点亮 LED 的上板记录出发，用七次实验串起采样、数据搬运和串口发送，最后比较轮询与 DMA 的开销。","section":"项目","category":"Embedded Systems","tags":["stm32","embedded-development","performance-engineering"],"path":"projects/stm32-embedded-components-survey/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/stm32-embedded-components-survey/"},{"title":"交易入门：从读图到策略回放","description":"六次交易基础练习。从读懂一根日线和算清一笔模拟交易开始，用同一段历史数据比较买入持有与均线规则。","section":"项目","category":"投资学习","tags":[],"path":"projects/trading-basics-strategy-replay/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/trading-basics-strategy-replay/"},{"title":"从 MPU 配置到故障定位：一次 Cortex-M4 实践","description":"从代码与数据的访问权限开始，记录我怎样配置 Cortex-M4 MPU、尝试违规访问，并沿着异常现场理解一次空指针问题。","section":"思考","category":"嵌入式系统","tags":["embedded","cortex-m4","mpu","fault-debugging"],"path":"blog/cortex-m4-mpu-fault-diagnosis/","date":"2026-11-18T00:00:00.000Z","href":"/BlogSite/blog/cortex-m4-mpu-fault-diagnosis/"},{"title":"DeepSeek Harness：编程工具之外","description":"从执行轨迹出发，讨论可观测性、能力组合与跨角色复用，以及我为什么更看好这种演进方向。","section":"思考","category":"AI 工程实践","tags":["AI","Agent","软件工程"],"path":"blog/agent-framework-evolution-opencode-deepseek-harness/","date":"2026-11-17T00:00:00.000Z","href":"/BlogSite/blog/agent-framework-evolution-opencode-deepseek-harness/"},{"title":"Mac 外接屏幕发热排查：一次微信 UDP 连接引发的 Clash 高占用","description":"从电池、CPU 和网卡流量定位一条异常微信 UDP 连接，单连接重置后 Clash 占用显著下降，机身随后降温。","section":"学习","category":"系统与工具","tags":["macOS","网络排障","Clash"],"path":"notes/mac-heat-clash-wechat-udp-investigation/","date":"2026-10-14T00:00:00.000Z","href":"/BlogSite/notes/mac-heat-clash-wechat-udp-investigation/"},{"title":"我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作","description":"一份面向真实使用的操作地图：以 Daily-first 的内容流、Weekly 决策、研究缓存、行动与公开边界为主线，也说明短内容如何收稿、核验与反馈回流。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","agent","skill","workflow"],"path":"blog/obsidian-knowledge-system-skill-operating-guide/","date":"2026-08-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/"},{"title":"让 Projects 回到真实项目：一次 Obsidian 项目边界重构","description":"一次从项目边界出发的知识系统重构思考：保留 Daily 的自由输入，让项目约束行动，让知识与行动相互牵引。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","project-management","daily-first"],"path":"blog/obsidian-project-boundary-refactor/","date":"2026-08-27T00:00:00.000Z","href":"/BlogSite/blog/obsidian-project-boundary-refactor/"},{"title":"我的个人笔记如何分类：从个人信息管理研究到知识图谱","description":"从个人信息管理、分面分类、Zettelkasten、PARA、MOC 与个人知识图谱研究出发，说明我为什么选择目录、类型、状态、主题、对象、关系与导航相互分工的笔记分类方式。","section":"思考","category":"Knowledge Management","tags":["Obsidian","知识管理","个人知识系统"],"path":"blog/personal-note-classification-knowledge-graph/","date":"2026-08-24T00:00:00.000Z","href":"/BlogSite/blog/personal-note-classification-knowledge-graph/"},{"title":"把 Daily 还给思考：一次 Obsidian 知识系统重构","description":"把 Daily 从固定栏目和任务 Dashboard 中解放出来：以原始思考为入口，让工作台、Weekly、QuickAdd 与知识整理各司其职。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","knowledge-gardening"],"path":"blog/daily-first-knowledge-system-refactor/","date":"2026-08-20T00:00:00.000Z","href":"/BlogSite/blog/daily-first-knowledge-system-refactor/"},{"title":"从 PT 下载到 Jellyfin 入库：一套不破坏做种的动漫整理工作流","description":"以 qBittorrent、MoviePilot 和 Jellyfin 为主线，介绍如何在保留原种做种的前提下，自动完成动漫识别、硬链接整理、元数据刮削与媒体库入库。","section":"思考","category":"Home Lab","tags":["pt","nas","qbittorrent","moviepilot","jellyfin"],"path":"blog/pt-download-to-jellyfin-workflow/","date":"2026-08-13T00:00:00.000Z","href":"/BlogSite/blog/pt-download-to-jellyfin-workflow/"},{"title":"从远程访问 NAS 到多设备互联：我的家庭组网方案","description":"从一台 NAS 的远程访问需求出发，说明我如何把 Tailscale、家庭服务、代理分流和可选 VPS 组成一套低维护的多设备互联方案。","section":"思考","category":"Home Lab","tags":["家庭网络","多设备互联","tailscale","nas","homelab"],"path":"blog/multi-device-home-network/","date":"2026-08-10T00:00:00.000Z","href":"/BlogSite/blog/multi-device-home-network/"},{"title":"我的个人知识系统：从 Daily、项目到公开输出","description":"我的个人知识系统构建实践：以 Daily 为输入、以项目为驱动、以多端口表达和反馈连接外部，记录知识沉淀与短内容输出并行的当前架构及待验证问题。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","workflow","projects","llm-wiki"],"path":"blog/obsidian-personal-knowledge-management-skill/","date":"2026-08-08T00:00:00.000Z","href":"/BlogSite/blog/obsidian-personal-knowledge-management-skill/"},{"title":"用 Obsidian 管理任务：Daily、看板与项目进度的职责分离","description":"一套 Daily-first 的 Obsidian 任务工作流：任务留在上下文中，Tasks 负责解析，看板负责电脑端操作，Bases 负责项目状态，Weekly 负责复盘。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","task-management"],"path":"blog/obsidian-task-management-workflow/","date":"2026-07-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-task-management-workflow/"},{"title":"买电动牙刷时，我如何把营销声量还原成实际价值","description":"一次从冲动消费到主动判断的电动牙刷购买复盘：用真实作用、规模化成本、可靠性和总持有成本穿过品牌曝光与参数竞赛。","section":"思考","category":"Life","tags":["lifestyle","consumer-decisions","consumerism","electric-toothbrush"],"path":"blog/electric-toothbrush-value-first-buying/","date":"2026-07-27T00:00:00.000Z","href":"/BlogSite/blog/electric-toothbrush-value-first-buying/"},{"title":"I2C 协议基础","description":"面向嵌入式工程师的 I2C 物理层、事务格式、实现选择、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["i2c","embedded","protocol"],"path":"notes/i2c-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/i2c-protocol-basics/"},{"title":"SPI 协议基础","description":"面向嵌入式工程师的 SPI 物理层、CPOL/CPHA、Linux spidev、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["spi","embedded","protocol"],"path":"notes/spi-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/spi-protocol-basics/"},{"title":"卡码网设计模式编程课学习计划","description":"围绕 C 中的接口、生命周期与变化隔离，安排概念判断、重点实作和综合练习的一轮训练计划。","section":"项目","category":"Programming","tags":["c","设计模式","软件设计"],"path":"projects/c-design-patterns-learning/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/c-design-patterns-learning/"},{"title":"LeetCode C 语言训练","description":"分阶段用算法题练习 C11 的边界判断、内存所有权与独立实现，并用样例和 Sanitizer 验证。","section":"项目","category":"Programming","tags":["leetcode","c","算法","数据结构"],"path":"projects/leetcode-c-language-training/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/leetcode-c-language-training/"},{"title":"C语言专业级基础知识汇总","description":"面向有 C 工作经验者的考试复习笔记，聚焦类型系统、对象模型、未定义行为、内存、标准库和编译工具链。","section":"学习","category":"Programming","tags":["c","编程语言","编程考试"],"path":"notes/c-language-professional-foundations/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-language-professional-foundations/"},{"title":"C语言专业编程技巧清单","description":"从高质量 C 编程资料中提炼的专业编程技巧，面向考试复习和工程代码审查。","section":"学习","category":"Programming","tags":["c","编程技巧","编程考试"],"path":"notes/c-professional-programming-checklist/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-professional-programming-checklist/"},{"title":"C语言编程题常用代码模板","description":"面向专业级 C 编程考试的可复用代码骨架，覆盖输入输出、常用算法、数据结构、内存安全和边界约定。","section":"学习","category":"Programming","tags":["c","算法","编程考试"],"path":"notes/c-programming-exam-templates/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-programming-exam-templates/"},{"title":"在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视","description":"一次把 LLM Wiki 落地到个人 Obsidian Vault 并持续重构的实践：分离原始输入、Agent 工作稿、人工审视与正式输出。","section":"思考","category":"Knowledge Management","tags":["llm-wiki","obsidian","knowledge-management","agent"],"path":"blog/llm-wiki-derived-layer/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/llm-wiki-derived-layer/"},{"title":"Obsidian 入门：本地 Markdown、链接网络与我的知识库实践","description":"从一个本地文件夹开始，用 Markdown、双向链接、属性和模板组织笔记。以这篇文章的形成过程为例，看资料怎样变成可以回访的理解。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","markdown","llm-wiki"],"path":"blog/obsidian-local-markdown-knowledge-vault/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/obsidian-local-markdown-knowledge-vault/"},{"title":"从 Logseq 到 Obsidian：具体迁移指导","description":"把 Logseq graph 迁到 Obsidian 的可执行步骤、检查边界和完整脚本。迁移脚本只用于一次性迁移，不进入日常写作 gate。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration","guide"],"path":"blog/logseq-to-obsidian-migration-guide/","date":"2026-07-03T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration-guide/"},{"title":"从 Logseq 到 Obsidian：迁移回顾","description":"回顾一次 Logseq 到 Obsidian 的真实知识库迁移：边界、批次、验证、踩坑和最终闭环。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration"],"path":"blog/logseq-to-obsidian-migration/","date":"2026-07-01T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration/"}]</script> <script>
+      (() => {
+        const root = document.documentElement;
+        const searchShortcut = document.querySelector("[data-search-shortcut]");
+        if (searchShortcut && /Mac|iPhone|iPad|iPod/.test(navigator.platform)) {
+          searchShortcut.textContent = "⌘ K";
+        }
+        const themeButton = document.querySelector("[data-theme-toggle]");
+        const themeLabel = document.querySelector("[data-theme-label]");
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
+
+        const getCurrentTheme = () => {
+          if (root.dataset.theme === "light" || root.dataset.theme === "dark") {
+            return root.dataset.theme;
+          }
+          return prefersDark.matches ? "dark" : "light";
+        };
+
+        const updateThemeLabel = () => {
+          if (!themeLabel) return;
+          themeLabel.textContent = getCurrentTheme() === "dark" ? "亮色" : "暗色";
+        };
+
+        themeButton?.addEventListener("click", () => {
+          const nextTheme = getCurrentTheme() === "dark" ? "light" : "dark";
+          root.dataset.theme = nextTheme;
+          try {
+            localStorage.setItem("blogsite-theme", nextTheme);
+          } catch {}
+          updateThemeLabel();
+        });
+        prefersDark.addEventListener?.("change", updateThemeLabel);
+        updateThemeLabel();
+
+        const searchPanel = document.querySelector("[data-search-panel]");
+        const searchInput = document.querySelector("[data-search-input]");
+        const searchResults = document.querySelector("[data-search-results]");
+        const searchOpen = document.querySelector("[data-search-open]");
+        const searchClose = document.querySelector("[data-search-close]");
+        const dataNode = document.getElementById("site-search-data");
+        const searchFocusableSelector = [
+          "a[href]",
+          "button:not([disabled])",
+          "input:not([disabled])",
+          "select:not([disabled])",
+          "textarea:not([disabled])",
+          '[tabindex]:not([tabindex="-1"])',
+        ].join(",");
+        let searchItems = [];
+        let lastFocusedElement = null;
+
+        try {
+          searchItems = JSON.parse(dataNode?.textContent || "[]");
+        } catch {
+          searchItems = [];
+        }
+
+        const normalize = (value) => value.toLowerCase().trim();
+
+        const getSearchFocusableElements = () => {
+          if (!searchPanel || searchPanel.hidden) return [];
+          return Array.from(searchPanel.querySelectorAll(searchFocusableSelector)).filter(
+            (element) =>
+              element instanceof HTMLElement &&
+              !element.hidden &&
+              element.getClientRects().length > 0,
+          );
+        };
+
+        const renderResults = () => {
+          if (!searchResults || !searchInput) return;
+          const query = normalize(searchInput.value);
+          const matches = (query
+            ? searchItems.filter((item) =>
+                normalize(
+                  [
+                    item.title,
+                    item.description,
+                    item.section,
+                    item.category,
+                    ...(item.tags || []),
+                  ].join(" "),
+                ).includes(query),
+              )
+            : searchItems
+          ).slice(0, 8);
+
+          searchResults.textContent = "";
+          if (matches.length === 0) {
+            const empty = document.createElement("li");
+            empty.className = "search-empty";
+            empty.textContent = "没有匹配内容";
+            searchResults.append(empty);
+            return;
+          }
+
+          for (const item of matches) {
+            const row = document.createElement("li");
+            const link = document.createElement("a");
+            const meta = document.createElement("span");
+            const title = document.createElement("strong");
+            const description = document.createElement("span");
+
+            link.href = item.href;
+            meta.className = "search-results__meta";
+            title.className = "search-results__title";
+            description.className = "search-results__description";
+            meta.textContent = [item.section, item.category].filter(Boolean).join(" / ");
+            title.textContent = item.title;
+            description.textContent = item.description;
+            link.append(meta, title, description);
+            row.append(link);
+            searchResults.append(row);
+          }
+        };
+
+        const openSearch = () => {
+          if (!searchPanel || !searchInput) return;
+          if (searchPanel.hidden) {
+            lastFocusedElement = document.activeElement;
+            if (
+              !(lastFocusedElement instanceof HTMLElement) ||
+              lastFocusedElement === document.body
+            ) {
+              lastFocusedElement = searchOpen;
+            }
+          }
+          searchPanel.hidden = false;
+          document.body.classList.add("search-open");
+          renderResults();
+          requestAnimationFrame(() => searchInput.focus());
+        };
+
+        const closeSearch = () => {
+          if (!searchPanel) return;
+          searchPanel.hidden = true;
+          document.body.classList.remove("search-open");
+          lastFocusedElement?.focus();
+          lastFocusedElement = null;
+        };
+
+        searchOpen?.addEventListener("click", openSearch);
+        searchClose?.addEventListener("click", closeSearch);
+        searchInput?.addEventListener("input", renderResults);
+        searchPanel?.addEventListener("click", (event) => {
+          if (event.target === searchPanel) closeSearch();
+        });
+        document.addEventListener("keydown", (event) => {
+          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+            event.preventDefault();
+            openSearch();
+          }
+          if (event.key === "Tab" && searchPanel && !searchPanel.hidden) {
+            const focusableElements = getSearchFocusableElements();
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements.at(-1);
+            const activeElement = document.activeElement;
+            const focusIsOutside = !activeElement || !searchPanel.contains(activeElement);
+
+            if (
+              event.shiftKey &&
+              lastElement &&
+              (activeElement === firstElement || focusIsOutside)
+            ) {
+              event.preventDefault();
+              lastElement.focus();
+            } else if (
+              !event.shiftKey &&
+              firstElement &&
+              (activeElement === lastElement || focusIsOutside)
+            ) {
+              event.preventDefault();
+              firstElement.focus();
+            }
+          }
+          if (event.key === "Escape" && searchPanel && !searchPanel.hidden) {
+            closeSearch();
+          }
+        });
+
+        const readingProgress = document.querySelector("[data-reading-progress]");
+        const tocLinks = Array.from(document.querySelectorAll("[data-toc-link]"));
+        const tocTargets = tocLinks
+          .map((link) => {
+            const slug = link.getAttribute("href")?.slice(1);
+            return slug ? { link, target: document.getElementById(slug) } : null;
+          })
+          .filter((item) => item?.target);
+        let ticking = false;
+
+        const updateReadingState = () => {
+          const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+          const progress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+          readingProgress?.style.setProperty("--reading-progress", String(progress));
+
+          let activeLink = tocTargets[0]?.link;
+          for (const item of tocTargets) {
+            if (item.target.offsetTop <= window.scrollY + 112) {
+              activeLink = item.link;
+            }
+          }
+          for (const link of tocLinks) {
+            const isActive = link === activeLink;
+            link.classList.toggle("is-active", isActive);
+            link.toggleAttribute("aria-current", isActive);
+          }
+          ticking = false;
+        };
+
+        const requestReadingStateUpdate = () => {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(updateReadingState);
+        };
+
+        if (readingProgress || tocLinks.length > 0) {
+          window.addEventListener("scroll", requestReadingStateUpdate, { passive: true });
+          window.addEventListener("resize", requestReadingStateUpdate);
+          requestReadingStateUpdate();
+        }
+      })();
+    </script> </body> </html> <script type="module">const c=document.querySelector(".content-toc__details");if(c instanceof HTMLDetailsElement){const t=window.matchMedia("(max-width: 48rem)"),e=()=>{c.open=!t.matches};e(),t.addEventListener("change",e)}</script>

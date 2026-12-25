@@ -1,0 +1,293 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><meta name="generator" content="Astro v6.4.8"><meta name="description" content="从一个本地文件夹开始，用 Markdown、双向链接、属性和模板组织笔记。以这篇文章的形成过程为例，看资料怎样变成可以回访的理解。"><meta name="giscus:backlink" content="https://soce1lo.github.io/BlogSite/blog/obsidian-local-markdown-knowledge-vault/"><link rel="icon" type="image/svg+xml" href="/BlogSite/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Soce1lo RSS" href="/BlogSite/rss.xml"><title>Obsidian 入门：本地 Markdown、链接网络与我的知识库实践 | Soce1lo</title><script>
+      (() => {
+        try {
+          const storedTheme = localStorage.getItem("blogsite-theme");
+          if (storedTheme === "light" || storedTheme === "dark") {
+            document.documentElement.dataset.theme = storedTheme;
+          }
+        } catch {}
+      })();
+    </script><link rel="stylesheet" href="/BlogSite/_astro/BaseLayout.DxX48w4_.css"></head> <body> <div class="reading-progress" data-reading-progress aria-hidden="true"></div> <a class="skip-link" href="#main-content">跳到正文</a> <header class="site-header"> <div class="site-header__inner"> <div class="site-brand"> <a class="site-title" href="/BlogSite/">Soce1lo</a> <span>个人实验室</span> </div> <div class="site-navigation"> <nav aria-label="主导航"> <a href="/BlogSite/explore/">探索</a> <a href="/BlogSite/blog/" aria-current="page">思考</a> <a href="/BlogSite/notes/">学习</a> <a href="/BlogSite/projects/">项目</a> <a href="/BlogSite/tags/">主题</a> <a href="/BlogSite/about/">关于</a> </nav> </div> <div class="site-actions"> <button class="control-button" type="button" data-search-open aria-label="打开站内搜索">
+搜索 <kbd class="search-shortcut" data-search-shortcut aria-hidden="true">Ctrl K</kbd> </button> <button class="control-button" type="button" data-theme-toggle aria-label="切换明暗主题"> <span data-theme-label>主题</span> </button> </div> </div> </header> <main id="main-content" class="page-shell">  <div class="content-detail-shell"> <article class="content-detail"> <a class="back-link" href="/BlogSite/blog/">返回思考</a> <header class="article-header"> <p class="eyebrow">思考 / Obsidian</p> <h1>Obsidian 入门：本地 Markdown、链接网络与我的知识库实践</h1> <p class="lead">从一个本地文件夹开始，用 Markdown、双向链接、属性和模板组织笔记。以这篇文章的形成过程为例，看资料怎样变成可以回访的理解。</p> <div class="content-detail__meta"> <time datetime="2026-07-07T00:00:00.000Z">
+发布于 2026/7/7 </time> <time datetime="2026-11-27T00:00:00.000Z">
+更新于 2026/11/27 </time> <span class="visitor-count" data-visitor-count="https://soce1lo.goatcounter.com/counter/%2FBlogSite%2Fblog%2Fobsidian-local-markdown-knowledge-vault%2F.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 访问 <span class="visitor-count__value" data-visitor-value></span>次
+</span> </div> <div class="reading-tools"> <span class="reading-tools__duration">约 6 分钟阅读</span> <div class="reading-tools__actions" data-reading-actions hidden> <button class="control-button" type="button" data-reading-focus aria-pressed="false">专注阅读</button> <button class="control-button" type="button" data-copy-link>复制链接</button> </div> <p class="reading-tools__status" data-reading-status role="status"></p> <label class="reading-tools__fallback" data-copy-fallback hidden>文章链接（已选中，可手动复制）<input type="text" readonly aria-label="文章链接"></label> </div> <script type="module">const c=document.querySelector("[data-reading-actions]"),a=document.querySelector("[data-reading-focus]"),i=document.querySelector("[data-copy-link]"),o=document.querySelector("[data-reading-status]"),t=document.querySelector("[data-copy-fallback]");c&&(c.hidden=!1);a?.addEventListener("click",()=>{const e=document.documentElement.toggleAttribute("data-reading-focus");a.setAttribute("aria-pressed",String(e)),window.dispatchEvent(new Event("resize"))});i?.addEventListener("click",async()=>{const e=new URL(window.location.pathname,window.location.origin).href;t&&(t.hidden=!0);try{await navigator.clipboard.writeText(e),o&&(o.textContent="链接已复制")}catch{const n=t?.querySelector("input");t&&n&&(t.hidden=!1,n.value=e,n.focus(),n.select()),o&&(o.textContent="请手动复制下方链接")}});</script> <details class="series-navigation"> <summary class="series-navigation__summary"> <span class="series-navigation__summary-label">专题</span> <strong class="series-navigation__summary-title">KnowledgeVault 实践</strong> <span class="series-navigation__count">
+第 3 / 共 9 篇
+</span> <span class="series-navigation__toggle"> <span class="series-navigation__expand">展开目录</span> <span class="series-navigation__collapse">收起目录</span> </span> </summary> <nav aria-label="KnowledgeVault 实践目录"> <ol class="series-navigation__list"> <li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/"> <span class="series-navigation__order">1</span> <span class="series-navigation__title">我的个人知识系统：从 Daily、项目到公开输出</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/logseq-to-obsidian-migration/"> <span class="series-navigation__order">2</span> <span class="series-navigation__title">从 Logseq 到 Obsidian：迁移回顾</span> </a> </li><li class="series-navigation__item is-current"> <span class="series-navigation__item-link" aria-current="page"> <span class="series-navigation__order">3</span> <span class="series-navigation__title">Obsidian 入门：本地 Markdown、链接网络与我的知识库实践</span> </span> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/llm-wiki-derived-layer/"> <span class="series-navigation__order">4</span> <span class="series-navigation__title">在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/obsidian-task-management-workflow/"> <span class="series-navigation__order">5</span> <span class="series-navigation__title">用 Obsidian 管理任务：Daily、看板与项目进度的职责分离</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/daily-first-knowledge-system-refactor/"> <span class="series-navigation__order">6</span> <span class="series-navigation__title">把 Daily 还给思考：一次 Obsidian 知识系统重构</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/personal-note-classification-knowledge-graph/"> <span class="series-navigation__order">7</span> <span class="series-navigation__title">我的个人笔记如何分类：从个人信息管理研究到知识图谱</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/obsidian-project-boundary-refactor/"> <span class="series-navigation__order">8</span> <span class="series-navigation__title">让 Projects 回到真实项目：一次 Obsidian 项目边界重构</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/"> <span class="series-navigation__order">9</span> <span class="series-navigation__title">我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作</span> </a> </li> </ol> </nav> </details> </header> <aside class="content-toc" aria-label="文章目录"> <details class="content-toc__details" open> <summary class="content-toc__summary">目录</summary> <nav> <a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#先理解-vault"> 先理解 Vault </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#设计思想目录负责秩序链接负责关系"> 设计思想：目录负责秩序，链接负责关系 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#基本用法"> 基本用法 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#当前-knowledgevault-的用法"> 当前 KnowledgeVault 的用法 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#迁移归档与发布区分开"> 迁移归档与发布区分开 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#llm-wiki-的角色"> LLM Wiki 的角色 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#我的使用建议"> 我的使用建议 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#参考"> 参考 </a> </nav> </details> </aside> <div class="prose content-body"><p>如果只把 Obsidian 当成“另一个 Markdown 编辑器”，很容易错过它真正有意思的地方。它当然能写 Markdown，但更重要的是，它把一组普通文件组织成一个可以长期生长的本地知识库：笔记留在自己的文件夹里，关系由链接和元数据慢慢织出来，界面和插件只是服务于这套文件系统。</p>
+<p>这篇是一次笔记式介绍。我从 Obsidian 的中文帮助文档出发，先看本地文件怎样保存、笔记怎样相连，再用这篇文章的形成过程举一个例子。</p>
+<p>专题总览：<a href="../obsidian-personal-knowledge-management-skill/">我的个人知识系统</a>。</p>
+<h2 id="先理解-vault">先理解 Vault</h2>
+<p>Obsidian 的核心单位是 Vault。按照官方帮助的解释，Vault 本质上是系统里的一个文件夹，里面放着笔记、附件和 Obsidian 设置。笔记以 Markdown 纯文本保存，仓库级设置保存在 <code>.obsidian</code> 目录里。</p>
+<p>这个设计决定了 Obsidian 的气质。你的笔记不是被锁进一个远端数据库，也不是只能通过某个导出按钮拿出来。它们就是一批 <code>.md</code> 文件，可以被文件管理器、Git、脚本、其他编辑器和备份工具处理。</p>
+<p>所以我理解 Obsidian 的第一原则是本地优先。应用本身可以很复杂，但数据应该足够简单。只要文件还在，知识库就不会完全依赖某个应用的生命周期。</p>
+<h2 id="设计思想目录负责秩序链接负责关系">设计思想：目录负责秩序，链接负责关系</h2>
+<p>传统文件夹适合回答“这份东西应该放在哪里”。Obsidian 的链接系统更适合回答“这份东西和什么有关”。</p>
+<p>官方帮助里介绍了内部链接、反向链接、出链和关系图谱。内部链接可以用紧凑的 Wiki 链接，也可以用普通 Markdown 链接。反向链接让你站在一篇笔记上，看有哪些笔记指向它。关系图谱则把笔记显示成节点，把链接显示成连线，让你观察知识库的连接结构。</p>
+<p>这几个功能组合在一起，就形成了 Obsidian 的第二个原则：不要只用目录管理知识。目录给内容一个稳定落点，链接让内容有多个入口。一个主题可以属于某个项目，也可以同时连接到方法、资源、历史记录和后续写作。</p>
+<p>这也是我没有把所有内容都压成一套标签系统的原因。标签适合表示主题，不适合承担状态、来源、发布进度和项目结构。我用属性表示状态，在正文保留资料出处，再由索引页提供长期导航。</p>
+<h2 id="基本用法">基本用法</h2>
+<p>最小的 Obsidian 用法其实很简单。</p>
+<p>第一步，创建或打开一个 Vault。你可以新建一个空文件夹，也可以把已有 Markdown 文件夹作为 Vault 打开。只要理解 Vault 是一个本地文件夹，后面很多概念都会变得直接。</p>
+<p>第二步，写 Markdown。标题、段落、列表、引用、代码块这些基础语法已经足够开始。官方帮助在“创建第一篇笔记”里强调了纯文本的持久性，这也是我选择 Obsidian 作为长期知识库的关键原因。</p>
+<p>第三步，建立内部链接。写到一个概念、项目或人名时，如果它值得单独沉淀，就创建一篇笔记并链接过去。如果暂时不确定，也可以先让链接成为一个未来的入口。</p>
+<p>第四步，回看反向链接和出链。链接不是越多越好。真正有用的链接应该帮助你发现上下文：这篇笔记从哪里来，影响了哪些内容，还有哪些提及没有被正式链接起来。</p>
+<p>第五步，用属性记录元信息。Obsidian 的属性可以保存标题、别名、标签、日期、链接等结构化信息。官方帮助也提醒，嵌套属性支持有限，所以我在这个 Vault 里只使用扁平 YAML。</p>
+<p>第六步，用命令面板和模板减少重复劳动。命令面板适合快速运行命令，模板适合固定 Daily、项目、资源和发布稿的基本结构。等这些动作稳定后，再考虑是否需要更多插件。</p>
+<h2 id="当前-knowledgevault-的用法">当前 KnowledgeVault 的用法</h2>
+<p>我先在当天的 Daily 写下观察。过些时候发现自己反复追问同一个问题，才决定把它放进 Inbox 继续梳理。回读时，链接能把一个概念带回当时的上下文。日常输入、行动反馈和周回顾的现行做法见 <a href="../obsidian-knowledge-system-skill-operating-guide/">知识系统运行说明</a>。</p>
+<h2 id="迁移归档与发布区分开">迁移归档与发布区分开</h2>
+<p>我最初把已有的 Markdown 从 Logseq 迁入这个 Vault。想了解迁移中怎样验证文件和链接，可以读 <a href="../logseq-to-obsidian-migration/">从 Logseq 到 Obsidian：迁移回顾</a>。迁移档案留着供我回查当时的转换和验证过程。决定对外讲这件事时，我另写了那篇回顾，选出读者能复用的做法和教训。</p>
+<h2 id="llm-wiki-的角色">LLM Wiki 的角色</h2>
+<p>写这篇入门文章时，我曾用 LLM Wiki 整理官方帮助资料，再回看原始说明，把自己实际用过的文件、链接和属性写成读者能独立阅读的例子。这里最值得保留的是资料出处和我对用法的判断。那次试验的完整经过见 <a href="../llm-wiki-derived-layer/">在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视</a>。</p>
+<h2 id="我的使用建议">我的使用建议</h2>
+<p>如果你刚开始用 Obsidian，不需要先设计一套复杂系统。更稳的路线是：</p>
+<ol>
+<li>先接受“Vault 是本地文件夹”这件事，把备份和同步想清楚。</li>
+<li>用 Markdown 写几周，不急着装插件。</li>
+<li>对真正会复用的概念建立链接，不为每个词都建页面。</li>
+<li>用属性记录少量关键元数据，不把 YAML 写成数据库。</li>
+<li>等 Daily、项目和资源的形态稳定后，再做模板。</li>
+<li>图谱用于观察，不用于替代整理。</li>
+</ol>
+<p>Obsidian 最有价值的地方，不是它替你决定知识应该怎样分类，而是它允许你从普通文本开始，逐步长出适合自己的结构。这个过程慢一点，反而更耐用。</p>
+<h2 id="参考">参考</h2>
+<ul>
+<li><a href="https://obsidian.md/zh/help/create-note">创建第一篇笔记 - Obsidian 中文帮助</a></li>
+<li><a href="https://obsidian.md/zh/help/data-storage">Obsidian 的储存机制 - Obsidian 中文帮助</a></li>
+<li><a href="https://obsidian.md/zh/help/manage-vaults">管理仓库 - Obsidian 中文帮助</a></li>
+<li><a href="https://obsidian.md/zh/help/links">内部链接 - Obsidian 中文帮助</a></li>
+<li><a href="https://obsidian.md/zh/help/plugins/backlinks">反向链接 - Obsidian 中文帮助</a></li>
+<li><a href="https://obsidian.md/zh/help/plugins/graph">关系图谱 - Obsidian 中文帮助</a></li>
+<li><a href="https://obsidian.md/zh/help/properties">属性 - Obsidian 中文帮助</a></li>
+<li><a href="https://obsidian.md/zh/help/plugins/command-palette">命令面板 - Obsidian 中文帮助</a></li>
+<li><a href="https://obsidian.md/zh/help/plugins/templates">模板 - Obsidian 中文帮助</a></li>
+</ul> </div> <nav class="series-navigation__pager series-pager" aria-label="专题文章切换"><a class="series-navigation__pager-link" href="/BlogSite/blog/logseq-to-obsidian-migration/"><span class="series-navigation__pager-label">上一篇</span><strong>从 Logseq 到 Obsidian：迁移回顾</strong></a><a class="series-navigation__pager-link" href="/BlogSite/blog/llm-wiki-derived-layer/"><span class="series-navigation__pager-label">下一篇</span><strong>在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视</strong></a></nav> <section class="related-reading" aria-labelledby="related-reading-title"><div class="related-reading__header"><div><p class="eyebrow">继续探索</p><h2 id="related-reading-title">延伸阅读</h2></div><span class="related-reading__count">6 篇</span></div><ul class="related-reading__list"><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/"><span class="related-reading__meta">同系列 · 同主题</span><strong class="related-reading__title">我的个人知识系统：从 Daily、项目到公开输出</strong><span class="related-reading__description">我的个人知识系统构建实践：以 Daily 为输入、以项目为驱动、以多端口表达和反馈连接外部，记录知识沉淀与短内容输出并行的当前架构及待验证问题。</span></a></li><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/logseq-to-obsidian-migration/"><span class="related-reading__meta">同系列 · 同主题</span><strong class="related-reading__title">从 Logseq 到 Obsidian：迁移回顾</strong><span class="related-reading__description">回顾一次 Logseq 到 Obsidian 的真实知识库迁移：边界、批次、验证、踩坑和最终闭环。</span></a></li><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/llm-wiki-derived-layer/"><span class="related-reading__meta">同系列</span><strong class="related-reading__title">在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视</strong><span class="related-reading__description">一次把 LLM Wiki 落地到个人 Obsidian Vault 并持续重构的实践：分离原始输入、Agent 工作稿、人工审视与正式输出。</span></a></li><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/obsidian-task-management-workflow/"><span class="related-reading__meta">同系列 · 同主题</span><strong class="related-reading__title">用 Obsidian 管理任务：Daily、看板与项目进度的职责分离</strong><span class="related-reading__description">一套 Daily-first 的 Obsidian 任务工作流：任务留在上下文中，Tasks 负责解析，看板负责电脑端操作，Bases 负责项目状态，Weekly 负责复盘。</span></a></li><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/daily-first-knowledge-system-refactor/"><span class="related-reading__meta">同系列 · 同主题</span><strong class="related-reading__title">把 Daily 还给思考：一次 Obsidian 知识系统重构</strong><span class="related-reading__description">把 Daily 从固定栏目和任务 Dashboard 中解放出来：以原始思考为入口，让工作台、Weekly、QuickAdd 与知识整理各司其职。</span></a></li><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/personal-note-classification-knowledge-graph/"><span class="related-reading__meta">同系列 · 同主题</span><strong class="related-reading__title">我的个人笔记如何分类：从个人信息管理研究到知识图谱</strong><span class="related-reading__description">从个人信息管理、分面分类、Zettelkasten、PARA、MOC 与个人知识图谱研究出发，说明我为什么选择目录、类型、状态、主题、对象、关系与导航相互分工的笔记分类方式。</span></a></li></ul></section> <section class="article-comments" aria-labelledby="comments-title" data-github-comments data-repo="Soce1lo/BlogSite" data-repo-id="R_kgDOTJx1xA" data-category="Announcements" data-category-id="DIC_kwDOTJx1xM4DEfsF" data-term="blog/obsidian-local-markdown-knowledge-vault" data-theme-light="https://soce1lo.github.io/BlogSite/giscus/light.css" data-theme-dark="https://soce1lo.github.io/BlogSite/giscus/dark.css"> <h2 id="comments-title">留言</h2> <p class="article-comments__description">
+使用 GitHub 账号参与交流。评论公开保存在
+<a href="https://github.com/Soce1lo/BlogSite/discussions" target="_blank" rel="noopener noreferrer">GitHub Discussions</a>。
+</p> <button class="control-button" type="button" data-comments-load aria-controls="article-discussion" hidden>
+加载评论
+</button> <p class="article-comments__status" data-comments-status role="status" hidden></p> <div class="giscus" id="article-discussion" data-comments-container></div> <noscript><p class="article-comments__description">启用 JavaScript 后可在此留言，也可以前往 GitHub Discussions。</p></noscript> </section> <script type="module" src="/BlogSite/_astro/GitHubComments.astro_astro_type_script_index_0_lang.wwZXPHFW.js"></script> </article> </div>  </main> <footer class="site-footer"> <div class="site-footer__identity"><strong>Soce1lo / PERSONAL LAB</strong><span>理解，构建，保持好奇。</span></div> <p><a href="/BlogSite/rss.xml">订阅 RSS</a></p> <span class="visitor-count visitor-count--site" data-visitor-count="https://soce1lo.goatcounter.com/counter/TOTAL.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 本站累计访问 <span class="visitor-count__value" data-visitor-value></span>次
+</span> </footer> <div hidden data-visitor-analytics data-endpoint="https://soce1lo.goatcounter.com/count" data-path="/BlogSite/blog/obsidian-local-markdown-knowledge-vault/" data-site="https://soce1lo.github.io/" data-production="true"></div> <script type="module" src="/BlogSite/_astro/VisitorAnalytics.astro_astro_type_script_index_0_lang.BlSdRgOw.js"></script> <div class="search-panel" data-search-panel hidden> <section class="search-dialog" role="dialog" aria-modal="true" aria-label="站内搜索"> <div class="search-dialog__header"> <label class="search-field"> <span>搜索</span> <input type="search" data-search-input autocomplete="off" placeholder="标题、摘要、主题"> </label> <button class="control-button" type="button" data-search-close aria-label="关闭搜索">
+关闭
+</button> </div> <ol class="search-results" data-search-results></ol> </section> </div> <script id="site-search-data" type="application/json">[{"title":"多加了一次寄存器读取，为什么没改过的函数也变大了？","description":"在 Cortex-R52 的一组 LTO 实验里，只改周期任务里的一处偏移，初始化函数就少了 2 字节。顺着反汇编，可以找到消失的那条指令。","section":"思考","category":"嵌入式系统","tags":["embedded","llvm","lto","cortex-r52"],"path":"blog/lto-two-byte-call-argument/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/blog/lto-two-byte-call-argument/"},{"title":"QEMU 设备模型实验","description":"在 Mac 上用 MPS2 AN385 跑裸机固件，从 QEMU 的机器模型和双终端串口实验入手，追踪一次寄存器写入如何到达模拟设备。","section":"项目","category":"嵌入式系统","tags":["qemu","virtualization"],"path":"projects/qemu-machine-device-lab/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/qemu-machine-device-lab/"},{"title":"STM32 嵌入式部件全景速通计划","description":"从连接 STM32F103、点亮 LED 的上板记录出发，用七次实验串起采样、数据搬运和串口发送，最后比较轮询与 DMA 的开销。","section":"项目","category":"Embedded Systems","tags":["stm32","embedded-development","performance-engineering"],"path":"projects/stm32-embedded-components-survey/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/stm32-embedded-components-survey/"},{"title":"交易入门：从读图到策略回放","description":"六次交易基础练习。从读懂一根日线和算清一笔模拟交易开始，用同一段历史数据比较买入持有与均线规则。","section":"项目","category":"投资学习","tags":[],"path":"projects/trading-basics-strategy-replay/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/trading-basics-strategy-replay/"},{"title":"从 MPU 配置到故障定位：一次 Cortex-M4 实践","description":"从代码与数据的访问权限开始，记录我怎样配置 Cortex-M4 MPU、尝试违规访问，并沿着异常现场理解一次空指针问题。","section":"思考","category":"嵌入式系统","tags":["embedded","cortex-m4","mpu","fault-debugging"],"path":"blog/cortex-m4-mpu-fault-diagnosis/","date":"2026-11-18T00:00:00.000Z","href":"/BlogSite/blog/cortex-m4-mpu-fault-diagnosis/"},{"title":"DeepSeek Harness：编程工具之外","description":"从执行轨迹出发，讨论可观测性、能力组合与跨角色复用，以及我为什么更看好这种演进方向。","section":"思考","category":"AI 工程实践","tags":["AI","Agent","软件工程"],"path":"blog/agent-framework-evolution-opencode-deepseek-harness/","date":"2026-11-17T00:00:00.000Z","href":"/BlogSite/blog/agent-framework-evolution-opencode-deepseek-harness/"},{"title":"Mac 外接屏幕发热排查：一次微信 UDP 连接引发的 Clash 高占用","description":"从电池、CPU 和网卡流量定位一条异常微信 UDP 连接，单连接重置后 Clash 占用显著下降，机身随后降温。","section":"学习","category":"系统与工具","tags":["macOS","网络排障","Clash"],"path":"notes/mac-heat-clash-wechat-udp-investigation/","date":"2026-10-14T00:00:00.000Z","href":"/BlogSite/notes/mac-heat-clash-wechat-udp-investigation/"},{"title":"我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作","description":"一份面向真实使用的操作地图：以 Daily-first 的内容流、Weekly 决策、研究缓存、行动与公开边界为主线，也说明短内容如何收稿、核验与反馈回流。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","agent","skill","workflow"],"path":"blog/obsidian-knowledge-system-skill-operating-guide/","date":"2026-08-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/"},{"title":"让 Projects 回到真实项目：一次 Obsidian 项目边界重构","description":"一次从项目边界出发的知识系统重构思考：保留 Daily 的自由输入，让项目约束行动，让知识与行动相互牵引。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","project-management","daily-first"],"path":"blog/obsidian-project-boundary-refactor/","date":"2026-08-27T00:00:00.000Z","href":"/BlogSite/blog/obsidian-project-boundary-refactor/"},{"title":"我的个人笔记如何分类：从个人信息管理研究到知识图谱","description":"从个人信息管理、分面分类、Zettelkasten、PARA、MOC 与个人知识图谱研究出发，说明我为什么选择目录、类型、状态、主题、对象、关系与导航相互分工的笔记分类方式。","section":"思考","category":"Knowledge Management","tags":["Obsidian","知识管理","个人知识系统"],"path":"blog/personal-note-classification-knowledge-graph/","date":"2026-08-24T00:00:00.000Z","href":"/BlogSite/blog/personal-note-classification-knowledge-graph/"},{"title":"把 Daily 还给思考：一次 Obsidian 知识系统重构","description":"把 Daily 从固定栏目和任务 Dashboard 中解放出来：以原始思考为入口，让工作台、Weekly、QuickAdd 与知识整理各司其职。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","knowledge-gardening"],"path":"blog/daily-first-knowledge-system-refactor/","date":"2026-08-20T00:00:00.000Z","href":"/BlogSite/blog/daily-first-knowledge-system-refactor/"},{"title":"从 PT 下载到 Jellyfin 入库：一套不破坏做种的动漫整理工作流","description":"以 qBittorrent、MoviePilot 和 Jellyfin 为主线，介绍如何在保留原种做种的前提下，自动完成动漫识别、硬链接整理、元数据刮削与媒体库入库。","section":"思考","category":"Home Lab","tags":["pt","nas","qbittorrent","moviepilot","jellyfin"],"path":"blog/pt-download-to-jellyfin-workflow/","date":"2026-08-13T00:00:00.000Z","href":"/BlogSite/blog/pt-download-to-jellyfin-workflow/"},{"title":"从远程访问 NAS 到多设备互联：我的家庭组网方案","description":"从一台 NAS 的远程访问需求出发，说明我如何把 Tailscale、家庭服务、代理分流和可选 VPS 组成一套低维护的多设备互联方案。","section":"思考","category":"Home Lab","tags":["家庭网络","多设备互联","tailscale","nas","homelab"],"path":"blog/multi-device-home-network/","date":"2026-08-10T00:00:00.000Z","href":"/BlogSite/blog/multi-device-home-network/"},{"title":"我的个人知识系统：从 Daily、项目到公开输出","description":"我的个人知识系统构建实践：以 Daily 为输入、以项目为驱动、以多端口表达和反馈连接外部，记录知识沉淀与短内容输出并行的当前架构及待验证问题。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","workflow","projects","llm-wiki"],"path":"blog/obsidian-personal-knowledge-management-skill/","date":"2026-08-08T00:00:00.000Z","href":"/BlogSite/blog/obsidian-personal-knowledge-management-skill/"},{"title":"用 Obsidian 管理任务：Daily、看板与项目进度的职责分离","description":"一套 Daily-first 的 Obsidian 任务工作流：任务留在上下文中，Tasks 负责解析，看板负责电脑端操作，Bases 负责项目状态，Weekly 负责复盘。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","task-management"],"path":"blog/obsidian-task-management-workflow/","date":"2026-07-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-task-management-workflow/"},{"title":"买电动牙刷时，我如何把营销声量还原成实际价值","description":"一次从冲动消费到主动判断的电动牙刷购买复盘：用真实作用、规模化成本、可靠性和总持有成本穿过品牌曝光与参数竞赛。","section":"思考","category":"Life","tags":["lifestyle","consumer-decisions","consumerism","electric-toothbrush"],"path":"blog/electric-toothbrush-value-first-buying/","date":"2026-07-27T00:00:00.000Z","href":"/BlogSite/blog/electric-toothbrush-value-first-buying/"},{"title":"I2C 协议基础","description":"面向嵌入式工程师的 I2C 物理层、事务格式、实现选择、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["i2c","embedded","protocol"],"path":"notes/i2c-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/i2c-protocol-basics/"},{"title":"SPI 协议基础","description":"面向嵌入式工程师的 SPI 物理层、CPOL/CPHA、Linux spidev、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["spi","embedded","protocol"],"path":"notes/spi-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/spi-protocol-basics/"},{"title":"卡码网设计模式编程课学习计划","description":"围绕 C 中的接口、生命周期与变化隔离，安排概念判断、重点实作和综合练习的一轮训练计划。","section":"项目","category":"Programming","tags":["c","设计模式","软件设计"],"path":"projects/c-design-patterns-learning/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/c-design-patterns-learning/"},{"title":"LeetCode C 语言训练","description":"分阶段用算法题练习 C11 的边界判断、内存所有权与独立实现，并用样例和 Sanitizer 验证。","section":"项目","category":"Programming","tags":["leetcode","c","算法","数据结构"],"path":"projects/leetcode-c-language-training/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/leetcode-c-language-training/"},{"title":"C语言专业级基础知识汇总","description":"面向有 C 工作经验者的考试复习笔记，聚焦类型系统、对象模型、未定义行为、内存、标准库和编译工具链。","section":"学习","category":"Programming","tags":["c","编程语言","编程考试"],"path":"notes/c-language-professional-foundations/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-language-professional-foundations/"},{"title":"C语言专业编程技巧清单","description":"从高质量 C 编程资料中提炼的专业编程技巧，面向考试复习和工程代码审查。","section":"学习","category":"Programming","tags":["c","编程技巧","编程考试"],"path":"notes/c-professional-programming-checklist/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-professional-programming-checklist/"},{"title":"C语言编程题常用代码模板","description":"面向专业级 C 编程考试的可复用代码骨架，覆盖输入输出、常用算法、数据结构、内存安全和边界约定。","section":"学习","category":"Programming","tags":["c","算法","编程考试"],"path":"notes/c-programming-exam-templates/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-programming-exam-templates/"},{"title":"在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视","description":"一次把 LLM Wiki 落地到个人 Obsidian Vault 并持续重构的实践：分离原始输入、Agent 工作稿、人工审视与正式输出。","section":"思考","category":"Knowledge Management","tags":["llm-wiki","obsidian","knowledge-management","agent"],"path":"blog/llm-wiki-derived-layer/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/llm-wiki-derived-layer/"},{"title":"Obsidian 入门：本地 Markdown、链接网络与我的知识库实践","description":"从一个本地文件夹开始，用 Markdown、双向链接、属性和模板组织笔记。以这篇文章的形成过程为例，看资料怎样变成可以回访的理解。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","markdown","llm-wiki"],"path":"blog/obsidian-local-markdown-knowledge-vault/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/obsidian-local-markdown-knowledge-vault/"},{"title":"从 Logseq 到 Obsidian：具体迁移指导","description":"把 Logseq graph 迁到 Obsidian 的可执行步骤、检查边界和完整脚本。迁移脚本只用于一次性迁移，不进入日常写作 gate。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration","guide"],"path":"blog/logseq-to-obsidian-migration-guide/","date":"2026-07-03T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration-guide/"},{"title":"从 Logseq 到 Obsidian：迁移回顾","description":"回顾一次 Logseq 到 Obsidian 的真实知识库迁移：边界、批次、验证、踩坑和最终闭环。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration"],"path":"blog/logseq-to-obsidian-migration/","date":"2026-07-01T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration/"}]</script> <script>
+      (() => {
+        const root = document.documentElement;
+        const searchShortcut = document.querySelector("[data-search-shortcut]");
+        if (searchShortcut && /Mac|iPhone|iPad|iPod/.test(navigator.platform)) {
+          searchShortcut.textContent = "⌘ K";
+        }
+        const themeButton = document.querySelector("[data-theme-toggle]");
+        const themeLabel = document.querySelector("[data-theme-label]");
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
+
+        const getCurrentTheme = () => {
+          if (root.dataset.theme === "light" || root.dataset.theme === "dark") {
+            return root.dataset.theme;
+          }
+          return prefersDark.matches ? "dark" : "light";
+        };
+
+        const updateThemeLabel = () => {
+          if (!themeLabel) return;
+          themeLabel.textContent = getCurrentTheme() === "dark" ? "亮色" : "暗色";
+        };
+
+        themeButton?.addEventListener("click", () => {
+          const nextTheme = getCurrentTheme() === "dark" ? "light" : "dark";
+          root.dataset.theme = nextTheme;
+          try {
+            localStorage.setItem("blogsite-theme", nextTheme);
+          } catch {}
+          updateThemeLabel();
+        });
+        prefersDark.addEventListener?.("change", updateThemeLabel);
+        updateThemeLabel();
+
+        const searchPanel = document.querySelector("[data-search-panel]");
+        const searchInput = document.querySelector("[data-search-input]");
+        const searchResults = document.querySelector("[data-search-results]");
+        const searchOpen = document.querySelector("[data-search-open]");
+        const searchClose = document.querySelector("[data-search-close]");
+        const dataNode = document.getElementById("site-search-data");
+        const searchFocusableSelector = [
+          "a[href]",
+          "button:not([disabled])",
+          "input:not([disabled])",
+          "select:not([disabled])",
+          "textarea:not([disabled])",
+          '[tabindex]:not([tabindex="-1"])',
+        ].join(",");
+        let searchItems = [];
+        let lastFocusedElement = null;
+
+        try {
+          searchItems = JSON.parse(dataNode?.textContent || "[]");
+        } catch {
+          searchItems = [];
+        }
+
+        const normalize = (value) => value.toLowerCase().trim();
+
+        const getSearchFocusableElements = () => {
+          if (!searchPanel || searchPanel.hidden) return [];
+          return Array.from(searchPanel.querySelectorAll(searchFocusableSelector)).filter(
+            (element) =>
+              element instanceof HTMLElement &&
+              !element.hidden &&
+              element.getClientRects().length > 0,
+          );
+        };
+
+        const renderResults = () => {
+          if (!searchResults || !searchInput) return;
+          const query = normalize(searchInput.value);
+          const matches = (query
+            ? searchItems.filter((item) =>
+                normalize(
+                  [
+                    item.title,
+                    item.description,
+                    item.section,
+                    item.category,
+                    ...(item.tags || []),
+                  ].join(" "),
+                ).includes(query),
+              )
+            : searchItems
+          ).slice(0, 8);
+
+          searchResults.textContent = "";
+          if (matches.length === 0) {
+            const empty = document.createElement("li");
+            empty.className = "search-empty";
+            empty.textContent = "没有匹配内容";
+            searchResults.append(empty);
+            return;
+          }
+
+          for (const item of matches) {
+            const row = document.createElement("li");
+            const link = document.createElement("a");
+            const meta = document.createElement("span");
+            const title = document.createElement("strong");
+            const description = document.createElement("span");
+
+            link.href = item.href;
+            meta.className = "search-results__meta";
+            title.className = "search-results__title";
+            description.className = "search-results__description";
+            meta.textContent = [item.section, item.category].filter(Boolean).join(" / ");
+            title.textContent = item.title;
+            description.textContent = item.description;
+            link.append(meta, title, description);
+            row.append(link);
+            searchResults.append(row);
+          }
+        };
+
+        const openSearch = () => {
+          if (!searchPanel || !searchInput) return;
+          if (searchPanel.hidden) {
+            lastFocusedElement = document.activeElement;
+            if (
+              !(lastFocusedElement instanceof HTMLElement) ||
+              lastFocusedElement === document.body
+            ) {
+              lastFocusedElement = searchOpen;
+            }
+          }
+          searchPanel.hidden = false;
+          document.body.classList.add("search-open");
+          renderResults();
+          requestAnimationFrame(() => searchInput.focus());
+        };
+
+        const closeSearch = () => {
+          if (!searchPanel) return;
+          searchPanel.hidden = true;
+          document.body.classList.remove("search-open");
+          lastFocusedElement?.focus();
+          lastFocusedElement = null;
+        };
+
+        searchOpen?.addEventListener("click", openSearch);
+        searchClose?.addEventListener("click", closeSearch);
+        searchInput?.addEventListener("input", renderResults);
+        searchPanel?.addEventListener("click", (event) => {
+          if (event.target === searchPanel) closeSearch();
+        });
+        document.addEventListener("keydown", (event) => {
+          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+            event.preventDefault();
+            openSearch();
+          }
+          if (event.key === "Tab" && searchPanel && !searchPanel.hidden) {
+            const focusableElements = getSearchFocusableElements();
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements.at(-1);
+            const activeElement = document.activeElement;
+            const focusIsOutside = !activeElement || !searchPanel.contains(activeElement);
+
+            if (
+              event.shiftKey &&
+              lastElement &&
+              (activeElement === firstElement || focusIsOutside)
+            ) {
+              event.preventDefault();
+              lastElement.focus();
+            } else if (
+              !event.shiftKey &&
+              firstElement &&
+              (activeElement === lastElement || focusIsOutside)
+            ) {
+              event.preventDefault();
+              firstElement.focus();
+            }
+          }
+          if (event.key === "Escape" && searchPanel && !searchPanel.hidden) {
+            closeSearch();
+          }
+        });
+
+        const readingProgress = document.querySelector("[data-reading-progress]");
+        const tocLinks = Array.from(document.querySelectorAll("[data-toc-link]"));
+        const tocTargets = tocLinks
+          .map((link) => {
+            const slug = link.getAttribute("href")?.slice(1);
+            return slug ? { link, target: document.getElementById(slug) } : null;
+          })
+          .filter((item) => item?.target);
+        let ticking = false;
+
+        const updateReadingState = () => {
+          const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+          const progress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+          readingProgress?.style.setProperty("--reading-progress", String(progress));
+
+          let activeLink = tocTargets[0]?.link;
+          for (const item of tocTargets) {
+            if (item.target.offsetTop <= window.scrollY + 112) {
+              activeLink = item.link;
+            }
+          }
+          for (const link of tocLinks) {
+            const isActive = link === activeLink;
+            link.classList.toggle("is-active", isActive);
+            link.toggleAttribute("aria-current", isActive);
+          }
+          ticking = false;
+        };
+
+        const requestReadingStateUpdate = () => {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(updateReadingState);
+        };
+
+        if (readingProgress || tocLinks.length > 0) {
+          window.addEventListener("scroll", requestReadingStateUpdate, { passive: true });
+          window.addEventListener("resize", requestReadingStateUpdate);
+          requestReadingStateUpdate();
+        }
+      })();
+    </script> </body> </html> <script type="module">const c=document.querySelector(".content-toc__details");if(c instanceof HTMLDetailsElement){const t=window.matchMedia("(max-width: 48rem)"),e=()=>{c.open=!t.matches};e(),t.addEventListener("change",e)}</script>
