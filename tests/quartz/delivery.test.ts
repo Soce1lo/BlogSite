@@ -106,6 +106,12 @@ test("真实 Quartz 通过无凭据 HTTP 校验全部公开字节、迁址、撤
     ? Promise.resolve(new Response("removed resource still reachable", { status: 200 }))
     : localFetch(resource, options);
   await assert.rejects(verifyOnline(f.input, [], { ...settings, fetch: withStaleAsset }), { code: "ONLINE_ASSET_MISMATCH" });
+  const correction = { ...f.input, previous: f.input.candidate };
+  await assert.rejects(verifyOnline(correction, ["images/Exclusive.svg"], { ...settings, fetch: withStaleAsset }),
+    { code: "ONLINE_ASSET_MISMATCH" });
+  const absentRoutes = result.filter(item => item.status !== 200).map(item => item.route);
+  await assert.rejects(verifyOnline({ ...correction, absentRoutes }, [], { ...settings, fetch: withStaleAsset }),
+    { code: "ONLINE_ASSET_MISMATCH" });
 
   // Byte equality alone must not turn an unlisted page in the index into a successful verification.
   const indexFile = "static/contentIndex.json";

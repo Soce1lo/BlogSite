@@ -4,13 +4,13 @@ import path from "node:path";
 import { stage, writeJson } from "../files";
 import { digest, ensure } from "../protocol";
 import { loadBundle, saveBundle } from "../snapshot";
-import { alive, type Base, type Job, requireState, safeCode } from "./journal";
+import { alive, type Base, type Job, checkTime, Refused, requireState, safeCode } from "./journal";
 import { deliveryInput, type Environment, lookup, packagePath, statePath } from "./plans";
 import type { Confirmation, DeliveryInput, Evidence, FrozenPlan, JobView, Receipt, ReceiptPage } from "./ports";
 import { createRecoveryPackage, verifyRecoveryPackage } from "./recovery";
 import { backupForSite } from "./backup-commands";
 import type { CredentialStore } from "./keychain";
-import { parseRequest } from "./wire";
+import { parseRequest, rejectionCodes } from "./wire";
 
 export interface Runtime extends Environment {
   credentials: CredentialStore;
@@ -23,7 +23,7 @@ export function getJob(env: Environment, query: { requestId?: string; jobId?: st
 }
 export function status(job: Job) {
   const v = job.view;
-  if (v.outcome === "running" && !alive(job.worker ?? job.launcher)) {
+  if (v.outcome === "running" && !alive(job.worker ?? job.launcher, job.ownerStarted)) {
     return { ...v, revision: v.revision + 1, outcome: "needsAttention", problem: { code: "WORKER_INTERRUPTED" },
       allowedActions: ["status", "verify"] };
   }
@@ -37,7 +37,7 @@ export async function reconcile(env: Runtime, requestId: string, expected: strin
   const job = getJob(env, { requestId });
   const v = job.view;
   requireState(job.commit === candidate && job.expectedHead === expected && v.pushState === "unknown" &&
-    env.journal.held()?.view.requestId === requestId && !alive(job.worker ?? job.launcher), "TASK_CHANGED");
+    env.journal.held()?.view.requestId === requestId && !alive(job.worker ?? job.launcher, job.ownerStarted), "TASK_CHANGED");
   const head = await (await env.delivery()).head();
   if (head === candidate) return runJob(env, requestId, "verify");
   requireState(head === expected, "BASE_MISMATCH");
@@ -60,8 +60,12 @@ export async function accept(env: Runtime, clientId: string, confirmation: Confi
   } catch (error) {
     // A concurrent identical request may have been accepted while checking
     // the remote head, even when this caller now sees a different baseline.
-    const duplicate = env.journal.duplicate(confirmation, clientId);
+    const code = safeCode(error);
+    const known = rejectionCodes.includes(code);
+    const duplicate = known ? env.journal.refuse(confirmation, clientId, code)
+      : env.journal.duplicate(confirmation, clientId);
     if (duplicate) return { job: duplicate, fresh: false };
+    if (known) throw new Refused(code, confirmation);
     throw error;
   }
 }
@@ -77,10 +81,7 @@ async function preflight(env: Runtime, clientId: string, confirmation: Confirmat
   ensure(siteId === p.siteId && digest(target) === digest(p.target) && baseRelease === p.baseRelease,
     "BASE_MISMATCH");
   requireState(artifactDigest === draft.artifactDigest, "PREVIEW_REQUIRED");
-  const instant = Date.parse(confirmation.confirmedAt);
-  const now = Date.now();
-  requireState(instant >= Date.parse(p.expiresAt) - 7200000 && instant <= now && now - instant <= 300000,
-    "CONFIRMATION_EXPIRED");
+  checkTime(confirmation, p.expiresAt);
   requireState(!p.blockers.length && sameSet(p.reviewRequired.map(i => i.id), confirmation.confirmedReviewIds) &&
     sameSet(p.effects.withdrawn, confirmation.confirmedWithdrawals), "REVIEW_REQUIRED");
   const { input } = await deliveryInput(env, draft, draft.builder.sourceCommit, true);
@@ -92,7 +93,7 @@ async function preflight(env: Runtime, clientId: string, confirmation: Confirmat
     allowedActions: ["status"],
   };
   return journal.accept({ clientId, view, confirmation, launcher: process.pid, expectedHead: input.expectedHead,
-    sourceCommit: draft.builder.sourceCommit });
+    sourceCommit: draft.builder.sourceCommit }, p.expiresAt);
 }
 
 export function receiptPages(plan: FrozenPlan): ReceiptPage[] {
@@ -224,6 +225,7 @@ export async function runJob(env: Runtime, req: string, action: "release" | "ver
       const { snapshot } = await loadBundle(path.join(dir, "content"));
       const input: DeliveryInput = { ...archive.artifact, publicDir: path.join(dir, "artifact", "public"),
         target: v.target, previous: snapshot, candidate: snapshot, expectedHead: v.receipt.releaseId,
+        absentRoutes: archive.evidence.online.filter(probe => probe.status !== 200).map(probe => probe.route),
         sourceCommit: archive.build.sourceCommit, intent: "site" };
       await port.verify(v.receipt.releaseId, input, () => {});
       delete job.worker;

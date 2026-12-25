@@ -7,11 +7,12 @@ import pin from "../quartz-version.json" with { type: "json" };
 import { backupCommand, recoveryCommand } from "./backup-commands";
 import { adopt, importedTarget, type ImportSource } from "./adopt";
 import { accept, backupRelease, getJob, reconcile, runJob, status, type Runtime } from "./jobs";
-import { requireState, safeCode, type Site } from "./journal";
+import { Refused, requireState, safeCode, type Site } from "./journal";
 import { acceptBuilder, getBaseline, lookup, makePlan } from "./plans";
 import { readInstalledBuildIdentity } from "./install-identity";
 import { startChild, stopPreview, worker, type Work } from "./process";
-import { boundHome, defaultHome, openHome, runtime, trialHome, type Home } from "./runtime";
+import { boundHome, defaultHome, openHome, requireTargetHome, runtime, trialHome, type Home } from "./runtime";
+import { productionTarget, trialTarget } from "../site/engagement";
 import { capabilities, directoryFrame, encodeResponse, limits, parseRequest, publisherVersion, readFrame, type Frame } from "./wire";
 import type { Confirmation } from "./ports";
 import { githubTarget } from "./delivery-artifact";
@@ -108,14 +109,29 @@ async function init(home: Home, values: Options, restore: boolean) {
   return adopt(runtime(home, site), source);
 }
 
+export function validateMaintenanceTarget(site: Site, values: Options) {
+  const { mode, ...options } = values;
+  requireState((mode === undefined || site.mode === mode) &&
+    (values.repository === undefined || site.target.repository === values.repository) &&
+    (values["base-url"] === undefined || site.target.baseUrl === values["base-url"]), "TARGET_MISMATCH");
+  return options;
+}
+
 async function credential(home: Home, which: string, v: Options) {
   const site = home.journal.site();
+  if (site) validateMaintenanceTarget(site, v);
   const target: Target = site?.target ?? { repository: needed(v, "repository"), branch: "gh-pages",
     baseUrl: needed(v, "base-url") };
   ensure(which === "github" || which === "backup" && !!site, "INVALID_REQUEST");
   if (which === "github") {
     requireState(!home.synthetic, "UNAUTHORIZED");
+    const mode = v.mode ?? site?.mode ?? "production";
+    requireState(mode === "trial" || mode === "production", "TARGET_MISMATCH");
+    requireTargetHome(home.directory, mode);
+    requireState(digest(target) === digest(mode === "trial" ? trialTarget : productionTarget), "TARGET_MISMATCH");
     githubTarget(target);
+  } else if (site) {
+    requireTargetHome(home.directory, site.mode);
   }
   const input: Buffer[] = [];
   let length = 0;
@@ -135,6 +151,7 @@ async function maintenance(home: Home, name: string, sub: string, v: Options) {
   if (name === "credential") return credential(home, sub, v);
   const env = runtime(home);
   const { site, directory, journal } = env;
+  const routed = validateMaintenanceTarget(site, v);
   if (name === "pair" && sub === "invite") return home.devices.issue(site.siteId, site.target);
   if (name === "pair" && sub === "revoke") return { revoked: await home.devices.revoke(needed(v, "client-id")) };
   if (name === "enable" || name === "disable") {
@@ -168,7 +185,10 @@ async function maintenance(home: Home, name: string, sub: string, v: Options) {
   if (name === "release") {
     const input = path.resolve(needed(v, "confirmation"));
     await outsideLibrary(path.dirname(input));
-    const object = json(await file(path.dirname(input), path.basename(input))) as object;
+    const object = json(await file(path.dirname(input), path.basename(input))) as Record<string, unknown>;
+    ensure(object && typeof object === "object" && !Array.isArray(object) && !Object.hasOwn(object, "auth") &&
+      (!Object.hasOwn(object, "operation") || object.operation === "release"), "INVALID_REQUEST");
+    ensure(!Object.hasOwn(object, "protocolVersion") || object.protocolVersion === 2, "INCOMPATIBLE_VERSION");
     const approval = parseRequest({ ...object, operation: "release", protocolVersion: 2,
       auth: { clientId: "operator", token: "local-operator-only" } });
     ensure(approval.operation === "release" && v.confirm === approval.artifactDigest &&
@@ -188,7 +208,7 @@ async function maintenance(home: Home, name: string, sub: string, v: Options) {
   }
   if (name === "backup") {
     if (sub === "retry") return backupRelease(env, needed(v, "release"), needed(v, "request-id"));
-    return backupCommand(sub, v, env);
+    return backupCommand(sub, routed, env);
   }
   ensure(false, "INVALID_REQUEST");
 }
@@ -208,7 +228,7 @@ export async function runCLI(command: string, args: string[]) {
     const internal = command === "_publisher-task";
     if (internal) requireState(process.send, "UNAUTHORIZED");
     const message = internal ? once(process, "message") : null;
-    const frame = command === "rpc" ? await readFrame(process.stdin) : undefined;
+    const frame = command === "rpc" ? await readFrame(process.stdin, name => { operation = name; }) : undefined;
     if (frame) operation = frame.request.operation;
     if (name === "restore" && sub !== "adopt") {
       const result = await recoveryCommand(sub, v);
@@ -242,7 +262,8 @@ export async function runCLI(command: string, args: string[]) {
     const routes = error instanceof PublishingError ? error.routes : [];
     const known = ["rpc", "v2", ...capabilities, "pair", "init", "credential", "enable", "disable", "backup", "restore"];
     console.log(JSON.stringify({ protocolVersion: 2, operation: known.includes(operation) ? operation : "invalid",
-      ok: false, code, message, routes }));
+      ok: false, code, message, routes,
+      ...(operation === "release" && error instanceof Refused ? { rejection: error.rejection } : {}) }));
     process.exitCode = 1;
   } finally {
     home?.journal.close();

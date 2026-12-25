@@ -11,6 +11,7 @@ import type { DeviceAuth } from "./device";
 import type { Confirmation } from "./ports";
 
 export const publisherVersion = "1.0.0";
+export const rejectionCodes = responses.$defs.error.then.properties.code.enum;
 export const limits = {
   maxHeaderBytes: limit, maxMarkdownBytes: limit, maxAssetBytes: 5 * limit,
   maxBytes: 32 * limit, maxFiles: 512,
@@ -72,7 +73,7 @@ export function parseRequest(value: unknown): Request {
 
 // The CLI and the desktop adapter use the very same validated manifest. Neither
 // the anonymous request nor a file name selects a target, workspace or program.
-export async function readFrame(input: AsyncIterable<Uint8Array>): Promise<Frame> {
+export async function readFrame(input: AsyncIterable<Uint8Array>, received?: (operation: string) => void): Promise<Frame> {
   const chunks: Buffer[] = [];
   let bytes = 0;
   let header = -1;
@@ -92,7 +93,10 @@ export async function readFrame(input: AsyncIterable<Uint8Array>): Promise<Frame
       }
       header = start + nl;
       ensure(header > 0 && header <= limits.maxHeaderBytes, "INVALID_REQUEST");
-      request = parseRequest(json(Buffer.concat(chunks, header)));
+      const decoded = json(Buffer.concat(chunks, header));
+      const operation = (decoded as { operation?: unknown })?.operation;
+      if (typeof operation === "string" && (operation === "pair" || capabilities.includes(operation))) received?.(operation);
+      request = parseRequest(decoded);
       expected = header + 1 + (request.operation === "plan"
         ? request.files.reduce((count, f) => count + f.bytes, 0) : 0);
     }

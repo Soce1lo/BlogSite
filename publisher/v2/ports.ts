@@ -27,6 +27,10 @@ export interface Evidence {
 }
 export type Artifact = { publicDir: string; hashes: Record<string, string>; artifactDigest: string };
 export interface DeliveryInput extends Artifact {
+  // Commits preceding an unverified correction and negative probes retained
+  // with a verified receipt. Neither can be supplied in the client frame.
+  earlierParents?: string[];
+  absentRoutes?: string[];
   expectedHead: string;
   target: Target;
   sourceCommit: string;

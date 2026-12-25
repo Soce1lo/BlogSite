@@ -13,6 +13,8 @@ import { directoryFrame, readFrame } from "../publisher/v2/wire";
 import { boundHome, defaultHome, requireTargetHome, trialHome } from "../publisher/v2/runtime";
 import { createDeviceStore } from "../publisher/v2/device";
 import { createIsolatedTestCredentialStore } from "../publisher/v2/keychain";
+import { validateMaintenanceTarget } from "../publisher/v2/cli";
+import { productionTarget, trialTarget } from "../publisher/site/engagement";
 
 test("同一真实仓库只允许一个活动任务库，不能用 --home 绕过未知任务", () => {
   const old = process.env.HOME;
@@ -81,7 +83,18 @@ test("短进程帧与授权目录交接一致，截断、额外数据和错序�
 
 const parent = "a".repeat(40);
 const next = "b".repeat(40);
+const expires = () => new Date(Date.now() + 7100000).toISOString();
 const site: Site = { siteId: "demo", target: source.target, mode: "rehearsal", sourceCommit: parent, enabled: true };
+test("维护指令先检查设备、站点和显式目标，再把纯备份参数交给处理器", () => {
+  const production = { ...site, mode: "production" as const, target: productionTarget };
+  const trial = { ...site, mode: "trial" as const, target: trialTarget };
+  for (const wrong of [{ mode: "trial" }, { repository: trialTarget.repository },
+    { "base-url": trialTarget.baseUrl }]) {
+    assert.throws(() => validateMaintenanceTarget(production, wrong), { code: "TARGET_MISMATCH" });
+  }
+  assert.deepEqual(validateMaintenanceTarget(trial, { mode: "trial", config: "test-config" }), { config: "test-config" });
+  assert.deepEqual(validateMaintenanceTarget(trial, { mode: "trial" }), {});
+});
 function job(requestId = "req-" + randomUUID()): Job {
   const identity = { requestId, siteId: site.siteId, target: site.target, baseRelease: parent,
     inputDigest: digest("input"), artifactDigest: digest("artifact"), planId: "p-" + randomUUID() };
@@ -106,8 +119,8 @@ test("两条 SQLite 连接只受理同请求一次，发起进程交接期间禁
   t.after(async () => { a.close(); b.close(); await rm(dir, { recursive: true, force: true }); });
   const first = job();
   first.launcher = process.pid;
-  assert.equal(a.accept(first).fresh, true);
-  assert.equal(b.accept(first).fresh, false);
+  assert.equal(a.accept(first, expires()).fresh, true);
+  assert.equal(b.accept(first, expires()).fresh, false);
   assert.throws(() => b.claim(first.view.requestId, "verify"), { code: "TARGET_BUSY" });
   const worker = a.claim(first.view.requestId, "release");
   assert.throws(() => b.claim(first.view.requestId, "release"), { code: "TARGET_BUSY" });
@@ -123,7 +136,7 @@ test("状态查询不重发，推送结果未知须按原父和候选提交显�
   const journal = seeded();
   t.after(() => journal.close());
   const current = job();
-  journal.accept(current);
+  journal.accept(current, expires());
   assert.equal(status(getJob({ journal, site } as Runtime, current.view)).outcome, "needsAttention");
   current.commit = next;
   current.view.pushState = "unknown";
@@ -139,7 +152,38 @@ test("状态查询不重发，推送结果未知须按原父和候选提交显�
   assert.equal(result.pushState, "notApplied");
   assert.equal(journal.held(), undefined);
   assert.equal(journal.base().releaseId, parent);
-  assert.equal(journal.accept(current).fresh, false);
+  assert.equal(journal.accept(current, expires()).fresh, false);
+});
+
+test("重启后复用旧进程号只能接管核验，不能重新交付", t => {
+  const journal = seeded();
+  t.after(() => journal.close());
+  const current = job();
+  current.worker = process.pid;
+  current.ownerStarted = Date.now() - process.uptime() * 1000 - 86400000;
+  journal.accept(current, expires());
+  assert.equal(status(journal.find(current.view)!).outcome, "needsAttention");
+  assert.throws(() => journal.claim(current.view.requestId, "release"), { code: "PLAN_ALREADY_ACCEPTED" });
+  assert.equal(journal.claim(current.view.requestId, "verify").worker, process.pid);
+});
+
+test("进入受理事务时复验时效，已受理请求和拒绝记录独立去重", t => {
+  const db = seeded();
+  t.after(() => db.close());
+  const accepted = job();
+  const expired = job();
+  const valid = expires();
+  db.accept(accepted, valid);
+  const now = Date.now() + 300001;
+  t.mock.method(Date, "now", () => now);
+  assert.equal(db.accept(accepted, valid).fresh, false);
+  assert.throws(() => db.accept(expired, valid), { code: "CONFIRMATION_EXPIRED" });
+  assert.equal(db.find(expired.view), undefined);
+  db.refuse(expired.confirmation, expired.clientId, "CONFIRMATION_EXPIRED");
+  assert.throws(() => db.accept(expired, valid), { code: "CONFIRMATION_EXPIRED" });
+  assert.throws(() => db.duplicate({ ...expired.confirmation, inputDigest: digest("not the same") }, "test"),
+    { code: "REQUEST_CONFLICT" });
+  assert.throws(() => db.bindBackup(expired.view.requestId, next), { code: "REQUEST_CONFLICT" });
 });
 
 test("撤稿、旧址、未列出和附件不能因程序恢复而扩大许可", () => {

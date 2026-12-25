@@ -95,10 +95,17 @@ export async function makePlan(env: Environment, clientId: string, frame?: Frame
     ? await withHandoff(env.directory, request, files, dir => plan(workspace, dir))
     : await plan(workspace);
   ensure(raw.baseDigest === (parentDigest ?? current.snapshotDigest), "BASE_MISMATCH");
-  if (request && !recovery) {
-    requireState(current.builderDigest === raw.builderDigest, "SITE_UPDATE_REQUIRED");
+  if (request) {
+    const parent = parentDigest && head ? env.journal.find({ releaseId: head }) : undefined;
+    const approvedBuilder = parent ? env.journal.draft(parent.view.planId).plan.builderDigest : current.builderDigest;
+    requireState(approvedBuilder === raw.builderDigest, "SITE_UPDATE_REQUIRED");
     requireState(raw.effects.details.length || (request.operation === "plan" && request.directoryMoves?.length),
       "NO_PUBLIC_CHANGE");
+    if (recovery) {
+      const before = await loadBundle(path.join(workspace, "baseline", "content"));
+      const after = await loadBundle(path.join(workspace, raw.planId, "content"));
+      ensureRecoveryBoundary(before.snapshot, after.snapshot);
+    }
   }
   const { inputDigest: rawInput, reviewRequired, ...identity } = raw;
   const fields = {
@@ -187,10 +194,21 @@ export async function deliveryInput(env: Environment, draft: Draft, sourceCommit
   ensure(files.artifactDigest === draft.artifactDigest && digest(candidate) === p.candidateDigest &&
     digest(previous) === (p.parentDigest ?? p.baseDigest) && p.siteId === env.site.siteId && digest(p.target) === digest(env.site.target),
     "SOURCE_CHANGED");
+  const earlierParents: string[] = [];
+  let cursor = p.expectedHead;
+  while (cursor !== p.baseRelease) {
+    const prior = env.journal.find({ releaseId: cursor });
+    requireState(p.intent === "recovery" && prior?.commit === cursor &&
+      prior.view.pushState === "confirmed" && prior.view.baseRelease === p.baseRelease &&
+      !earlierParents.includes(prior.expectedHead), "BASE_MISMATCH");
+    cursor = prior.expectedHead;
+    earlierParents.push(cursor);
+  }
   if (issuing) {
     lookup(env, draft.clientId, p.planId, p.inputDigest);
     ensure(await builderDigest() === p.builderDigest, "SOURCE_CHANGED");
     const last = env.journal.base();
+    if (p.intent === "recovery") ensureRecoveryBoundary(previous, candidate);
     if (p.expectedHead === last.releaseId) {
       requireState(last.artifactDigest !== files.artifactDigest, "NO_ARTIFACT_CHANGE");
     } else {
@@ -199,12 +217,12 @@ export async function deliveryInput(env: Environment, draft: Draft, sourceCommit
         prior.view.pushState === "confirmed", "BASE_MISMATCH");
       ensure(digest(previous) === env.journal.draft(prior.view.planId).plan.candidateDigest,
         "SOURCE_CHANGED");
-      ensureRecoveryBoundary(previous, candidate);
       requireState(prior.view.artifactDigest !== files.artifactDigest, "NO_ARTIFACT_CHANGE");
     }
   }
   const input: DeliveryInput = {
     ...files, expectedHead: p.expectedHead, previous, candidate, sourceCommit, target: p.target, intent: p.intent,
+    earlierParents,
   };
   return { input, contentDir };
 }
@@ -216,7 +234,7 @@ export function ensureRecoveryBoundary(latest: Snapshot, candidate: Snapshot) {
     requireState(prior && prior.permalink === page.permalink && prior.firstPublished === page.firstPublished &&
       !(prior.visibility === "unlisted" && page.visibility !== "unlisted") &&
       !(!prior.showInDirectory && page.showInDirectory) &&
-      prior.aliases.every(route => page.aliases.includes(route)) &&
+      prior.aliases.length === page.aliases.length && prior.aliases.every(route => page.aliases.includes(route)) &&
       page.assets.every(asset => prior.assets.some(x => x.publicPath === asset.publicPath && x.sha256 === asset.sha256)),
       "RECOVERY_SCOPE_CHANGED");
   }

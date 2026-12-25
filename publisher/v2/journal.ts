@@ -1,10 +1,29 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { execFileSync } from "node:child_process";
 import { type Confirmation, type FrozenPlan, type JobView } from "./ports";
 import { canonical, digest, ensure, type Target } from "../protocol";
 import { type ResticConfig } from "./backup-restic";
 
 export class Fault extends Error {
   constructor(readonly code: string) { super(code); }
+}
+
+export class Refused extends Fault {
+  readonly rejection;
+  constructor(code: string, approval: Confirmation) {
+    super(code);
+    const { requestId, planId, inputDigest, artifactDigest } = approval;
+    this.rejection = { accepted: false, requestId, planId, inputDigest, artifactDigest };
+  }
+}
+
+export function checkTime(confirmation: Confirmation, expiresAt: string) {
+  const now = Date.now();
+  const expiry = Date.parse(expiresAt);
+  const instant = Date.parse(confirmation.confirmedAt);
+  requireState(now < expiry, "PLAN_EXPIRED");
+  requireState(instant >= expiry - 2 * 60 * 60_000 && instant <= now && now - instant <= 5 * 60_000,
+    "CONFIRMATION_EXPIRED");
 }
 export function requireState(condition: unknown, code: string): asserts condition {
   if (!condition) throw new Fault(code);
@@ -33,7 +52,7 @@ export type Job = {
   view: JobView; confirmation: Confirmation; clientId: string;
   commit?: string; expectedHead: string; sourceCommit: string;
   recoveryDigest?: string; worker?: number; launcher?: number; superseded?: boolean;
-  replaces?: string;
+  replaces?: string; ownerStarted?: number;
 };
 
 function decode<T>(value: unknown) {
@@ -55,8 +74,16 @@ export class Journal {
       " commit_id TEXT UNIQUE, held INTEGER UNIQUE, data TEXT NOT NULL);" +
       "CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY, req TEXT, data TEXT NOT NULL);" +
       "CREATE TABLE IF NOT EXISTS backups(req TEXT PRIMARY KEY, release_id TEXT NOT NULL);" +
-      "CREATE TABLE IF NOT EXISTS builds(plan TEXT PRIMARY KEY, pid INTEGER NOT NULL);",
+      "CREATE TABLE IF NOT EXISTS rejected(req TEXT PRIMARY KEY, approval TEXT NOT NULL, code TEXT NOT NULL);" +
+      "CREATE TABLE IF NOT EXISTS builds(plan TEXT PRIMARY KEY, pid INTEGER NOT NULL, started INTEGER);",
     );
+    if (!db.prepare("PRAGMA table_info(builds)").all().some(row => row.name === "started")) {
+      this.transaction(() => {
+        if (!db.prepare("PRAGMA table_info(builds)").all().some(row => row.name === "started")) {
+          db.exec("ALTER TABLE builds ADD COLUMN started INTEGER");
+        }
+      });
+    }
   }
   close() { this.db.close(); }
   private transaction<T>(fn: () => T): T {
@@ -122,9 +149,9 @@ export class Journal {
   }
   async build<T>(id: string, fn: () => Promise<T>) {
     this.transaction(() => {
-      const row = this.db.prepare("SELECT pid FROM builds WHERE plan=?").get(id);
-      if (row) requireState(!alive(Number(row.pid)), "BUILD_BUSY");
-      this.db.prepare("INSERT OR REPLACE INTO builds VALUES(?,?)").run(id, process.pid);
+      const row = this.db.prepare("SELECT pid,started FROM builds WHERE plan=?").get(id);
+      if (row) requireState(!alive(Number(row.pid), Number(row.started)), "BUILD_BUSY");
+      this.db.prepare("INSERT OR REPLACE INTO builds VALUES(?,?,?)").run(id, process.pid, thisProcessStarted);
     });
     try { return await fn(); }
     finally { this.db.prepare("DELETE FROM builds WHERE plan=? AND pid=?").run(id, process.pid); }
@@ -153,8 +180,23 @@ export class Journal {
       requireState(other.clientId === clientId && digest(other.confirmation) === digest(confirmation), "REQUEST_CONFLICT");
       return other;
     }
+    const refused = this.db.prepare("SELECT approval,code FROM rejected WHERE req=?").get(confirmation.requestId);
+    if (refused) {
+      requireState(refused.approval === digest([clientId, confirmation]), "REQUEST_CONFLICT");
+      throw new Refused(String(refused.code), confirmation);
+    }
     requireState(!this.get("SELECT data FROM jobs WHERE plan=?", confirmation.planId), "PLAN_ALREADY_ACCEPTED");
     requireState(!this.db.prepare("SELECT 1 FROM backups WHERE req=?").get(confirmation.requestId), "REQUEST_CONFLICT");
+  }
+  // A typed refusal is only safe once a concurrent or delayed call with
+  // the same request ID cannot start a job, even after a process restart.
+  refuse(confirmation: Confirmation, clientId: string, code: string) {
+    return this.transaction(() => {
+      const job = this.duplicate(confirmation, clientId);
+      if (job) return job;
+      this.db.prepare("INSERT INTO rejected VALUES(?,?,?)")
+        .run(confirmation.requestId, digest([clientId, confirmation]), code);
+    });
   }
   private insert(job: Job, held: boolean) {
     this.db.prepare("INSERT INTO jobs VALUES(?,?,?,?,?,?)").run(
@@ -165,20 +207,23 @@ export class Journal {
   private event(job: Job) {
     this.db.prepare("INSERT INTO events(req,data) VALUES(?,?)").run(job.view.requestId, canonical(job.view));
   }
-  accept(job: Job) {
+  accept(job: Job, expiresAt: string) {
     return this.transaction(() => {
       const existing = this.duplicate(job.confirmation, job.clientId);
       if (existing) return { job: existing, fresh: false };
+      checkTime(job.confirmation, expiresAt);
+      requireState(this.site()?.enabled, "DELIVERY_DISABLED");
       ensure(this.base().releaseId === job.view.baseRelease, "BASE_MISMATCH");
       const prior = this.held();
       if (prior) {
         const draft = this.draft(job.view.planId);
-        requireState(draft.plan.intent === "recovery" && !alive(prior.worker) &&
+        requireState(draft.plan.intent === "recovery" && !alive(prior.worker, prior.ownerStarted) &&
           prior.view.pushState === "confirmed" && prior.view.outcome === "needsAttention" &&
           prior.commit === job.expectedHead, "TARGET_BUSY");
         job.replaces = prior.view.requestId;
         this.save(prior, false);
       }
+      if (job.launcher === process.pid) job.ownerStarted = thisProcessStarted;
       this.insert(job, true);
       return { job, fresh: true };
     });
@@ -194,13 +239,14 @@ export class Journal {
   claim(req: string, action: "release" | "verify") {
     return this.transaction(() => {
       const job = this.find({ requestId: req });
-      requireState(job && !job.superseded && !alive(job.worker), "TARGET_BUSY");
+      requireState(job && !job.superseded && !alive(job.worker, job.ownerStarted), "TARGET_BUSY");
       if (!job.view.receipt) requireState(this.held()?.view.requestId === req, "TASK_CLOSED");
       if (action === "release") {
         requireState(job.view.stage === "accepted" && job.view.outcome === "running" && !job.worker, "PLAN_ALREADY_ACCEPTED");
-      } else requireState(!alive(job.launcher), "TARGET_BUSY");
+      } else requireState(!alive(job.launcher, job.ownerStarted), "TARGET_BUSY");
       delete job.launcher;
       job.worker = process.pid;
+      job.ownerStarted = thisProcessStarted;
       return this.save(job, !job.view.receipt && this.held()?.view.requestId === req);
     });
   }
@@ -230,14 +276,28 @@ export class Journal {
   bindBackup(requestId: string, releaseId: string) {
     this.transaction(() => {
       const row = this.db.prepare("SELECT release_id FROM backups WHERE req=?").get(requestId);
-      requireState(!this.find({ requestId }) && (!row || row.release_id === releaseId), "REQUEST_CONFLICT");
+      requireState(!this.find({ requestId }) && !this.db.prepare("SELECT 1 FROM rejected WHERE req=?").get(requestId) &&
+        (!row || row.release_id === releaseId), "REQUEST_CONFLICT");
       if (!row) this.db.prepare("INSERT INTO backups VALUES(?,?)").run(requestId, releaseId);
     });
   }
 }
 
-export function alive(pid?: number) {
+const thisProcessStarted = Math.round(Date.now() - process.uptime() * 1000);
+
+export function alive(pid?: number, started?: number) {
   if (!pid) return false;
-  try { process.kill(pid, 0); return true; }
+  try { process.kill(pid, 0); }
   catch (error) { return (error as NodeJS.ErrnoException).code !== "ESRCH"; }
+  if (!started) return true;
+  // A reused PID is not an owner. Only query the stored PID's start time.
+  // Keep the lock on older records or if the host refuses to supply evidence.
+  if (pid === process.pid) return thisProcessStarted <= started + 2000;
+  try {
+    const text = execFileSync("/bin/ps", ["-p", String(pid), "-o", "lstart="], {
+      env: { LC_ALL: "C", TZ: "UTC" }, encoding: "utf8", timeout: 1000, stdio: ["ignore", "pipe", "ignore"],
+    });
+    const actual = Date.parse(text.trim() + " UTC");
+    return !Number.isFinite(actual) || actual <= started + 2000;
+  } catch { return true; }
 }

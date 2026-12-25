@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFile, realpath } from "node:fs/promises";
+import { readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -108,6 +108,9 @@ test("v2 CLI 用配对管道在本机合成 gh-pages 交付，跨进程重载同
 
   const content = JSON.parse(await readFile(path.join(selection, "request.json"), "utf8"));
   const files = await Promise.all((content.files as { ref: string }[]).map(({ ref }) => readFile(path.join(selection, ref))));
+  const badBytes = rpc({ ...content, ...scope, baseRelease: initial.baseRelease }, [Buffer.from(files[0]).reverse()]);
+  assert.equal(badBytes.ok, false);
+  assert.equal(badBytes.code, "ASSET_MISMATCH");
   const plan = accepted(rpc<FrozenPlan>({
     ...content, ...scope, baseRelease: base.baseRelease,
   }, files));
@@ -132,9 +135,28 @@ test("v2 CLI 用配对管道在本机合成 gh-pages 交付，跨进程重载同
     requestId: "fixture-release", artifactDigest: preview.artifactDigest, confirmedAt: new Date().toISOString(),
     confirmedReviewIds: plan.reviewRequired.map(({ id }) => id), confirmedWithdrawals: content.withdrawals,
   } as const;
-  const wrong = rpc({ ...decision, artifactDigest: "0".repeat(64) });
+  const wrong = rpc({ ...decision, requestId: "wrong", artifactDigest: "0".repeat(64) });
   assert.equal(wrong.ok, false);
   assert.equal(wrong.code, "PREVIEW_REQUIRED");
+  assert.deepEqual((wrong as {rejection?: unknown}).rejection, { requestId: "wrong", planId: decision.planId,
+    inputDigest: decision.inputDigest, artifactDigest: "0".repeat(64), accepted: false });
+  const conflictAfterRefusal = rpc({ ...decision, requestId: "wrong" });
+  assert.equal(conflictAfterRefusal.ok, false);
+  assert.equal(conflictAfterRefusal.code, "REQUEST_CONFLICT");
+  assert.ok(!Object.hasOwn(conflictAfterRefusal, "rejection"));
+  const approval = path.join(f.home, "operator-approval.json");
+  const { auth: _auth, ...withoutAuth } = decision;
+  for (const [contents, expected] of [
+    [decision, "INVALID_REQUEST"], [{ ...withoutAuth, protocolVersion: 1 }, "INCOMPATIBLE_VERSION"],
+    [{ ...withoutAuth, operation: "preview" }, "INVALID_REQUEST"],
+  ] as const) {
+    await writeFile(approval, JSON.stringify(contents));
+    const denied = command(["v2", "release", "--home", f.home, "--confirmation", approval,
+      "--confirm", decision.artifactDigest, "--input-digest", decision.inputDigest]);
+    assert.equal(denied.status, 1);
+    assert.equal(JSON.parse(denied.stdout).code, expected);
+    assert.equal(denied.stdout.includes(device.token), false);
+  }
   assert.equal(await tip(), initial.baseRelease);
 
   const submitted = accepted(rpc<JobView>(decision));

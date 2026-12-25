@@ -51,7 +51,21 @@ test("实推送后核验失败，恢复按实际父项保留新稿、逐项撤�
     };
     return { p, approval };
   }
+  await assert.rejects(makePlan(env, "operator", added, true), { code: "RECOVERY_SCOPE_CHANGED" });
   const b = await decide(added);
+  const priorNow = Date.now;
+  let delay = 0;
+  t.mock.method(Date, "now", () => priorNow() + delay);
+  const slow = { ...env, delivery: async () => ({ ...port, head: async () => {
+    delay = 301000;
+    return base.releaseId;
+  } }) };
+  const expired = { ...b.approval, requestId: "delayed-confirmation" };
+  await assert.rejects(accept(slow, "operator", expired), { code: "CONFIRMATION_EXPIRED" });
+  delay = 0;
+  t.mock.restoreAll();
+  assert.equal(env.journal.find(expired), undefined);
+  await assert.rejects(accept(env, "operator", expired), { code: "CONFIRMATION_EXPIRED" });
   const { job } = await accept(env, "operator", b.approval);
   await assert.rejects(runJob(env, job.view.requestId, "verify"), { code: "TARGET_BUSY" });
   const failing: Delivery = { ...port, verify: async () => { throw new Fault("ONLINE_CONTENT_MISMATCH"); } };
@@ -72,7 +86,8 @@ test("实推送后核验失败，恢复按实际父项保留新稿、逐项撤�
   const withdrawal = { request: parseRequest({ ...info, changes: [], files: [], withdrawals: [route] }), files: new Map() };
   const c = await decide(withdrawal, true);
   assert.deepEqual(c.approval.confirmedWithdrawals, [route]);
-  await assert.rejects(accept(env, "operator", { ...c.approval, confirmedWithdrawals: [] }), { code: "REVIEW_REQUIRED" });
+  await assert.rejects(accept(env, "operator", { ...c.approval, requestId: "bad-withdrawal", confirmedWithdrawals: [] }),
+    { code: "REVIEW_REQUIRED" });
   await accept(env, "operator", c.approval);
   const failed = await runJob({ ...env, delivery: async () => ({
     ...port, push: async () => { throw new Fault("PAGES_CONFIG_MISMATCH"); },
@@ -93,7 +108,12 @@ test("实推送后核验失败，恢复按实际父项保留新稿、逐项撤�
   const remote = await port.head();
   assert.notEqual(remote, liveB);
   assert.equal(env.journal.base().releaseId, base.releaseId);
-  const verified = await runJob(env, d.approval.requestId, "verify");
+  const verified = await runJob({ ...env, delivery: async () => ({
+    ...port, verify: async (commit, input, mark) => {
+      assert.deepEqual(input.earlierParents, [base.releaseId]);
+      return port.verify(commit, input, mark);
+    },
+  }) }, d.approval.requestId, "verify");
   assert.equal(verified.stage, "verified", JSON.stringify(verified.problem));
   assert.equal(verified.receipt!.releaseId, remote);
   assert.equal(verified.receipt!.pages[0].previousPermalink, route);

@@ -8,6 +8,7 @@ import { inventory } from "../publisher/files";
 import type { Snapshot, Target } from "../publisher/protocol";
 import { createDelivery, createRehearsalDelivery } from "../publisher/v2/delivery";
 import { GitHubPages } from "../publisher/v2/pages";
+import { GitDelivery, deliveryDirectory, rehearsalRemote } from "../publisher/v2/delivery-git";
 import type { DeliveryInput } from "../publisher/v2/ports";
 import { productionTarget } from "../publisher/site/engagement";
 import { createLiveReadOnlyDelivery, createLiveTrialDelivery } from "./support/pages-live";
@@ -82,6 +83,27 @@ test("隔离 bare 仓库精确写入冻结产物，普通快进并以只读演�
     warnings: ["REHEARSAL_ONLY"],
   });
   await f.delivery.verify(commit, { ...f.input, expectedHead: commit }, () => {});
+});
+
+test("纠正提交继续核对未核验父版本退出的独占附件", async t => {
+  const f = await fixture(t);
+  const git = new GitDelivery(await deliveryDirectory(path.join(f.dir, "audit")), await rehearsalRemote(f.remote));
+  const asset = "images/exclusive.svg";
+  await mkdir(path.join(f.publicDir, "images"));
+  await writeFile(path.join(f.publicDir, asset), "<svg/>");
+  const build = async (parent: string) => {
+    const input = { ...f.input, expectedHead: parent, ...await inventory(f.publicDir) };
+    const id = await git.prepare(input);
+    await git.push(id, parent);
+    return { id, input };
+  };
+  const a = await build(f.parent);
+  await rm(path.join(f.publicDir, asset));
+  const b = await build(a.id);
+  assert.deepEqual(await git.verify(b.id, b.input), [asset]);
+  await writeFile(path.join(f.publicDir, "index.html"), "corrected");
+  const c = await build(b.id);
+  assert.deepEqual(await git.verify(c.id, { ...c.input, earlierParents: [a.id] }), [asset]);
 });
 
 test("冻结树拒绝额外文件、源码、链接、替换字节和变化的远端父", async (t) => {
@@ -232,6 +254,10 @@ test("Pages 证据精确关联提交、环境、动态 workflow、最近部署�
     { code: "PAGES_DEPLOYMENT_FAILED" });
   await assert.rejects(simulatedGitHub({ statuses: [{ ...goodStatus, log_url: "https://github.com/Example/Demo/actions/runs/121" }] }).pages.deployment(commit),
     { code: "PAGES_DEPLOYMENT_FAILED" });
+  for (const log_url of [undefined, "https://example.test/other"]) {
+    await assert.rejects(simulatedGitHub({ statuses: [{ ...goodStatus, log_url }] }).pages.deployment(commit),
+      { code: "PAGES_DEPLOYMENT_FAILED" });
+  }
   await assert.rejects(simulatedGitHub({ runs: [{ ...goodRun, head_sha: "d".repeat(40) }] }).pages.deployment(commit),
     { code: "PAGES_DEPLOYMENT_TIMEOUT" });
 });

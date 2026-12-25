@@ -142,6 +142,11 @@ function planProbes(input: DeliveryInput, removedFiles: readonly string[]) {
       if (!routes.has(logical)) absent(logical, "ONLINE_ROUTE_MISMATCH");
     }
   }
+  for (const route of input.absentRoutes ?? []) {
+    requireDelivery(/^\/(?!\/)/u.test(route) &&
+      (routePattern.test(route) || refPattern.test(route.slice(1)) || assetPattern.test(route)), "ONLINE_ROUTE_MISMATCH");
+    absent(route, route.startsWith("/images/") ? "ONLINE_ASSET_MISMATCH" : "ONLINE_ROUTE_MISMATCH");
+  }
   return { probes, routes, aliases, retired, current };
 }
 

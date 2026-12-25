@@ -669,6 +669,19 @@
     "error": {
       "type": "object",
       "additionalProperties": false,
+      "if": { "required": ["rejection"] },
+      "then": {
+        "properties": {
+          "operation": { "const": "release" },
+          "code": {
+            "enum": [
+              "CONFIRMATION_EXPIRED", "PLAN_EXPIRED", "SOURCE_CHANGED", "REVIEW_REQUIRED",
+              "BASE_MISMATCH", "TARGET_BUSY", "DELIVERY_DISABLED", "PREVIEW_REQUIRED",
+              "NO_ARTIFACT_CHANGE", "SITE_UPDATE_REQUIRED"
+            ]
+          }
+        }
+      },
       "required": [
         "protocolVersion",
         "operation",
@@ -689,7 +702,19 @@
         "message": {
           "type": "string"
         },
-        "routes": { "$ref": "../v1/schema.json#/$defs/routes" }
+        "routes": { "$ref": "../v1/schema.json#/$defs/routes" },
+        "rejection": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["requestId", "planId", "inputDigest", "artifactDigest", "accepted"],
+          "properties": {
+            "requestId": { "$ref": "../v1/schema.json#/$defs/id" },
+            "planId": { "$ref": "schema.json#/$defs/release/properties/planId" },
+            "inputDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+            "artifactDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+            "accepted": { "const": false }
+          }
+        }
       }
     }
   }

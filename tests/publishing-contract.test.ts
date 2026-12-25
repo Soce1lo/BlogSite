@@ -71,6 +71,14 @@ test("v2 不把设备凭据写入交接包，拒绝越界字段、旧协议和�
     message: "请对账", routes: [] };
   assert.ok(reply(failure), JSON.stringify(reply.errors));
   assert.equal(reply({ ...failure, auth }), false);
+  const { requestId, planId, inputDigest, artifactDigest } = confirmation;
+  const rejection = { requestId, planId, inputDigest, artifactDigest, accepted: false };
+  const denied = { ...failure, operation: "release", code: "CONFIRMATION_EXPIRED", rejection };
+  assert.ok(reply(denied), JSON.stringify(reply.errors));
+  for (const invalid of [{ operation: "status" }, { code: "REQUEST_NOT_FOUND" }, { code: "REQUEST_CONFLICT" },
+    { rejection: { ...rejection, accepted: true } }, { rejection: { ...rejection, artifactDigest: undefined } }]) {
+    assert.equal(reply({ ...denied, ...invalid }), false);
+  }
 });
 
 function makeDocument(

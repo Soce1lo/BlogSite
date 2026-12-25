@@ -205,7 +205,7 @@ export class GitHubPages {
       const actionUrls = [status.log_url, status.target_url].filter((value): value is string =>
         typeof value === "string" && /^https:\/\/github\.com\/[^/]+\/[^/]+\/actions\/runs\//iu.test(value),
       );
-      requireDelivery(actionUrls.every((url) =>
+      requireDelivery(actionUrls.length > 0 && actionUrls.every((url) =>
         url.toLowerCase() === runLink || url.toLowerCase().startsWith(runLink + "/"),
       ), "PAGES_DEPLOYMENT_FAILED");
 

@@ -44,6 +44,7 @@ export async function adopt(env: Runtime, source: ImportSource) {
   ensure(files.artifactDigest === ("artifactDigest" in source ? source.artifactDigest : archive?.artifact.artifactDigest),
     "BASE_MISMATCH");
   const input: DeliveryInput = { ...files, publicDir, expectedHead: commit, previous: snapshot,
+    absentRoutes: archive?.evidence.online.filter(probe => probe.status !== 200).map(probe => probe.route),
     candidate: snapshot, target, sourceCommit: site.sourceCommit, intent: "site" };
   const remote = await env.delivery();
   ensure(await remote.head() === commit, "BASE_MISMATCH");

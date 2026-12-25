@@ -8,6 +8,7 @@ import {
   DeliveryError, commitPattern, githubBranch, githubTarget, readArtifact, requireDelivery, verifyArtifact,
 } from "./delivery-artifact";
 import type { DeliveryInput } from "./ports";
+import { trialTarget as liveTrialTarget } from "../site/engagement";
 
 const gitBinary = "/usr/bin/git";
 const credentialHelper = `!f() {
@@ -45,10 +46,7 @@ type HttpsRemote = { url: string; protocol: "https"; repository: string };
 type Remote = (HttpsRemote & ({ token: string } | { cli: string; readOnly: boolean })) |
   { url: string; protocol: "file" };
 
-export const liveTrialTarget: Target = {
-  repository: "Soce1lo/blogsite-publisher-rehearsal", branch: "gh-pages",
-  baseUrl: "https://soce1lo.github.io/blogsite-publisher-rehearsal/",
-};
+export { liveTrialTarget };
 const liveReadOnlyRepository = "Soce1lo/BlogSite";
 
 export async function maintenanceCli() {
@@ -349,8 +347,17 @@ export class GitDelivery {
       if (commit !== input.expectedHead) await this.checkCommit(repository, commit, input.expectedHead);
       await verifyTree(repository, commit, entries);
       if (commit === input.expectedHead) return [];
-      const prior = await tree(repository, input.expectedHead);
-      return [...prior.keys()].filter((name) => !Object.hasOwn(input.hashes, name) && name !== ".nojekyll");
+      const missing = new Set<string>();
+      let child = input.expectedHead;
+      for (const parent of [input.expectedHead, ...(input.earlierParents ?? [])]) {
+        requireDelivery(commitPattern.test(parent), "DELIVERY_INPUT_INVALID");
+        if (parent !== child) await this.checkCommit(repository, child, parent);
+        for (const name of (await tree(repository, parent)).keys()) {
+          if (!Object.hasOwn(input.hashes, name) && name !== ".nojekyll") missing.add(name);
+        }
+        child = parent;
+      }
+      return [...missing];
     } finally {
       await rm(repository, { recursive: true, force: true });
     }
