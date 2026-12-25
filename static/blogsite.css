@@ -212,7 +212,7 @@ meter { width: 100%; }
 #results small { display: block; margin-top: .3rem; }
 #results .selected { background: var(--wash); }
 #picture { width: fit-content; max-width: 94vw; max-height: 92dvh; padding: .5rem; }
-#picture button { position: absolute; top: .7rem; right: .7rem; border-radius: 50%; background: var(--card); padding: .6rem; }
+#picture button { position: absolute; z-index: 1; top: .7rem; right: .7rem; border-radius: 50%; background: var(--card); padding: .6rem; }
 #picture img { cursor: zoom-in; max-width: 88vw; max-height: 83dvh; margin: auto; display: block; }
 #picture img.zoom { max-width: none; max-height: none; cursor: zoom-out; }
 .filters { display: flex; align-items: center; flex-wrap: wrap; margin: 1.5rem 0; gap: .6rem; }
