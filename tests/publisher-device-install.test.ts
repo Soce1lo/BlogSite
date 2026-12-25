@@ -38,6 +38,7 @@ test("macOS 离线安装、独立运行、共用运行时、回滚和完整性�
     });
 
   pack("fixture-1", firstBundle);
+  assert.deepEqual((await readdir(firstBundle)).sort(), [".installation.json", "app", "install", "runtime"]);
   assert.deepEqual(call(path.join(firstBundle, "install"), ["add"]), { installed: "fixture-1" });
   await assert.rejects(lstat(path.join(root, "current")), { code: "ENOENT" });
   assert.deepEqual(call(path.join(firstBundle, "install"), ["activate", "fixture-1"]), { active: "fixture-1" });

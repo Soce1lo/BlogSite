@@ -113,13 +113,19 @@ async function pack(version, output) {
     const keychain = path.join(runtime, "bin/blogsite-keychain");
     await copy(process.execPath, node);
     await copy(path.resolve(path.dirname(process.execPath), "../LICENSE"), path.join(runtime, "licenses/node.txt"));
-    execFileSync(
-      "/usr/bin/xcrun",
-      ["clang", "-arch", process.arch === "x64" ? "x86_64" : "arm64", "-O2", "-Wall", "-Wextra", "-Werror",
-        "-fobjc-arc", "-framework", "Foundation", "-framework", "Security", "-mmacosx-version-min=13.0",
-        "-Wl,-no_uuid", path.join(root, "publisher/v2/install-keychain.m"), "-o", keychain],
-      { stdio: "pipe", env: { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", HOME: stage, TMPDIR: stage } },
-    );
+    // xcrun can leave a local SDK cache in TMPDIR. Never ship compiler state.
+    const compiler = await mkdtemp(path.join(stage, ".compiler-"));
+    try {
+      execFileSync(
+        "/usr/bin/xcrun",
+        ["clang", "-arch", process.arch === "x64" ? "x86_64" : "arm64", "-O2", "-Wall", "-Wextra", "-Werror",
+          "-fobjc-arc", "-framework", "Foundation", "-framework", "Security", "-mmacosx-version-min=13.0",
+          "-Wl,-no_uuid", path.join(root, "publisher/v2/install-keychain.m"), "-o", keychain],
+        { stdio: "pipe", env: { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", HOME: compiler, TMPDIR: compiler } },
+      );
+    } finally {
+      await rm(compiler, { recursive: true, force: true });
+    }
     await copyQuartz(modules);
     await copy(await installedNpmPackage("playwright-core"), path.join(modules, "playwright-core"));
     const katex = await installedNpmPackage("katex");
