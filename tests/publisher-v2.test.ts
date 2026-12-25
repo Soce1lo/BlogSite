@@ -13,7 +13,9 @@ import { directoryFrame, readFrame } from "../publisher/v2/wire";
 import { boundHome, defaultHome, requireTargetHome, trialHome } from "../publisher/v2/runtime";
 import { createDeviceStore } from "../publisher/v2/device";
 import { createIsolatedTestCredentialStore } from "../publisher/v2/keychain";
-import { validateMaintenanceTarget } from "../publisher/v2/cli";
+import { authorizeWriter, maintenance, validateMaintenanceTarget } from "../publisher/v2/cli";
+import { lockedBackup } from "../publisher/v2/backup-lock";
+import type { Home } from "../publisher/v2/runtime";
 import { productionTarget, trialTarget } from "../publisher/site/engagement";
 
 test("同一真实仓库只允许一个活动任务库，不能用 --home 绕过未知任务", () => {
@@ -85,6 +87,20 @@ const parent = "a".repeat(40);
 const next = "b".repeat(40);
 const expires = () => new Date(Date.now() + 7100000).toISOString();
 const site: Site = { siteId: "demo", target: source.target, mode: "rehearsal", sourceCommit: parent, enabled: true };
+test("更换交付身份不能隐式开启写入，也不能在演练工作区复用账号", t => {
+  const db = new Journal(":memory:");
+  t.after(() => db.close());
+  const live = { ...site, target: productionTarget, mode: "production" as const, enabled: false };
+  db.configure(live);
+  assert.throws(() => db.configure({ ...live, enabled: true, githubIdentity: "github-cli" }), { code: "UNAUTHORIZED" });
+  db.configure({ ...live, githubIdentity: "github-cli" });
+  assert.equal(db.site()?.enabled, false);
+  db.configure({ ...live, enabled: true, githubIdentity: "github-cli" });
+  assert.throws(() => db.configure(live), { code: "UNAUTHORIZED" });
+  const fake = seeded();
+  t.after(() => fake.close());
+  assert.throws(() => fake.configure({ ...site, githubIdentity: "github-cli" }), { code: "UNAUTHORIZED" });
+});
 test("维护指令先检查设备、站点和显式目标，再把纯备份参数交给处理器", () => {
   const production = { ...site, mode: "production" as const, target: productionTarget };
   const trial = { ...site, mode: "trial" as const, target: trialTarget };
@@ -94,6 +110,17 @@ test("维护指令先检查设备、站点和显式目标，再把纯备份参�
   }
   assert.deepEqual(validateMaintenanceTarget(trial, { mode: "trial", config: "test-config" }), { config: "test-config" });
   assert.deepEqual(validateMaintenanceTarget(trial, { mode: "trial" }), {});
+});
+
+test("令牌轮换和站点启用使用同一跨进程互斥，不能在权限检查中间更换身份", async t => {
+  const directory = await mkdtemp(path.join(tmpdir(), "blogsite-test-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await lockedBackup(path.join(directory, "maintenance.lock"), async () => {
+    for (const [name, sub] of [["credential", "github"], ["credential", "github-cli"], ["enable", ""],
+      ["disable", ""], ["backup", "configure"]]) {
+      await assert.rejects(maintenance({ directory } as Home, name, sub, {}), { code: "MAINTENANCE_BUSY" });
+    }
+  });
 });
 function job(requestId = "req-" + randomUUID()): Job {
   const identity = { requestId, siteId: site.siteId, target: site.target, baseRelease: parent,
@@ -165,6 +192,25 @@ test("重启后复用旧进程号只能接管核验，不能重新交付", t => 
   assert.equal(status(journal.find(current.view)!).outcome, "needsAttention");
   assert.throws(() => journal.claim(current.view.requestId, "release"), { code: "PLAN_ALREADY_ACCEPTED" });
   assert.equal(journal.claim(current.view.requestId, "verify").worker, process.pid);
+});
+
+test("待纠正的 B 在暂停后只能点名 B 重新启用，不能推进 A 或清除原请求", async t => {
+  const journal = seeded();
+  t.after(() => journal.close());
+  const waiting = job();
+  waiting.view.pushState = "confirmed";
+  waiting.view.outcome = "needsAttention";
+  waiting.commit = next;
+  journal.accept(waiting, expires());
+  const checked: string[] = [];
+  const runtime = { journal, site: { ...site, mode: "production", enabled: false },
+    delivery: async () => ({ head: async () => next, checkWriter: async (sha: string) => { checked.push(sha); } }) } as Runtime;
+  await assert.rejects(authorizeWriter(runtime, {}), { code: "TARGET_BUSY" });
+  await assert.rejects(authorizeWriter(runtime, { confirm: "continue-recovery", parent }), { code: "TARGET_BUSY" });
+  await authorizeWriter(runtime, { confirm: "continue-recovery", parent: next });
+  assert.deepEqual(checked, [next]);
+  assert.equal(journal.held()?.commit, next);
+  assert.equal(journal.base().releaseId, parent);
 });
 
 test("进入受理事务时复验时效，已受理请求和拒绝记录独立去重", t => {

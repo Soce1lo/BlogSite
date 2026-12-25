@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { access, lstat, mkdir, mkdtemp, realpath, rename, rm, writeFile } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
+import { userInfo, tmpdir } from "node:os";
 import path from "node:path";
 import { outsideLibrary } from "../files";
 import { root, sha256, type Target } from "../protocol";
@@ -8,7 +8,7 @@ import {
   DeliveryError, commitPattern, githubBranch, githubTarget, readArtifact, requireDelivery, verifyArtifact,
 } from "./delivery-artifact";
 import type { DeliveryInput } from "./ports";
-import { trialTarget as liveTrialTarget } from "../site/engagement";
+import { productionTarget, trialTarget as liveTrialTarget } from "../site/engagement";
 
 const gitBinary = "/usr/bin/git";
 const credentialHelper = `!f() {
@@ -43,11 +43,10 @@ if IFS= read -r extra; then exit 1; fi
 `;
 
 type HttpsRemote = { url: string; protocol: "https"; repository: string };
-type Remote = (HttpsRemote & ({ token: string } | { cli: string; readOnly: boolean })) |
+type Remote = (HttpsRemote & ({ token: string } | { cli: string; readOnly: boolean } | { readOnly: true })) |
   { url: string; protocol: "file" };
 
 export { liveTrialTarget };
-const liveReadOnlyRepository = "Soce1lo/BlogSite";
 
 export async function maintenanceCli() {
   for (const executable of ["/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh"]) {
@@ -58,15 +57,16 @@ export async function maintenanceCli() {
 
 export function maintenanceCliEnv() {
   return {
-    HOME: homedir(), PATH: "/usr/bin:/bin", LANG: "C", LC_ALL: "C",
+    HOME: userInfo().homedir, PATH: "/usr/bin:/bin", LANG: "C", LC_ALL: "C",
     GH_HOST: "github.com", GH_PROMPT_DISABLED: "1", GH_NO_UPDATE_NOTIFIER: "1",
     GH_NO_EXTENSION_UPDATE_NOTIFIER: "1", GH_TELEMETRY: "false", NO_COLOR: "1",
   };
 }
 
-export async function maintenanceRemote(target: Target, permission: "readOnly" | "trialPush") {
+export async function maintenanceRemote(target: Target, permission: "readOnly" | "trialPush" | "approvedProduction") {
+  requireDelivery(["readOnly", "trialPush", "approvedProduction"].includes(permission), "UNAUTHORIZED");
   const trusted = githubTarget(target);
-  const expected = permission === "readOnly" ? liveReadOnlyRepository : liveTrialTarget.repository;
+  const expected = permission === "trialPush" ? liveTrialTarget.repository : productionTarget.repository;
   requireDelivery(trusted.repository === expected, "LIVE_ACCEPTANCE_TARGET_INVALID");
   const cli = await maintenanceCli();
   return {
@@ -160,7 +160,7 @@ async function git(
     "credential.helper=", "http.followRedirects=false",
     "core.hooksPath=" + (hook?.dir ?? "/dev/null"),
   ];
-  if (remote?.protocol === "https") {
+  if (remote?.protocol === "https" && ("token" in remote || "cli" in remote)) {
     if ("token" in remote) env.BLOGSITE_GIT_TOKEN = remote.token;
     else Object.assign(env, maintenanceCliEnv(), { BLOGSITE_GH_PATH: remote.cli });
     env.BLOGSITE_GIT_REPOSITORY = remote.repository;
@@ -270,6 +270,21 @@ export class GitDelivery {
     const info = await lstat(repository).catch(() => null);
     requireDelivery(info?.isDirectory() && (info.mode & 0o077) === 0, "DELIVERY_GIT_FAILED");
     return repository;
+  }
+
+  async checkWriter(expected: string) {
+    requireDelivery(!("readOnly" in this.remote && this.remote.readOnly), "LIVE_ACCEPTANCE_READ_ONLY");
+    requireDelivery(commitPattern.test(expected), "DELIVERY_INPUT_INVALID");
+    const repository = await mkdtemp(path.join(this.directory, ".writer-"));
+    try {
+      await init(repository);
+      await this.fetch(repository, expected);
+      // Ask GitHub for receive-pack access, without changing even a single ref.
+      await git(repository, ["push", "--dry-run", "--no-follow-tags", "--recurse-submodules=no",
+        this.remote.url, expected + ":" + githubBranch], { remote: this.remote });
+    } finally {
+      await rm(repository, { recursive: true, force: true });
+    }
   }
 
   async prepare(input: DeliveryInput) {

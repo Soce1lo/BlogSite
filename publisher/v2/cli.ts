@@ -5,14 +5,16 @@ import { ensure, digest, PublishingError, type Target } from "../protocol";
 import { file, json, outsideLibrary } from "../files";
 import pin from "../quartz-version.json" with { type: "json" };
 import { backupCommand, recoveryCommand } from "./backup-commands";
+import { lockedBackup } from "./backup-lock";
 import { adopt, importedTarget, type ImportSource } from "./adopt";
 import { accept, backupRelease, getJob, reconcile, runJob, status, type Runtime } from "./jobs";
-import { Refused, requireState, safeCode, type Site } from "./journal";
+import { alive, Fault, Refused, requireState, safeCode, type Site } from "./journal";
 import { acceptBuilder, getBaseline, lookup, makePlan } from "./plans";
 import { readInstalledBuildIdentity } from "./install-identity";
 import { startChild, stopPreview, worker, type Work } from "./process";
 import { boundHome, defaultHome, openHome, requireTargetHome, runtime, trialHome, type Home } from "./runtime";
 import { productionTarget, trialTarget } from "../site/engagement";
+import { createLoginDelivery } from "./login";
 import { capabilities, directoryFrame, encodeResponse, limits, parseRequest, publisherVersion, readFrame, type Frame } from "./wire";
 import type { Confirmation } from "./ports";
 import { githubTarget } from "./delivery-artifact";
@@ -39,6 +41,7 @@ const messages: Record<string, string> = {
   DELIVERY_DISABLED: "仅可预演，尚未启用正式交付。",
   BACKUP_CONFIG: "尚未配置可用的独立备份仓库。",
   WORKER_INTERRUPTED: "未收到进程的完整响应。请按原请求查证。",
+  MAINTENANCE_BUSY: "本站正在修改配置或核对写入身份，请稍后重试。",
 };
 
 function needed(values: Options, name: string) {
@@ -120,11 +123,27 @@ export function validateMaintenanceTarget(site: Site, values: Options) {
 async function credential(home: Home, which: string, v: Options) {
   const site = home.journal.site();
   if (site) validateMaintenanceTarget(site, v);
+  if (which === "github-cli") {
+    requireState(site && !site.enabled && site.mode === "production" && !home.synthetic &&
+      !home.journal.held() && v.confirm === "use-existing-login" &&
+      v.repository === productionTarget.repository && v["base-url"] === productionTarget.baseUrl &&
+      v.mode === "production", "UNAUTHORIZED");
+    const env = runtime(home, site);
+    const port = await createLoginDelivery({ directory: path.join(env.directory, "delivery"), target: site.target },
+      "approvedProduction");
+    requireState(port.checkWriter, "DELIVERY_AUTH_REQUIRED");
+    await port.checkWriter(home.journal.base().releaseId);
+    home.journal.configure({ ...site, githubIdentity: "github-cli" });
+    return { githubIdentity: "github-cli", deliveryEnabled: false, target: site.target };
+  }
   const target: Target = site?.target ?? { repository: needed(v, "repository"), branch: "gh-pages",
     baseUrl: needed(v, "base-url") };
   ensure(which === "github" || which === "backup" && !!site, "INVALID_REQUEST");
   if (which === "github") {
     requireState(!home.synthetic, "UNAUTHORIZED");
+    const waiting = home.journal.held();
+    requireState(!site?.enabled && (!waiting || !site?.githubIdentity &&
+      !alive(waiting.worker ?? waiting.launcher, waiting.ownerStarted)), "TARGET_BUSY");
     const mode = v.mode ?? site?.mode ?? "production";
     requireState(mode === "trial" || mode === "production", "TARGET_MISMATCH");
     requireTargetHome(home.directory, mode);
@@ -143,10 +162,54 @@ async function credential(home: Home, which: string, v: Options) {
   const value = Buffer.concat(input).toString("utf8").replace(/\r?\n$/u, "");
   ensure(value.length >= 12 && !/[\0\r\n]/u.test(value), "INVALID_REQUEST");
   await home.credentials.set(which === "github" ? "github:" + digest(target) : "backup:" + site!.mode + ":" + site!.siteId, value);
+  if (which === "github" && site?.githubIdentity) {
+    home.journal.configure({ ...site, githubIdentity: undefined });
+  }
   return { stored: true };
 }
 
-async function maintenance(home: Home, name: string, sub: string, v: Options) {
+// Only the known, already-pushed head may supersede a prior verified
+// baseline, and only after the maintainer explicitly names that commit.
+export async function authorizeWriter(env: Runtime, v: Options) {
+  const { site, journal } = env;
+  const base = journal.base();
+  const pending = journal.held();
+  let expected = base.releaseId;
+  if (pending) {
+    requireState(v.confirm === "continue-recovery" && pending.commit && v.parent === pending.commit &&
+      pending.view.baseRelease === base.releaseId && pending.view.pushState === "confirmed" &&
+      pending.view.outcome === "needsAttention" && !alive(pending.worker ?? pending.launcher, pending.ownerStarted),
+      "TARGET_BUSY");
+    expected = pending.commit;
+  } else {
+    requireState(!v.parent && !v.confirm, "BASE_MISMATCH");
+  }
+  const port = await env.delivery();
+  if (site.mode !== "rehearsal") {
+    requireState(port.checkWriter, "DELIVERY_AUTH_REQUIRED");
+    await port.checkWriter(expected);
+  }
+  requireState(await port.head() === expected && journal.base().releaseId === base.releaseId &&
+    journal.held()?.view.requestId === pending?.view.requestId, "BASE_MISMATCH");
+  if (!pending) ensure((await getBaseline(env)).onlineVerified, "BASE_MISMATCH");
+}
+
+export async function maintenance(home: Home, name: string, sub: string, v: Options) {
+  // Keep credential rotation, provider selection and the complete write
+  // permission check mutually exclusive. Open the current site under the lock.
+  if (["init", "credential", "enable", "disable"].includes(name) ||
+    (name === "restore" && sub === "adopt") || (name === "backup" && sub === "configure")) {
+    try {
+      return await lockedBackup(path.join(home.directory, "maintenance.lock"), () => operate(home, name, sub, v));
+    } catch (error) {
+      if (safeCode(error) === "BACKUP_BUSY") throw new Fault("MAINTENANCE_BUSY");
+      throw error;
+    }
+  }
+  return operate(home, name, sub, v);
+}
+
+async function operate(home: Home, name: string, sub: string, v: Options) {
   if (name === "init" || name === "restore" && sub === "adopt") return init(home, v, name === "restore");
   if (name === "credential") return credential(home, sub, v);
   const env = runtime(home);
@@ -157,13 +220,13 @@ async function maintenance(home: Home, name: string, sub: string, v: Options) {
   if (name === "enable" || name === "disable") {
     requireState(v.repository === site.target.repository && v["base-url"] === site.target.baseUrl,
       "TARGET_MISMATCH");
-    if (name === "enable") {
-      ensure((await getBaseline(env)).onlineVerified, "BASE_MISMATCH");
-    }
+    if (name === "enable") await authorizeWriter(env, v);
     journal.configure({ ...site, enabled: name === "enable" });
     return { deliveryEnabled: name === "enable" };
   }
-  if (name === "describe") return description(site);
+  if (name === "describe") return {
+    ...await description(site), githubIdentity: site.mode === "rehearsal" ? "local" : site.githubIdentity ?? "keychain",
+  };
   if (name === "approve-builder") return acceptBuilder(env, needed(v, "plan"), needed(v, "input-digest"),
     needed(v, "artifact-digest"));
   if (name === "baseline") return getBaseline(env, v.page, v.release);

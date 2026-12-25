@@ -18,6 +18,7 @@ test("macOS 离线安装、独立运行、共用运行时、回滚和完整性�
   const home = path.join(temp, "home");
   const root = path.join(home, "Library/Application Support/BlogSite");
   const entry = path.join(root, "bin", "blogsite");
+  const helper = path.join(root, "bin", "blogsite-keychain");
   const firstBundle = path.join(temp, "first-bundle");
   const secondBundle = path.join(temp, "second-bundle");
   const environment = {
@@ -42,6 +43,10 @@ test("macOS 离线安装、独立运行、共用运行时、回滚和完整性�
   assert.deepEqual(call(path.join(firstBundle, "install"), ["add"]), { installed: "fixture-1" });
   await assert.rejects(lstat(path.join(root, "current")), { code: "ENOENT" });
   assert.deepEqual(call(path.join(firstBundle, "install"), ["activate", "fixture-1"]), { active: "fixture-1" });
+  assert.equal(execFileSync(helper, [], {
+    input: JSON.stringify({ operation: "selftest", account: "publisher" }),
+    env: environment, encoding: "utf8", timeout: 10_000,
+  }), "");
   await rename(firstBundle, firstBundle + "-moved");
   const stat = await lstat(entry);
   assert.equal(stat.isFile(), true);
@@ -86,6 +91,10 @@ test("macOS 离线安装、独立运行、共用运行时、回滚和完整性�
   const plan = call(entry, ["plan", "--state", state, "--site-only"]);
   const built = call(entry, ["build", "--state", state, "--plan", plan.planId, "--input-digest", plan.inputDigest]);
   assert.equal(built.checks.routes > 0, true);
+  const bundleScript = await readFile(path.join(compiled, "publisher/site/client.js"));
+  const deliveredScript = await readFile(path.join(state, plan.planId, "build/public/static/blogsite.js"));
+  assert.equal(createHash("sha256").update(deliveredScript).digest("hex"),
+    createHash("sha256").update(bundleScript).digest("hex"));
 
   const next = call(entry, ["plan", "--state", state, "--site-only"]);
   const buildNext = () => call(entry, ["build", "--state", state, "--plan", next.planId, "--input-digest", next.inputDigest]);

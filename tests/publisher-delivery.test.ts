@@ -6,7 +6,8 @@ import path from "node:path";
 import test, { type TestContext } from "node:test";
 import { inventory } from "../publisher/files";
 import type { Snapshot, Target } from "../publisher/protocol";
-import { createDelivery, createRehearsalDelivery } from "../publisher/v2/delivery";
+import { createDelivery, createPublicReader, createRehearsalDelivery } from "../publisher/v2/delivery";
+import { createLoginDelivery } from "../publisher/v2/login";
 import { GitHubPages } from "../publisher/v2/pages";
 import { GitDelivery, deliveryDirectory, rehearsalRemote } from "../publisher/v2/delivery-git";
 import type { DeliveryInput } from "../publisher/v2/ports";
@@ -17,6 +18,39 @@ const rehearsal: Target = { repository: "example/demo", branch: "gh-pages", base
 const github: Target = { repository: "Example/Demo", branch: "gh-pages", baseUrl: "https://example.github.io/Demo/" };
 const commit = "a".repeat(40);
 const testToken = "github_pat_" + "test".repeat(8);
+
+test("公开基准读取不继承写权限，现有登录仅限显式配置的固定目标", async t => {
+  const f = await fixture(t);
+  const directory = path.join(f.dir, "reader");
+  const reader = await createPublicReader({ directory, target: productionTarget });
+  await assert.rejects(reader.checkWriter!(commit), { code: "LIVE_ACCEPTANCE_READ_ONLY" });
+  await assert.rejects(reader.push("f".repeat(40), commit), { code: "LIVE_ACCEPTANCE_READ_ONLY" });
+  await assert.rejects(reader.prepare(f.input), { code: "LIVE_ACCEPTANCE_READ_ONLY" });
+  await assert.rejects(createLoginDelivery({ directory, target: github }, "approvedProduction"),
+    { code: "LIVE_ACCEPTANCE_TARGET_INVALID" });
+});
+
+test("写入启用要求身份有目标仓库权限，公开可读的仓库或错误登录不足以启用", async () => {
+  const ready = async (status: number, metadata: object) => {
+    const pages = new GitHubPages(github, testToken, {
+      fetch: async (input, options) => {
+        assert.equal(new Headers(options?.headers).get("Authorization"), "Bearer " + testToken);
+        const path = new URL(String(input)).pathname;
+        if (path === "/repos/Example/Demo/pages") return Response.json(goodConfig);
+        assert.equal(path, "/repos/Example/Demo");
+        return Response.json(metadata, { status });
+      },
+    });
+    return pages.checkWriter();
+  };
+  const ok = { full_name: github.repository, permissions: { push: true } };
+  await ready(200, ok);
+  for (const bad of [{ full_name: github.repository }, { ...ok, permissions: { push: false } },
+    { ...ok, archived: true }, { ...ok, full_name: "Other/Demo" }]) {
+    await assert.rejects(ready(200, bad), { code: "DELIVERY_AUTH_REQUIRED" });
+  }
+  await assert.rejects(ready(401, {}), { code: "DELIVERY_AUTH_REQUIRED" });
+});
 
 function localGit(cwd: string, args: string[], input?: string) {
   const result = spawnSync("/usr/bin/git", args, {
@@ -88,6 +122,8 @@ test("隔离 bare 仓库精确写入冻结产物，普通快进并以只读演�
 test("纠正提交继续核对未核验父版本退出的独占附件", async t => {
   const f = await fixture(t);
   const git = new GitDelivery(await deliveryDirectory(path.join(f.dir, "audit")), await rehearsalRemote(f.remote));
+  await git.checkWriter(f.parent);
+  assert.equal(await git.head(), f.parent);
   const asset = "images/exclusive.svg";
   await mkdir(path.join(f.publicDir, "images"));
   await writeFile(path.join(f.publicDir, asset), "<svg/>");

@@ -22,6 +22,7 @@ int main(void) {
     NSRegularExpression *pattern = [NSRegularExpression
       regularExpressionWithPattern:@"\\A[A-Za-z0-9][A-Za-z0-9_:-]{0,239}\\z" options:0 error:nil];
     if ([pattern firstMatchInString:account options:0 range:NSMakeRange(0, account.length)] == nil) return Failure;
+    if ([operation isEqualToString:@"selftest"]) return 0;
 
     // Keep a short-process RPC from prompting for an unlock or changing Keychain permissions.
 #pragma clang diagnostic push
