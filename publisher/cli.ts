@@ -14,7 +14,22 @@ pnpm publisher export --state <目录> --out <新目录>
 pnpm publisher plan --state <目录> (--package <交接包目录> | --site-only)
 pnpm publisher build --state <目录> --plan <计划> --input-digest <摘要>
 pnpm publisher preview --state <目录> --plan <计划> --input-digest <摘要> [--port <端口>]
-本工具不读取私人 Vault，不提交、推送或部署。预览仅监听本机，按 Ctrl+C 停止。`;
+以上 v1 操作仅供本机预演，不推送。预览仅监听本机，按 Ctrl+C 停止。
+
+Publisher v2 · 在指定 Mac 按次启动
+blogsite rpc                         读入一帧已配对请求
+blogsite v2 describe                 查询本机维护状态
+blogsite v2 pair invite              发放本站的一次性邀请码
+blogsite v2 pair revoke --client-id <客户端>
+blogsite v2 baseline [--page /n/a/]
+blogsite v2 plan --intent content --package <交接包>
+blogsite v2 plan --intent site
+blogsite v2 preview --plan <计划> --input-digest <摘要>
+blogsite v2 preview close --plan <计划>
+blogsite v2 status --request-id <原请求>
+blogsite v2 verify --request-id <原请求>
+blogsite v2 backup status --release <正式版本>
+正式交付、接管、核验和应急恢复见 docs/publisher-v2.md。工具不读取私人 Vault。`;
 
 async function main(command: string, args: string[]) {
   const str = { type: "string" } as const;
@@ -93,7 +108,10 @@ async function main(command: string, args: string[]) {
 }
 
 const [, , command, ...args] = process.argv;
-if (!command || ["help", "-h", "--help"].includes(command)) {
+if (command === "rpc" || command === "v2" || command === "_publisher-task") {
+  const { runCLI } = await import("./v2/cli");
+  await runCLI(command, args);
+} else if (!command || ["help", "-h", "--help"].includes(command)) {
   console.log(usage);
 } else {
   try {
