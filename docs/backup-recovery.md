@@ -64,6 +64,8 @@ blogsite v2 restore prepare --from "$export_dir" --digest "$recovery_digest" --o
 blogsite v2 restore verify --from "$new_dir" --digest "$recovery_digest"
 ```
 
+三条 `restore` 命令返回的 `pages` 统计已核验快照中的全部页面，包含未列出页面。`receipt.json` 中的 `pages` 仅记录本批变更，首次接管已有站点时可以为空。
+
 保留独立的配置与凭据获取步骤。`recovery.json` 记录恢复包格式 1、包摘要和逐文件摘要。`content/` 保存完整公开快照，`artifact/manifest.json` 和 `artifact/public/` 保存冻结产物清单和字节。`receipt.json`、`build.json`、`evidence.json` 保存本次发布的有限证据。重新配对、启用交付和接管由维护者通过对应入口执行。
 
 ### 在全新的 Mac 上应急导出

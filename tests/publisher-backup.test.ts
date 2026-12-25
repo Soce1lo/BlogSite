@@ -146,6 +146,27 @@ test("恢复包固定完整公开快照和真实发布标识，空白恢复不�
   await assert.rejects(prepareRecoveryPackage(input.output, path.join(dir, "other"), "f".repeat(64)));
 });
 
+test("接管时没有变更页，恢复检查、预备和验证仍报告完整快照页数", async (t) => {
+  const dir = await temporary(t);
+  const input = await fixture(dir);
+  input.receipt.pages = [];
+  input.receipt.baseRelease = release;
+  input.build.candidateDigest = input.receipt.snapshotDigest;
+  const { recoveryDigest } = await createRecoveryPackage(input);
+  const out = path.join(dir, "prepared");
+  for (const [action, values] of [
+    ["inspect", { from: input.output }],
+    ["prepare", { from: input.output, digest: recoveryDigest, out }],
+    ["verify", { from: out, digest: recoveryDigest }],
+  ] as const) {
+    const result = await recoveryCommand(action, values);
+    assert.ok("pages" in result);
+    assert.equal(result.pages, 1, action);
+  }
+  const restored = await verifyRecoveryPackage(out, recoveryDigest);
+  assert.deepEqual(restored.receipt.pages, []);
+});
+
 test("恢复包拒绝缺件、附加文件与目录、软硬链接和篡改", async (t) => {
   const dir = await temporary(t);
   const input = await fixture(dir);

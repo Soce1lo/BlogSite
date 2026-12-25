@@ -225,7 +225,7 @@ export async function recoveryCommand(action: string, values: Values, stdin: Asy
     artifactDigest: receipt.artifactDigest,
     verifiedAt: receipt.verifiedAt,
     rehearsal: evidence.warnings.includes("REHEARSAL_ONLY"),
-    pages: receipt.pages.length,
+    pages: recovered.pageCount,
     files: Object.keys(recovered.files).length,
   };
 }
