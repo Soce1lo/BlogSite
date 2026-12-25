@@ -257,7 +257,10 @@ export async function verifyRecoveryPackage(directory: string, expected?: string
       if (name !== ".nojekyll") ensure(covered.has("/" + name), "BASE_MISMATCH");
     }
   }
-  return { packageVersion: 1 as const, recoveryDigest, receipt, build, evidence, artifact, files };
+  return {
+    packageVersion: 1 as const, recoveryDigest, receipt, build, evidence, artifact, files,
+    pageCount: snapshot.pages.length,
+  };
 }
 
 export const inspectRecoveryPackage = (directory: string) => verifyRecoveryPackage(directory);
