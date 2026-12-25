@@ -8,6 +8,7 @@ import { merge } from "./plan";
 import { digest, ensure, protocolVersion, root, sha256, type Bundle } from "./protocol";
 import { bodyOf, loadBundle, pageInfo, saveBundle } from "./snapshot";
 import pin from "./quartz-version.json" with { type: "json" };
+import { installedBuilderDigest } from "./v2/install-identity";
 
 export async function builderInputs() {
   // Discover local transitive imports from both entrypoints. Keep npm packages bound to the
@@ -39,6 +40,8 @@ export async function builderInputs() {
 }
 
 export async function builderDigest() {
+  const installed = await installedBuilderDigest(root);
+  if (installed) return digest({ installed });
   const inputs = await builderInputs();
   const hashes = await Promise.all(
     inputs.map(async (name) => [name, sha256(await readFile(path.join(root, name)))]),
