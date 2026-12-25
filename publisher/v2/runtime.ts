@@ -5,7 +5,8 @@ import { ensure, digest, sha256 } from "../protocol";
 import { outsideLibrary, storage } from "../files";
 import { productionTarget, trialTarget } from "../site/engagement";
 import { createDeviceStore } from "./device";
-import { createDelivery, createRehearsalDelivery } from "./delivery";
+import { createDelivery, createPublicReader, createRehearsalDelivery } from "./delivery";
+import { createLoginDelivery } from "./login";
 import { createIsolatedTestCredentialStore, createKeychainStore, privateDirectory } from "./keychain";
 import { Journal, requireState, type Site } from "./journal";
 import type { Runtime } from "./jobs";
@@ -94,7 +95,12 @@ export function runtime(home: Home, site: Site | undefined = home.journal.site()
         ensure(site.remote && path.isAbsolute(site.remote), "INVALID_REQUEST");
         return createRehearsalDelivery({ ...options, remote: site.remote });
       }
+      if (site.githubIdentity === "github-cli") {
+        requireState(production, "TARGET_MISMATCH");
+        return createLoginDelivery(options, "approvedProduction");
+      }
       const token = await credentials.get("github:" + digest(site.target));
+      if (!token && !site.enabled) return createPublicReader(options);
       requireState(token, "DELIVERY_AUTH_REQUIRED");
       return createDelivery({ ...options, token });
     },

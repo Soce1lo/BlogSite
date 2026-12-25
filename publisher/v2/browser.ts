@@ -18,11 +18,31 @@ export class BrowserVerificationError extends DeliveryError {
   }
 }
 
-function classifyExternal(url: URL) {
+function isGiscusWidget(url: URL) {
+  return url.origin === comments && /^\/[a-z\d-]+\/widget$/iu.test(url.pathname);
+}
+
+export function isPublicGiscusRead(url: URL, method: string, resourceType: string) {
+  if (url.origin !== comments || url.username || url.password || method !== "GET") return false;
+  if (resourceType === "document") return isGiscusWidget(url);
+  if (url.search) return false;
+  if (resourceType === "script") {
+    return url.pathname === "/client.js" ||
+      /^\/_next\/static\/chunks\/(?:pages\/)?[\w.-]+\.js$/u.test(url.pathname) ||
+      /^\/_next\/static\/[\w-]+\/_(?:build|ssg)Manifest\.js$/u.test(url.pathname);
+  }
+  return resourceType === "stylesheet" && (
+    url.pathname === "/default.css" ||
+    /^\/_next\/static\/css\/[\w-]+\.css$/u.test(url.pathname) ||
+    /^\/themes\/noborder_(?:light|dark)\.css$/u.test(url.pathname)
+  );
+}
+
+function classifyExternal(url: URL, request: Request) {
   if (url.origin === analytics && url.pathname.startsWith("/counter/") && /\.json$/u.test(url.pathname) && !url.search) {
     return "THIRD_PARTY_ANALYTICS_UNAVAILABLE";
   }
-  if (url.origin === comments && (url.pathname === "/client.js" || /^\/[a-z\d-]+\/widget$/iu.test(url.pathname))) {
+  if (isPublicGiscusRead(url, request.method(), request.resourceType())) {
     return "THIRD_PARTY_COMMENTS_UNAVAILABLE";
   }
   return undefined;
@@ -51,6 +71,7 @@ export async function verifyBrowser(
   const warnings = new Set<string>();
   let broken = false;
   const interrupted = new Set<string>();
+  let activeCommentsContext: BrowserContext | undefined;
   let check = "browser-setup";
   const visible = input.candidate.pages.filter((page) => page.visibility === "public");
   const hidden = input.candidate.pages.filter((page) => page.visibility === "unlisted");
@@ -69,12 +90,13 @@ export async function verifyBrowser(
     const url = new URL(request.url());
     if (url.origin === base.origin) broken = true;
     else {
-      const warning = classifyExternal(url);
+      const warning = classifyExternal(url, request);
       if (warning && options.allowThirdParty !== false) warnings.add(warning);
     }
   }
 
   async function observer(context: BrowserContext) {
+    await context.routeWebSocket("**/*", (route) => route.close());
     await context.route("**/*", async (route) => {
       const request = route.request();
       const url = new URL(request.url());
@@ -84,24 +106,33 @@ export async function verifyBrowser(
         // Even if a browser loses its webdriver flag, synthetic tests cannot count visits.
         return route.abort();
       }
-      const warning = classifyExternal(url);
+      const warning = classifyExternal(url, request);
       if (warning && options.allowThirdParty === false) {
         warnings.add("THIRD_PARTY_CHECK_SKIPPED");
         return route.abort();
       }
+      if (url.origin === comments && activeCommentsContext !== context) return route.abort("aborted");
       if (warning && request.method() === "GET") {
         try {
-          const response = await route.fetch({ maxRedirects: 0, timeout: 5_000 });
+          const headers = await request.allHeaders();
+          delete headers.cookie;
+          delete headers.authorization;
+          delete headers["proxy-authorization"];
+          const response = await route.fetch({ headers, maxRedirects: 0, timeout: 5_000 });
           if (response.ok()) return route.fulfill({ response });
         } catch {
           // An optional integration cannot prevent authorization of verified first-party files.
         }
-        warnings.add(warning);
+        if (url.origin !== comments || activeCommentsContext === context) warnings.add(warning);
         return route.abort();
       }
       if (url.origin === comments || url.origin === analytics || url.hostname === "avatars.githubusercontent.com") {
         return route.abort();
       }
+      // The iframe's fallback indicator is dispensable and must remain blocked.
+      if (request.resourceType() === "image" &&
+        /^https:\/\/github\.githubassets\.com\/images\/mona-loading-(?:default|dark)\.gif$/u.test(url.href) &&
+        isGiscusWidget(new URL(request.frame().url()))) return route.abort();
       broken = true;
       return route.abort();
     });
@@ -253,6 +284,7 @@ export async function verifyBrowser(
 
       const commentsButton = page.locator("[data-comments-load]");
       if (input.intent !== "content" && options.allowThirdParty !== false && await commentsButton.isVisible()) {
+        activeCommentsContext = desktop;
         try {
           await commentsButton.click();
           await page.waitForFunction(() => {
@@ -263,6 +295,8 @@ export async function verifyBrowser(
           });
         } catch {
           warnings.add("THIRD_PARTY_COMMENTS_UNAVAILABLE");
+        } finally {
+          activeCommentsContext = undefined;
         }
       }
     }

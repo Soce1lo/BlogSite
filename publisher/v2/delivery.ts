@@ -13,6 +13,15 @@ import type { Delivery, Evidence } from "./ports";
 
 export { DeliveryError } from "./delivery-artifact";
 
+export async function createPublicReader(config: { directory: string; target: Target }): Promise<Delivery> {
+  const target = githubTarget(config.target);
+  const git = new GitDelivery(await deliveryDirectory(config.directory), {
+    url: "https://github.com/" + target.repository + ".git", repository: target.repository + ".git",
+    protocol: "https", readOnly: true,
+  });
+  return createGitHubDeliveryPort(target, git, new GitHubPages(target, undefined, { fetch: globalThis.fetch }), true);
+}
+
 export async function createDelivery({ directory, target, token }: {
   directory: string;
   target: Target;
@@ -27,6 +36,11 @@ export async function createDelivery({ directory, target, token }: {
 export function createGitHubDeliveryPort(trusted: Target, git: GitDelivery, pages: GitHubPages, readOnly = false): Delivery {
   return {
     head: () => git.head(),
+    async checkWriter(expectedHead) {
+      requireDelivery(!readOnly, "LIVE_ACCEPTANCE_READ_ONLY");
+      await pages.checkWriter();
+      await git.checkWriter(expectedHead);
+    },
     async prepare(input) {
       requireDelivery(!readOnly, "LIVE_ACCEPTANCE_READ_ONLY");
       assertDeliveryInput(input, trusted);

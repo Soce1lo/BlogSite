@@ -86,7 +86,7 @@ export class GitHubPages {
     requireDelivery(now < deadline, "PAGES_DEPLOYMENT_TIMEOUT");
     try {
       const response = await this.fetcher(
-        `https://api.github.com/repos/${this.target.repository}/${endpoint}`,
+        `https://api.github.com/repos/${this.target.repository}${endpoint ? "/" + endpoint : ""}`,
         {
           headers: {
             Accept: "application/vnd.github+json",
@@ -143,6 +143,13 @@ export class GitHubPages {
       await this.config(deadline);
       return true;
     });
+  }
+
+  async checkWriter() {
+    const meta = object(await this.get("", this.now() + 15_000));
+    requireDelivery(meta.full_name === this.target.repository && object(meta.permissions).push === true &&
+      !meta.archived && !meta.disabled, "DELIVERY_AUTH_REQUIRED");
+    await this.verifyConfiguration();
   }
 
   private async poll<T>(deadline: number, check: () => Promise<T | null>) {

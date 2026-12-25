@@ -40,6 +40,7 @@ export interface DeliveryInput extends Artifact {
 }
 export interface Delivery {
   head(): Promise<string>;
+  checkWriter?(expectedHead: string): Promise<void>;
   prepare(input: DeliveryInput): Promise<string>;
   push(commit: string, expectedHead: string, onAttempt?: () => void): Promise<void>;
   verify(commit: string, input: DeliveryInput, onVerifying: () => void): Promise<Evidence>;

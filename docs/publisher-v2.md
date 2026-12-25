@@ -24,6 +24,18 @@ blogsite v2 baseline
 
 `manifest_sha256` 是内容清单文件的原始字节摘要，`artifact_digest` 是静态路径与各文件摘要映射的规范 JSON 摘要。接管会读取远端和正式网站，逐项核验。失败时保留现场，禁止把缺失、缓存或漂移的基准当作空站。接管本身不产生新提交。
 
+### 交付身份
+
+默认使用专仓令牌。没有令牌且交付已关闭时，工具仅可匿名读取公开信息，不会自动复用其他登录。公开读取不能证明有写入权限。仅当维护者明确授权使用本机已登录的 GitHub CLI，才可在已接管、交付关闭、没有未决任务的正式站执行以下独立选择。
+
+```sh
+blogsite v2 credential github-cli --mode production --repository "$repository" \
+  --base-url "$base_url" --confirm use-existing-login
+blogsite v2 describe
+```
+
+这个选项固定为正式仓库与 `gh-pages`，仅让 Git 使用官方凭据助手并查询必要的 GitHub API。GitHub 账号本身可能有更广权限。选定身份后仍须单独启用，插件请求不能切换身份。选择及启用前都会检查仓库权限、部署配置及 Git 的无写入推演。换回专仓令牌时先停用交付，再通过上面的标准输入入口配置。
+
 ### 单独核对构建程序
 
 首次导入历史静态树，或更新安装版本后，先制作纯站点计划。查看预览、影响项、站点前缀、未列出范围和全部摘要。
@@ -76,6 +88,8 @@ blogsite v2 reconcile --request-id "$request_id" --parent "$expected_head" --can
 ```
 
 已推送但核验失败时，使用 `blogsite v2 plan --intent recovery` 重新构建实际远端版本。要修改稿件或撤稿，附加经过核对的 `--package`。核对计划的预期父提交、实际差异、退出地址和公开许可，重新预览及确认。只追加新提交，不自动回退，也不把旧的私人内容或已经撤下的页面带回。
+
+若核验中令牌失效，在暂停交付且原进程已结束后可轮换同站点的专仓令牌。先查证原任务。只有已确认推送、等待纠正且远端仍是该提交时，才可在启用命令中额外提供 `--parent "$pushed_commit" --confirm continue-recovery`。此操作保留待核验任务和最近可信基准，不会解锁普通内容提交或重复推送。
 
 ## 异机重建
 

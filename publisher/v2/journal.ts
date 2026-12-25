@@ -38,6 +38,7 @@ export function safeCode(err: unknown) {
 export type Site = {
   siteId: string; target: Target; mode: "rehearsal" | "trial" | "production";
   enabled: boolean; sourceCommit: string; remote?: string;
+  githubIdentity?: "github-cli";
   backup?: Omit<ResticConfig, "password">;
 };
 export type Base = {
@@ -109,6 +110,10 @@ export class Journal {
       const old = this.site();
       if (old) requireState(digest([old.target, old.siteId, old.mode, old.remote]) ===
         digest([site.target, site.siteId, site.mode, site.remote]), "TARGET_MISMATCH");
+      if (old?.githubIdentity !== site.githubIdentity) {
+        requireState(old && !old.enabled && !site.enabled && !this.held() && site.mode === "production",
+          "UNAUTHORIZED");
+      }
       if (old?.backup) {
         const oldLocation = old.backup.location;
         const next = site.backup?.location;

@@ -8,6 +8,7 @@ import { catalog, slug, type Catalog } from "./site/catalog";
 import { decorate } from "./site/decorate";
 import { escape } from "./site/layout";
 import { listed } from "./snapshot";
+import { readInstalledBuildIdentity } from "./v2/install-identity";
 
 async function theme(output: string) {
   const dist = path.join(output, "static");
@@ -39,14 +40,21 @@ async function theme(output: string) {
     await copyFile(path.join(root, "deploy/microlight/site", from), path.join(dist, to));
   }
   await copyFile(path.join(root, "publisher/site/theme.css"), path.join(dist, "blogsite.css"));
-  await build({
-    entryPoints: [path.join(root, "publisher/site/client.ts")],
-    outfile: path.join(dist, "blogsite.js"),
-    target: "es2022",
-    bundle: true,
-    minify: true,
-    logLevel: "silent",
-  });
+  const client = path.join(dist, "blogsite.js");
+  if (await readInstalledBuildIdentity(root)) {
+    // The signed-off distribution already bundled this script. Re-minifying
+    // it would produce a different artifact for the same approved snapshot.
+    await copyFile(path.join(root, "publisher/site/client.js"), client);
+  } else {
+    await build({
+      entryPoints: [path.join(root, "publisher/site/client.ts")],
+      outfile: client,
+      target: "es2022",
+      bundle: true,
+      minify: true,
+      logLevel: "silent",
+    });
+  }
 }
 
 async function feeds(output: string, site: Catalog, bundle: Bundle) {

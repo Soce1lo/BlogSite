@@ -120,12 +120,18 @@ async function pack(version, output) {
         "/usr/bin/xcrun",
         ["clang", "-arch", process.arch === "x64" ? "x86_64" : "arm64", "-O2", "-Wall", "-Wextra", "-Werror",
           "-fobjc-arc", "-framework", "Foundation", "-framework", "Security", "-mmacosx-version-min=13.0",
-          "-Wl,-no_uuid", path.join(root, "publisher/v2/install-keychain.m"), "-o", keychain],
+          path.join(root, "publisher/v2/install-keychain.m"), "-o", keychain],
         { stdio: "pipe", env: { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", HOME: compiler, TMPDIR: compiler } },
       );
     } finally {
       await rm(compiler, { recursive: true, force: true });
     }
+    // A successful link and a matching hash do not prove dyld can start the
+    // helper on this Mac. Test the actual pipe without opening a keychain.
+    execFileSync(keychain, [], {
+      input: JSON.stringify({ operation: "selftest", account: "publisher" }),
+      stdio: ["pipe", "pipe", "pipe"], timeout: 10_000,
+    });
     await copyQuartz(modules);
     await copy(await installedNpmPackage("playwright-core"), path.join(modules, "playwright-core"));
     const katex = await installedNpmPackage("katex");
@@ -152,7 +158,7 @@ async function pack(version, output) {
       bundle: true,
       platform: "browser",
       target: "es2022",
-      outfile: path.join(app, "publisher/site/client.ts"),
+      outfile: path.join(app, "publisher/site/client.js"),
       minify: true,
       logLevel: "silent",
     });
