@@ -30,10 +30,12 @@ test("package scripts 使用本地 TypeScript 实现", () => {
     packageJson.scripts["check:publish"],
     "tsx scripts/check-publish-content.ts",
   );
-  assert.equal(
-    packageJson.scripts["prepare:publish"],
-    "pnpm sync:vault && pnpm check:publish && pnpm build",
-  );
+  assert.equal(packageJson.scripts["prepare:publish"], "pnpm build");
+  assert.equal(packageJson.scripts["build:astro"], "astro check && astro build");
+  for (const script of ["build", "dev", "preview"]) {
+    assert.match(packageJson.scripts[script], /publisher\/site-command\.ts/);
+    assert.doesNotMatch(packageJson.scripts[script], /sync:vault|astro /);
+  }
 });
 
 test("GitHub Actions 不读取或同步 Vault", () => {

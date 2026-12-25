@@ -1,4 +1,5 @@
 import about from "../../src/data/about.json" with { type: "json" };
+import { groupProjects } from "../../src/data/project-groups";
 import { siteProfile } from "../../src/data/site-profile";
 import { tagId } from "../../src/lib/tags";
 import { type Page } from "../protocol";
@@ -109,7 +110,7 @@ export function layout(site: Catalog, route: string, headings: Heading[]) {
     <details open><summary>星垣</summary>
       <div class="portals">${link("/reading/", "视界")}${link("/tags/", "流光")}${link("/explore/", "专题")}${link("/about/", "关于")}</div>
     </details>
-    <details open><summary>流新</summary><ul class="latest">${fresh
+    <details id="output-heading" open><summary>流新</summary><ul class="latest">${fresh
       .map((p) => `<li>${note(p)}<time>${modified(p)}</time></li>`)
       .join("")}</ul></details>
     </nav>`;
@@ -126,7 +127,7 @@ export function layout(site: Catalog, route: string, headings: Heading[]) {
       ? `${graph}
     <section class="encounter"><header>拾遗<button id="shuffle" aria-label="换一批内容">${icon("shuffle")}</button></header>
       <ul id="picks">${direct(visible.slice(-3))}</ul></section>
-    <section><header>寻径</header><div class="portals">${Object.entries(collections)
+    <section><header id="archive-heading">寻径</header><div class="portals">${Object.entries(collections)
       .map(([id, label]) => link("/" + id + "/", label))
       .join("")}
       <a href="https://github.com/Soce1lo" rel="noreferrer">GitHub ↗</a>
@@ -179,7 +180,14 @@ export function layout(site: Catalog, route: string, headings: Heading[]) {
       <time>${p.firstPublished}</time>${note(p)}<p>${escape(p.description ?? "")}</p></li>`,
       )
       .join("")}</ol>`;
-  const topicLinks = threads.map((t) => link(`/explore/${t.id}/`, t.label)).join("");
+  const topicLinks = threads
+    .map(
+      (
+        t,
+      ) => `<a class="internal" id="thread-${t.id}" href="${href(`/explore/${t.id}/`)}" data-no-popover="true">
+      <span id="lab-panel-${t.id}"><span id="lab-panel-heading-${t.id}">${escape(t.label)}</span></span></a>`,
+    )
+    .join("");
   const featured = site.featured.length ? site.featured : fresh.slice(0, 3);
 
   function home() {
@@ -190,12 +198,12 @@ export function layout(site: Catalog, route: string, headings: Heading[]) {
     }));
     return `<div class="home"><h1>${escape(siteProfile.title)}</h1>
       <div class="intro">
-        <div class="profile"><img src="${href("/static/icon.png")}" width="68" height="68" alt="Soce1lo">
+        <div class="profile" id="notebook-heading"><img src="${href("/static/icon.png")}" width="68" height="68" alt="Soce1lo">
           <strong>Soce1lo</strong><span>软件工程师</span>
           <div>${link("/reading/", visible.length + " 篇章")}${link("/tags/", site.tags.length + " 标签")}<a data-router-ignore href="${href("/rss.xml")}">RSS</a></div>
         </div>
-        <section class="compass"><h2>当前关注</h2><p>${escape(siteProfile.now.text)}</p>
-          <div class="chips">${topicLinks || link("/explore/", "浏览全部")}</div>
+        <section class="compass"><h2 id="lab-map-heading">当前关注</h2><p>${escape(siteProfile.now.text)}</p>
+          <div id="threads-heading" class="chips">${topicLinks || link("/explore/", "浏览全部")}</div>
         </section>
       </div>
       <section><h2><button data-open="distribution" aria-label="查看星域内容分布">星域 <span>↗</span></button></h2>
@@ -212,7 +220,7 @@ export function layout(site: Catalog, route: string, headings: Heading[]) {
             `<div>${link(d.permalink, d.path[0])}<meter value="${d.count}" max="${visible.length}"></meter>${d.count}</div>`,
         )
         .join("")}</dialog>
-      <section><h2>推荐阅读</h2>${list(featured)}</section></div>`;
+      <section><h2 id="selected-heading">推荐阅读</h2>${list(featured)}</section></div>`;
   }
 
   function section() {
@@ -239,7 +247,7 @@ export function layout(site: Catalog, route: string, headings: Heading[]) {
       ${[about.trace, about.writing]
         .map(
           (group) =>
-            `<h2>${escape(group.title)}</h2>${group.steps
+            `<h2${group === about.trace ? ' id="about-trace-heading"' : ""}>${escape(group.title)}</h2>${group.steps
               .map((s) => `<p><b>${escape(s.title)}</b>　${escape(s.description)}</p>`)
               .join("")}`,
         )
@@ -285,11 +293,23 @@ export function layout(site: Catalog, route: string, headings: Heading[]) {
       return `${heading}<p>${escape(thread.description)}</p>
       ${
         thread.readingOrder.length
-          ? `<h2>初读顺序</h2><ol>${thread.readingOrder
+          ? `<h2 id="thread-reading-heading">初读顺序</h2><ol>${thread.readingOrder
               .map(({ label, page }) => `<li>${escape(label)} · ${note(page)}</li>`)
-              .join("")}</ol><h2>全部文章</h2>`
-          : ""
+              .join("")}</ol><h2 id="thread-entries-heading">全部文章</h2>`
+          : '<h2 id="thread-entries-heading">全部文章</h2>'
       }${list(thread.entries)}`;
+    if (route === "/projects/") {
+      const projects = visible.filter((p) => p.collection === "projects");
+      return (
+        heading +
+        groupProjects(projects, (p) => p.topic)
+          .map(
+            (group) =>
+              `<section><h2 id="project-group-${group.id}">${escape(group.label)}</h2>${list(group.entries)}</section>`,
+          )
+          .join("")
+      );
+    }
     return heading + list(visible.filter((p) => `/${p.collection ?? "notes"}/` === route));
   }
   return { left, right, before, after, dialogs, section: section() };

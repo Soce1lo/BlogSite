@@ -56,9 +56,14 @@ test("发布配置不包含本机绝对路径", () => {
   assert.doesNotMatch(config, /\/Users\//, "发布配置不得包含本机绝对路径");
 });
 
-test("CI 构建但不读取或同步 Vault", () => {
+test("Astro 日落后仅保留兼容性构建，源码分支不再部署网站", () => {
   const workflow = readFileSync(".github/workflows/deploy.yml", "utf8");
-  assert.match(workflow, /pnpm build/);
+  assert.match(workflow, /pnpm build:astro/);
+  assert.doesNotMatch(workflow, /deploy-pages|upload-pages-artifact|pages:\s*write|id-token:\s*write|^\s*push:/m);
+  const quartz = readFileSync(".github/workflows/publisher.yml", "utf8");
+  assert.match(quartz, /pnpm test:quartz/);
+  assert.match(quartz, /^\s*-\s*run:\s*pnpm build\s*$/m);
+  assert.doesNotMatch(quartz, /deploy-pages|upload-pages-artifact|pages:\s*write|id-token:\s*write|sync:vault|BLOGSITE_VAULT_PATH/);
   assert.doesNotMatch(workflow, /sync:vault/);
   assert.doesNotMatch(workflow, /KnowledgeVault|Obsidian Vault/);
 });

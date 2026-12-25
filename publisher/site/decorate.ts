@@ -3,6 +3,7 @@ import { ensure } from "../protocol";
 import { listed } from "../snapshot";
 import { type Catalog } from "./catalog";
 import { layout, type Heading } from "./layout";
+import { engagement } from "./engagement";
 
 type Element = Dom["element"];
 function elements(parent: Dom["parentNode"], found: Element[] = []) {
@@ -82,6 +83,7 @@ export function decorate(
   };
   const head = find("head");
   const body = find("body");
+  set(find("main"), "id", "main-content");
   const base = site.href("/");
   head.childNodes = head.childNodes.filter(
     (child) =>
@@ -95,10 +97,17 @@ export function decorate(
   const article = find("article");
   const headings = headingList(article, site.routes.get(route)!);
   const slots = layout(site, route, headings);
+  const services = engagement(site.target, route, page);
+  insert(head, services.head);
   insert(find("aside", "left"), slots.left);
   insert(find("aside", "right"), slots.right);
   insert(find("div", "popover-hint"), slots.before);
-  insert(find("div", "page-footer"), slots.after);
+  if (services.pageCount) {
+    const meta = elements(body).find((el) => get(el, "class") === "meta");
+    ensure(meta, "BUILD_FAILED");
+    insert(meta, services.pageCount);
+  }
+  insert(find("div", "page-footer"), slots.after + services.footer);
   if (slots.section !== undefined) insert(article, slots.section, true);
   insert(body, slots.dialogs);
   set(body, "data-route", route);

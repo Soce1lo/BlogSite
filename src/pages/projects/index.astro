@@ -1,25 +1,13 @@
 ---
 import { getCollection } from "astro:content";
+import { groupProjects } from "../../data/project-groups";
 import ContentList from "../../components/ContentList.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { isPublicEntry, sortNewestFirst } from "../../lib/content";
 
 const entries = (await getCollection("projects")).filter(isPublicEntry).sort(sortNewestFirst);
 
-const groups = [
-  { id: "programming", label: "C 编程与软件设计", topics: ["C", "Algorithms", "Design Patterns"] },
-  { id: "embedded-systems", label: "嵌入式与系统实验", topics: ["嵌入式与系统实验"] },
-  { id: "investment", label: "投资学习", topics: ["投资学习"] },
-].map((group) => ({ ...group, entries: [] as typeof entries }));
-const otherGroup = { id: "other", label: "其他项目", entries: [] as typeof entries };
-
-for (const entry of entries) {
-  const topic = entry.data.topic;
-  const group = groups.find(({ topics }) => topic && topics.includes(topic)) ?? otherGroup;
-  group.entries.push(entry);
-}
-
-const visibleGroups = [...groups, otherGroup].filter((group) => group.entries.length > 0);
+const visibleGroups = groupProjects(entries, (entry) => entry.data.topic);
 ---
 
 <BaseLayout title="项目" description="Soce1lo 的公开项目与阶段复盘。">

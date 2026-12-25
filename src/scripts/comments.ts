@@ -1,6 +1,6 @@
 import { isGiscusMessage } from "../lib/engagement";
 
-export function initializeComments(): void {
+export function initializeComments(signal?: AbortSignal): void {
   const section = document.querySelector<HTMLElement>("[data-github-comments]");
   const button = section?.querySelector<HTMLButtonElement>("[data-comments-load]");
   const status = section?.querySelector<HTMLElement>("[data-comments-status]");
@@ -16,7 +16,7 @@ export function initializeComments(): void {
   let client: HTMLScriptElement | undefined;
   let sentTheme = "";
   const theme = () => {
-    const preference = document.documentElement.dataset.theme;
+    const preference = document.documentElement.getAttribute("saved-theme") ?? document.documentElement.dataset.theme;
     const dark = preference === "dark" || (preference !== "light" && media.matches);
     const fallback = dark ? "noborder_dark" : "noborder_light";
     // Local HTTP previews cannot rely on the custom stylesheet being deployed yet.
@@ -53,7 +53,7 @@ export function initializeComments(): void {
     button.hidden = true;
     status.hidden = true;
     updateTheme();
-  });
+  }, { signal });
 
   button.addEventListener("click", () => {
     if (loading) return;
@@ -86,15 +86,23 @@ export function initializeComments(): void {
       lang: "zh-CN",
       loading: "eager",
     });
-    client.addEventListener("error", fail, { once: true });
+    client.addEventListener("error", fail, { once: true, signal });
     timeout = setTimeout(fail, 15000);
     // Keep the script outside .giscus: the official client replaces that container's contents.
     section.append(client);
-  });
+  }, { signal });
 
-  new MutationObserver(updateTheme).observe(document.documentElement, {
+  const observer = new MutationObserver(updateTheme);
+  observer.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ["data-theme"],
+    attributeFilter: ["data-theme", "saved-theme"],
   });
-  media.addEventListener("change", updateTheme);
+  media.addEventListener("change", updateTheme, { signal });
+  signal?.addEventListener("abort", () => {
+    clearTimeout(timeout);
+    observer.disconnect();
+    client?.remove();
+    container.replaceChildren();
+    section.removeAttribute("data-initialized");
+  }, { once: true });
 }

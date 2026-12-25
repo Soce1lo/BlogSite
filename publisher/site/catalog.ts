@@ -130,6 +130,7 @@ export function catalog(bundle: Bundle) {
     );
   }
   return {
+    target,
     href,
     routes,
     current,

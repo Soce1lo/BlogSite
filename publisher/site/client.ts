@@ -1,5 +1,8 @@
 import type { Article } from "./catalog";
 import { graph } from "./graph";
+import { initializeComments } from "../../src/scripts/comments";
+import { initializeVisitors } from "../../src/scripts/visitors";
+import { shouldTrackVisit } from "../../src/lib/engagement";
 
 declare global {
   interface Window {
@@ -74,6 +77,17 @@ function directory(signal: AbortSignal) {
     const area = nav.getBoundingClientRect();
     if (box.bottom > area.bottom || box.top < area.top) nav.scrollTop += box.top - area.top - area.height / 2;
   }
+  // The previous homepage linked to its recent records directly. On phones the matching
+  // section now lives in the directory drawer, so a fragment alone cannot reveal it.
+  function revealRecent() {
+    if (location.hash !== "#output-heading" || document.body.dataset.route !== "/") return;
+    const recent = one<HTMLDetailsElement>("#output-heading")!;
+    if (compact.matches) reset(true);
+    recent.open = true;
+    nav.scrollTop += recent.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+  }
+  revealRecent();
+  window.addEventListener("hashchange", revealRecent, { signal });
 }
 
 function reader(signal: AbortSignal) {
@@ -384,6 +398,20 @@ document.addEventListener("nav", async () => {
   const lifecycle = new AbortController();
   const { signal } = lifecycle;
   window.addCleanup(() => lifecycle.abort());
+  // No third-party request from the local preview, mirrors, unlisted pages or 404.
+  const settings = one("[data-site-context]");
+  if (
+    settings &&
+    settings.dataset.path === location.pathname &&
+    shouldTrackVisit(location.href, settings.dataset.site ?? "", settings.dataset.production === "true")
+  ) {
+    const section = one("[data-github-comments]");
+    if (section) {
+      section.hidden = false;
+      initializeComments(signal);
+    }
+    if (settings.hasAttribute("data-visitor-analytics")) initializeVisitors(signal);
+  }
   directory(signal);
   reader(signal);
   explore(signal);

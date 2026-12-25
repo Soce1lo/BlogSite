@@ -1,6 +1,6 @@
 # 微光集 ECS 备用部署
 
-BlogSite 日常通过 Astro 和 GitHub Pages 发布静态内容。需要自托管 Quartz 前端、Go API、MySQL、Artalk 和 Nginx 时，可按本文恢复已在阿里云 ECS 运行的版本。
+BlogSite 日常使用标准 Quartz 5 和 GitHub Pages。此处仅记录此前的微光集定制版本。需要自托管 Quartz 前端、Go API、MySQL、Artalk 和 Nginx 时，可按本文恢复已在阿里云 ECS 运行的版本。
 
 ## 已部署版本
 

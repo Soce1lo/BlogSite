@@ -1,6 +1,9 @@
-name: Local publishing protocol and Quartz preview
+name: Verify Quartz 5 and publishing protocol
 
 on:
+  push:
+    branches: [main]
+  workflow_dispatch:
   pull_request:
     branches: [main]
     paths:
@@ -12,6 +15,12 @@ on:
       - "pnpm-lock.yaml"
       - "src/data/**"
       - "src/lib/**"
+      - "src/content/**"
+      - "src/scripts/**"
+      - "src/styles/**"
+      - "scripts/**"
+      - "public/**"
+      - "deploy/microlight/site/**"
 
 permissions:
   contents: read
@@ -35,3 +44,4 @@ jobs:
       - run: pnpm test
       - run: pnpm publisher:setup
       - run: pnpm test:quartz
+      - run: pnpm build

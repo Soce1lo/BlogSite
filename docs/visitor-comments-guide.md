@@ -1,19 +1,19 @@
 # 访问次数与 GitHub 评论
 
-本站继续由 GitHub Pages 托管静态文件，不增加服务器或数据库。GoatCounter 提供访问统计，giscus 将文章留言保存在 GitHub Discussions。两项服务独立配置，默认关闭。
+本站继续由 GitHub Pages 托管静态文件，不增加服务器或数据库。GoatCounter 提供访问统计，giscus 将文章留言保存在 GitHub Discussions。正式 Quartz 站点沿用已核验的公开服务标识，见 [站点配置](../publisher/site/engagement.ts)。仅匹配正式目标的公开页面具备互动入口，浏览器还会核对正式路径与来源。每次站内切页都会清理之前的监听器。
 
 ## 页面与数据边界
 
 - 文章发布日期旁显示单页访问次数，页脚显示全站累计访问次数；首页主体、导航、列表不变。
 - 只有取得有效数字才显示计数；404、超时、接口关闭或错误都不显示假零值。次数沿用 GoatCounter 的 Sessions 设置口径，不表示精确人数；公开计数最多缓存四小时。
-- 统计只在生产构建且浏览器 origin 与 `SITE_URL` 一致时记录。开发和本地生产预览不记录访问；配置后读取公开计数仍会请求 GoatCounter。
+- 统计只在生产构建且浏览器 origin 与 `SITE_URL` 一致时记录。Quartz 本机预览不请求统计或评论服务。
 - 只记录页面 pathname，不记录查询字符串或片段；来源只保留 origin，不发送来源路径和查询。不要向服务提供私有来源路径。
 - 上报使用 GoatCounter 官方稳定的像素接口，不加载其 `count.js`（该脚本会另外上报查询字段 `q`）。最终请求只包含路径、公开标题、来源 origin 与缓存随机值；不采集屏幕尺寸或点击事件，已知 WebDriver 与嵌入预览不计数。此方式仍不能保证识别所有机器人。
 - `unlisted`、草稿和 404 页面不启用统计、计数或评论。公开文章的 `blog`、`notes`、`projects` 共用相同实现。
 - 评论放在文章与延伸阅读之后，点击“加载评论”才连接 giscus；不自动要求登录，不自动创建 Discussion，不代替访客发布内容。
-- 评论按 `集合/slug` 精确映射，例如 `blog/example`。更换域名、Pages 前缀或文章标题不会串帖；变更 slug 或集合需要人工迁移对应 Discussion。新 Discussion 由 giscus 在第一次有人留言时创建。
+- 旧文章的评论按首次公开地址取 `集合/slug` 精确映射，例如 `blog/example`。更换域名、Pages 前缀或文章标题不会串帖；主动改址后按快照中的原始地址保留关联。新 Discussion 由 giscus 在第一次有人留言时创建。
 - 评论使用本站 token 生成的静态明暗主题 CSS，保留现有字体、纸感背景、辅助色与细线。GitHub 登录与留言由 giscus 提供。
-- 本地 HTTP 预览使用 giscus 内置无边框明暗主题，避免尚未发布的定制 CSS 导致文字不可读；正式 HTTPS 页面仍使用本站定制主题。
+- 正式 HTTPS 页面使用本站定制主题。
 
 ## 配置访问统计
 
@@ -43,22 +43,22 @@
 
 公开仓库 ID 可以通过 GitHub GraphQL 查询；分类未建立前无法得到 category ID。必须填齐四项才显示评论区，未配置时不会留下空标题或加载按钮。
 
-## 本地与 GitHub Actions
+## Astro 兼容检查与旧变量
 
 `.env.example` 仅展示公开配置。将需要的配置添加到被 Git 忽略的 `.env.local`，不要覆盖现有本地 Vault 配置；不要在任何 `PUBLIC_*` 变量里放令牌。
 
-在仓库 **Settings → Secrets and variables → Actions → Variables** 中创建同名的五个 `PUBLIC_*` 变量。workflow 在生产构建时读取它们；它们会进入公开 HTML，因此使用 Variables 即可，不使用凭据。
+在仓库 **Settings → Secrets and variables → Actions → Variables** 中创建同名的五个 `PUBLIC_*` 变量。仅日落期兼容工作流在构建时读取它们；它们会进入公开 HTML，因此使用 Variables 即可，不使用凭据。
 
 ```bash
 pnpm test
 pnpm check:publish
-SITE_URL=https://soce1lo.github.io BASE_PATH=/BlogSite pnpm build
-SITE_URL=https://soce1lo.github.io BASE_PATH=/BlogSite pnpm preview
+SITE_URL=https://soce1lo.github.io BASE_PATH=/BlogSite pnpm build:astro
+SITE_URL=https://soce1lo.github.io BASE_PATH=/BlogSite pnpm preview:astro
 ```
 
 `astro.config.mjs` 从进程环境读取站点地址与前缀，因此构建和预览命令都要传入这两个值；不要只依赖 `.env.local` 中的同名字段。
 
-`SITE_URL` 与 `BASE_PATH` 继续由既有 Pages workflow 设置。自定义主题位于 `/BlogSite/giscus/light.css` 和 `/BlogSite/giscus/dark.css`；它们随站点构建生成，正式上线前不会存在于线上。GitHub Pages 的跨域响应允许 giscus 加载这些 CSS；自定义托管需保证 CSS 的 CORS 响应允许 giscus，不能依赖 `Response` 中的自定义服务端 header 在 Pages 生效。
+`SITE_URL` 与 `BASE_PATH` 只供 Astro 兼容构建指定。自定义主题位于 `/BlogSite/giscus/light.css` 和 `/BlogSite/giscus/dark.css`；它们随站点构建生成，正式上线前不会存在于线上。GitHub Pages 的跨域响应允许 giscus 加载这些 CSS；自定义托管需保证 CSS 的 CORS 响应允许 giscus，不能依赖 `Response` 中的自定义服务端 header 在 Pages 生效。
 
 ## 上线验收与回滚
 
@@ -70,6 +70,6 @@ SITE_URL=https://soce1lo.github.io BASE_PATH=/BlogSite pnpm preview
 - 首页仅显示全站计数；公开文章有单页计数与留言；三个集合均需检查。404 与 `unlisted` 页面不发送第三方请求。
 - 点击留言后核对明暗主题、GitHub 登录与发送流程。实际留言会公开保存，测试评论必须由用户明确授权或亲自发送。
 - 使用广告拦截器、断网或服务异常时正文仍可阅读，计数隐藏，评论提供重试与 GitHub 链接。
-- 清空 GoatCounter 变量或全部 giscus 变量并重新构建即可分别关闭功能；已有统计与 Discussion 不会被删除。只移除 App 不会自动清理历史留言。
+- 需要停用时，在正式站点配置中分别移除对应的公开标识并重新审批交付；已有统计与 Discussion 不会被删除。只移除 App 不会自动清理历史留言。
 
 参考：[giscus 官方配置](https://giscus.app/zh-CN)、[主题与消息配置](https://github.com/giscus/giscus/blob/main/ADVANCED-USAGE.md)。

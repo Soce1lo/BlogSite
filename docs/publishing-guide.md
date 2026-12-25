@@ -1,10 +1,26 @@
 # 发布指南
 
+## 正式站点 · Quartz 5
+
+正式入口为 [Soce1lo 个人实验室](https://soce1lo.github.io/BlogSite/)。Pages 选择 Deploy from a branch，来源为 `gh-pages` 的 `/(root)`，配合 `.nojekyll`。只允许该分支部署到 `github-pages` 环境。`main` 的工作流只进行检查，日落期的 Astro 6 保留兼容验证。见 [ADR 0002](adr/0002-quartz-pages.md)。
+
+1. 核对 `git status --short --branch`、当前远端发布提交、部署状态及实际访问结果。先对账，再以[本机预演指南](publisher-preview.md)中的 `import` 或 `adopt` 创建独立工作区。仅允许用已授权的完整快照或已核对的公开副本。不扫描私人库。来源失联、清单缺失、远端变化都不能推断为撤稿。
+2. 用 `plan` 合并选定变化或进行 `--site-only` 构建。核对目标、基准版本、变更及待核对项。运行 `pnpm test`、`pnpm check:publish`、`pnpm build`、`pnpm test:quartz`、`pnpm exec tsc --noEmit` 和兼容检查 `pnpm build:astro`。检查 CLI 的真实 `preview`，验证尾斜杠、锚点、中文搜索、明暗主题、进度、反链、手机目录、未列出页面、RSS 与附件。
+3. 正式交付需要覆盖目标、内容与撤稿的作者授权。插件自动交付仍关闭。维护者在指定 Mac 上核对目标为 `Soce1lo/BlogSite`、`gh-pages`、`https://soce1lo.github.io/BlogSite/`。用同一计划的 `build` 重新检查 `inputDigest`、`artifactDigest` 及有效期。将本次计划的 `content/` 全目录、清单及其摘要、对应代码版本、冻结的 `build/public/` 和回退版本保存在仓库外非公开位置。核验成功后关联实际线上提交。增量计划中的 `export` 只导出变化前的基准，不能代替这次的候选快照。
+4. 在独立的产物检出中基于已核对的远端提交创建普通后继提交。仅使用冻结的 `build/public/` 文件，逐项将暂存树与 `build/manifest.json` 比对，包括 `.nojekyll` 和应退出的旧文件。禁止添加源码、Markdown 交接包、快照、回执、凭据和本机诊断。再次核对远端头后，仅快进推送 `gh-pages`。禁止强推。单独的 `pnpm build`、`pnpm prepare:publish` 和 `main` 推送都不会交付。
+5. 等待对应产物提交的 Pages 部署完成，逐项核对访客 HTTP 响应与文件摘要、页面生成器、旧入口及 RSS、搜索、图谱和站点地图的可见性。撤稿另核对历史地址和独占附件。将提交、运行记录、线上核验结果和恢复依据留在非公开工作区。中断先查证，避免重复交付。
+
+**故障回退**　保留当前发布源。若上一正式版本仍符合当前公开许可，取该版本核验过的静态树，以当前分支头为父提交重新交付并验收。若公开范围已收窄，先保留撤稿决定，再用兼容主题重新构建审阅。禁止直接恢复历史私人内容或覆盖新版本。日落回退基准为 [最后一次 Astro 部署](https://github.com/Soce1lo/BlogSite/actions/runs/51699382825)对应的 `gh-pages` 首次提交，旧站 `dist/` 仅供本地兼容性对照。
+
+## 旧 V1 来源同步与 Astro 兼容检查
+
+以下来源操作仅用于单独授权的旧同步维护。Quartz 正式交付遵循上节，跳过全部私人库同步步骤。
+
 ## 契约权威位置
 
-发布字段、允许值、默认行为和兼容规则以 `contracts/publishing/v1/contract.md` 与 `contracts/publishing/v1/schema.json` 为唯一权威来源。本指南是本仓库真实内容接入、同步和线上发布的唯一操作序列；`AGENTS.md`、README、同步边界和维护指南只保留各自的路由、选项或维护职责，并链接到这里。出现不一致时先修正契约及其测试，再更新本指南。
+发布字段、允许值、默认行为和兼容规则以 `contracts/publishing/v1/contract.md` 与 `contracts/publishing/v1/schema.json` 为唯一权威来源。本节仅定义旧来源接入与同步；`AGENTS.md`、README、同步边界和维护指南只保留各自的路由、选项或维护职责，并链接到这里。出现不一致时先修正契约及其测试，再更新本指南。
 
-## Agent 发布 Runbook
+## Agent 发布 Runbook（仅旧 V1 同步）
 
 按以下顺序执行。MUST 表示必须完成；DO NOT 表示不得绕过。
 
@@ -19,13 +35,13 @@ pnpm sync:vault --preview "$preview_root"
 ```
 
 5. MUST 检查预演的 `content/`、`public/images/` 和 `reports/`，核对公开副本、正文链接、图片、同步报告和 manifest。预演有错误时仍可检查已生成的部分产物。只有 `summary.errors === 0` 才能继续。预演会指出正式目的地中占用同一路由的手工内容路径。告警可以随发布保留，须在报告或发布记录中说明原因。可提交的双链告警只记录公开副本文件、原文正文行号和原因，完整目标见预演根目录的本机 `local-diagnostics.json`。
-6. MUST 在预演通过并得到正式同步授权后，运行 `pnpm sync:vault --apply "$preview_root"`。也可为无参数 `pnpm sync:vault` 或 `pnpm prepare:publish` 设置 `BLOGSITE_REVIEWED_PREVIEW="$preview_root"`。正式同步会在暂存区重新生成产物并比对已审阅的内容副本、图片、正文链接和公开报告明细。仅扫描数、跳过计数或生成时间变化时可继续。若公开产物变化，重新预演和审阅后再同步。有错误或手工内容占用同一路由时，整批同步失败，保留旧公开副本、图片和 manifest。正式运行的失败诊断保存在系统临时目录。来源范围配置、预演和报告审阅本身不授权写入正式公开副本。
+6. MUST 在预演通过并得到正式同步授权后，运行 `pnpm sync:vault --apply "$preview_root"`。也可为无参数 `pnpm sync:vault` 设置 `BLOGSITE_REVIEWED_PREVIEW="$preview_root"`。正式同步会在暂存区重新生成产物并比对已审阅的内容副本、图片、正文链接和公开报告明细。仅扫描数、跳过计数或生成时间变化时可继续。若公开产物变化，重新预演和审阅后再同步。有错误或手工内容占用同一路由时，整批同步失败，保留旧公开副本、图片和 manifest。正式运行的失败诊断保存在系统临时目录。来源范围配置、预演和报告审阅本身不授权写入正式公开副本。
 7. MUST 在正式同步后运行：
 
 ```bash
 pnpm test
 pnpm check:publish
-pnpm build
+pnpm build:astro
 ```
 
 8. MUST 提交范围只包含公开副本、公开图片、报告、文档和代码改动。DO NOT 提交预演收据、本机诊断、`.env`、真实 Vault、私有附件、本机绝对路径或未授权草稿正文。
@@ -81,7 +97,7 @@ sourceVaultPath: "relative/path/example.md"
 
 ```bash
 pnpm check:publish
-pnpm build
+pnpm build:astro
 ```
 
 `check:publish` 会检查残留双链、本机绝对路径、`file://`、必需 frontmatter、重复 slug、缺失图片、Daily 来源和同步状态来源。严重风险返回非零退出码；缺失图片只输出 warning。
@@ -90,7 +106,7 @@ pnpm build
 
 ## 主题发布验证
 
-当前站点使用 Soce1lo 个人实验室界面，保留成长输出日志与长文阅读。主题或布局变更发布前，除常规命令外，还应在本地或线上核对：
+日落期的 Astro 站点保留成长输出日志与长文阅读。主题或布局变更发布前，除常规命令外，还应在本地或线上核对：
 
 - 首页包含身份、探索坐标、Output Log、长期主题、档案入口、搜索入口和明暗主题切换；地图切换能显示对应公开内容。
 - 探索档案支持组合筛选、空态、排序，以及 URL 刷新和后退恢复。

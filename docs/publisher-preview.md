@@ -1,6 +1,6 @@
 # 本机预演公开知识库
 
-BlogSite 在本机用 Quartz 5 构建一份可直接检查的完整静态网站。旧 Astro 的[正式发布流程](publishing-guide.md)保持独立。下面的命令不访问私人笔记库，不安装常驻服务，不提交、不推送，也不改变 Pages 发布源。
+BlogSite 在本机用 Quartz 5 构建一份可直接检查的完整静态网站。生产使用同一份已核验的构建文件，交付与回退按[发布指南](publishing-guide.md)执行。下面的命令不访问私人笔记库，不安装常驻服务，不提交、不推送，也不改变 Pages 发布源。
 
 ## 第一次运行
 
@@ -70,7 +70,8 @@ publisher_cli import --state "$work/restored" --snapshot "$work/archive/content"
 ```sh
 pnpm test
 pnpm check:publish
-SITE_URL=https://soce1lo.github.io BASE_PATH=/BlogSite pnpm build
+pnpm build
+SITE_URL=https://soce1lo.github.io BASE_PATH=/BlogSite pnpm build:astro
 pnpm exec tsc --noEmit
 pnpm test:quartz
 ```

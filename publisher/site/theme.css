@@ -152,6 +152,11 @@ details[open] summary::after, .branch button[aria-expanded="true"] { transform: 
 .crumbs a:hover { color: var(--blue); }
 .meta { margin: .7rem 0; gap: .3rem .85rem; }
 .meta button { font-size: .8rem; color: var(--teal); }
+.visits, .feedback p { color: var(--muted); font-size: .82rem; }
+.page-footer > .visits { display: block; text-align: center; margin: 2rem auto; }
+.feedback { border-top: 1px solid var(--line); margin-top: 2rem; }
+.feedback button { padding: .4rem .9rem; background: var(--wash); border-radius: .5rem; color: var(--blue); }
+.feedback iframe { width: 100%; border: 0; }
 #focus { margin-left: auto; }
 body[data-view="article"] .center article { margin-top: 2rem; line-height: 1.93; }
 body[data-view="article"] article :is(p,li,td) a.internal { padding: 1px .16rem; background: var(--wash); border-radius: 4px; }

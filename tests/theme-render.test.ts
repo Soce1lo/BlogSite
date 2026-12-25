@@ -19,7 +19,7 @@ async function readProjectFile(relativePath: string): Promise<string> {
 }
 
 async function buildProject(): Promise<void> {
-  buildPromise ??= execFileAsync("pnpm", ["build"], {
+  buildPromise ??= execFileAsync("pnpm", ["build:astro"], {
     cwd: projectRoot,
     maxBuffer: 10 * 1024 * 1024,
   }).then(() => undefined);

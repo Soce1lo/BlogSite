@@ -18,6 +18,20 @@ async function theme(output: string) {
   await copyFile(path.join(katex, "contrib/copy-tex.min.js"), path.join(dist, "katex/copy-tex.min.js"));
   await copyFile(path.join(root, "node_modules/katex/LICENSE"), path.join(dist, "katex/LICENSE"));
   await copyFile(path.join(root, "public/favicon.svg"), path.join(output, "favicon.svg"));
+  const tokens = await readFile(path.join(root, "src/styles/tokens.css"), "utf8");
+  const comments = await readFile(path.join(root, "src/styles/giscus.css"), "utf8");
+  for (const name of ["light", "dark"]) {
+    await write(
+      output,
+      `giscus/${name}.css`,
+      [
+        `@import url("https://giscus.app/themes/noborder_${name}.css");`,
+        tokens,
+        `:root { color-scheme: ${name}; }`,
+        comments,
+      ].join("\n"),
+    );
+  }
   for (const [from, to] of [
     ["site-mark.png", "icon.png"],
     ["site-og.png", "og-image.png"],
@@ -98,7 +112,7 @@ export async function generate(bundle: Bundle, output: string) {
     path.join(output, "404.html"),
     `<!doctype html><html lang="zh-CN"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><title>页面未找到</title>
-    <h1>页面未找到</h1><a href="${site.href("/")}">返回 Soce1lo 个人实验室</a></html>`,
+    <main id="main-content"><h1>页面未找到</h1><a href="${site.href("/")}">返回 Soce1lo 个人实验室</a></main></html>`,
   );
   const resources = new Set<string>();
   const mathLoaders = new Set<string>();

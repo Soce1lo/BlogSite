@@ -76,6 +76,7 @@ test("标准 Quartz 全站预演，实际提供的文件与冻结产物逐项一
   const get = (route: string, init?: RequestInit) => fetch(new URL(route, response.previewUrl), init);
   const html = await (await get("n/a/")).text();
   assert.match(html, /name="generator" content="Quartz"/u);
+  assert.doesNotMatch(html, /data-github-comments|giscus:backlink|goatcounter\.com|data-visitor-/u);
   assert.match(html, /<h2 id="下面是支架"/u);
   assert.match(html, /class="callout note"/u);
   assert.equal(html.match(/<h1[ >]/gu)?.length, 1);

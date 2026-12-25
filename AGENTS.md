@@ -2,17 +2,16 @@
 
 ## 项目结构与模块组织
 
-本仓库是 Astro 6 静态博客站点。页面入口在 `src/pages/`，共享布局在 `src/layouts/`，组件在 `src/components/`，站点工具函数在 `src/lib/`，全局样式在 `src/styles/global.css`。内容集合位于 `src/content/{blog,notes,projects}/`，schema 定义在 `src/content.config.ts`。Vault 同步、发布检查、资源复制和 Markdown 归一化脚本在 `scripts/`；测试在 `tests/`，合成 Vault fixture 在 `tests/fixtures/`；发布报告在 `reports/`，维护说明和执行设计在 `docs/`。
+正式站点采用 Quartz 5，本地发布工具与网页实现位于 `publisher/` 和 `publisher/site/`。GitHub Pages 仅从 `gh-pages` 根目录发布静态产物。`main` 的检查不会部署。Astro 6 已进入日落期，兼容页面入口在 `src/pages/`，共享布局在 `src/layouts/`，组件在 `src/components/`，站点工具函数在 `src/lib/`，全局样式在 `src/styles/global.css`。内容集合位于 `src/content/{blog,notes,projects}/`，schema 定义在 `src/content.config.ts`。Vault 同步、发布检查、资源复制和 Markdown 归一化脚本在 `scripts/`；测试在 `tests/`，合成 Vault fixture 在 `tests/fixtures/`；发布报告在 `reports/`，维护说明和执行设计在 `docs/`。
 
 ## 构建、测试与本地开发命令
 
 - `pnpm install`：按 `pnpm-lock.yaml` 安装依赖。
-- `pnpm dev`：启动 Astro 开发服务器，默认 `http://localhost:4321/`。
+- `pnpm publisher:setup` 准备锁定的 Quartz，`pnpm dev` 构建并启动本机预览。
 - `pnpm test`：运行 Node/tsx 测试套件。
 - `pnpm check:publish`：检查公开内容边界、双链残留、本机/私有路径、来源状态和图片引用；安全相对说明路径不应被拦截。
-- `pnpm build`：执行 `astro check` 后生成生产构建。
-- `pnpm prepare:publish`：本地同步 Vault、检查发布内容并构建；
-  仅在已按 `docs/publishing-guide.md` 完成 preview 和授权条件后使用。
+- `pnpm build` 与 `pnpm prepare:publish` 只检查公开副本并冻结 Quartz 产物，`pnpm preview` 查看该版本。
+- `pnpm test:quartz` 运行集成测试，`pnpm build:astro` 仅用于旧站兼容验收。
 
 ## 代码风格与命名约定
 

@@ -28,6 +28,8 @@ export async function builderInputs() {
     ...Object.keys(metafile.inputs),
     "publisher/site/quartz.config.yaml",
     "publisher/site/theme.css",
+    "src/styles/tokens.css",
+    "src/styles/giscus.css",
     "public/favicon.svg",
     "deploy/microlight/site/site-mark.png",
     "deploy/microlight/site/site-og.png",

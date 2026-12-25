@@ -1,14 +1,15 @@
 import { fetchVisitCount, shouldTrackVisit, trackingPixelUrl } from "../lib/engagement";
 
-export function initializeVisitors(): void {
+export function initializeVisitors(signal?: AbortSignal): void {
   const settings = document.querySelector<HTMLElement>("[data-visitor-analytics]");
   if (!settings || settings.dataset.initialized) return;
   settings.dataset.initialized = "true";
+  signal?.addEventListener("abort", () => settings.removeAttribute("data-initialized"), { once: true });
 
   for (const element of document.querySelectorAll<HTMLElement>("[data-visitor-count]")) {
     void fetchVisitCount(element.dataset.visitorCount ?? "").then((count) => {
       const value = element.querySelector<HTMLElement>("[data-visitor-value]");
-      if (count === null || !value) return;
+      if (signal?.aborted || count === null || !value) return;
       value.textContent = count;
       element.hidden = false;
     });
@@ -40,5 +41,5 @@ export function initializeVisitors(): void {
     document.body.append(pixel);
   };
   if (document.visibilityState === "visible") record();
-  else document.addEventListener("visibilitychange", record);
+  else document.addEventListener("visibilitychange", record, { signal });
 }

@@ -15,15 +15,9 @@ import {
   type Asset,
   type Bundle,
   type Page,
-  type Target,
 } from "./protocol";
 import { collections, directoriesFor, materialize, validateBundle } from "./snapshot";
-
-const target: Target = {
-  repository: "Soce1lo/BlogSite",
-  branch: "gh-pages",
-  baseUrl: "https://soce1lo.github.io/BlogSite/",
-};
+import { productionTarget as target } from "./site/engagement";
 
 function day(raw: unknown) {
   const date = new Date(String(raw));
