@@ -1,0 +1,696 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soce1lo.github.io/BlogSite/contracts/publishing/protocol/v2/responses.json",
+  "title": "BlogSite · 版本 2 响应",
+  "oneOf": [
+    { "$ref": "#/$defs/describe" },
+    { "$ref": "#/$defs/pair" },
+    { "$ref": "#/$defs/baseline" },
+    { "$ref": "#/$defs/baseMissing" },
+    { "$ref": "#/$defs/plan" },
+    { "$ref": "#/$defs/preview" },
+    { "$ref": "#/$defs/job" },
+    { "$ref": "#/$defs/error" }
+  ],
+  "$defs": {
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "permalink",
+        "id"
+      ],
+      "properties": {
+        "reason": {
+          "enum": [
+            "ADDRESS_CHANGE",
+            "WITHDRAWAL",
+            "NOW_PUBLIC",
+            "NOW_LISTED",
+            "UNLISTED_LINK",
+            "NEW_ALIAS",
+            "ASSET_CHANGE"
+          ]
+        },
+        "permalink": { "$ref": "../v1/schema.json#/$defs/route" },
+        "related": { "$ref": "../v1/schema.json#/$defs/route" },
+        "asset": { "$ref": "../v1/schema.json#/$defs/assetInfo/properties/publicPath" },
+        "id": { "$ref": "schema.json#/$defs/reviewId" }
+      }
+    },
+    "backup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "local",
+        "ecs"
+      ],
+      "properties": {
+        "local": {
+          "enum": [
+            "pending",
+            "saved"
+          ]
+        },
+        "ecs": {
+          "enum": [
+            "notConfigured",
+            "pending",
+            "saved",
+            "failed"
+          ]
+        }
+      }
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "siteId",
+        "target",
+        "requestId",
+        "baseRelease",
+        "planId",
+        "inputDigest",
+        "artifactDigest",
+        "confirmedAt",
+        "confirmedReviewIds",
+        "confirmedWithdrawals",
+        "protocolVersion",
+        "jobId",
+        "releaseId",
+        "commit",
+        "stage",
+        "verifiedAt",
+        "snapshotDigest",
+        "revision",
+        "backup",
+        "checks",
+        "pages"
+      ],
+      "properties": {
+        "siteId": { "$ref": "../v1/schema.json#/$defs/id" },
+        "target": { "$ref": "../v1/schema.json#/$defs/target" },
+        "requestId": { "$ref": "../v1/schema.json#/$defs/id" },
+        "baseRelease": { "$ref": "../v1/schema.json#/$defs/id" },
+        "planId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^p-[a-f0-9-]{36}$"
+        },
+        "inputDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+        "artifactDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+        "confirmedAt": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,3})?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        "confirmedReviewIds": {
+          "type": "array",
+          "items": { "$ref": "schema.json#/$defs/reviewId" },
+          "maxItems": 5000,
+          "uniqueItems": true
+        },
+        "confirmedWithdrawals": { "$ref": "../v1/schema.json#/$defs/routes" },
+        "protocolVersion": { "const": 2 },
+        "jobId": { "$ref": "schema.json#/$defs/status/properties/jobId" },
+        "releaseId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "stage": { "const": "verified" },
+        "verifiedAt": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z$"
+        },
+        "snapshotDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "backup": { "$ref": "#/$defs/backup" },
+        "checks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "deployment",
+            "content",
+            "discovery",
+            "assets"
+          ],
+          "properties": {
+            "deployment": { "const": "passed" },
+            "content": { "const": "passed" },
+            "discovery": { "const": "passed" },
+            "assets": { "const": "passed" }
+          }
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "result",
+              "permalink",
+              "firstPublished",
+              "aliases",
+              "url"
+            ],
+            "properties": {
+              "result": {
+                "enum": [
+                  "created",
+                  "updated",
+                  "withdrawn"
+                ]
+              },
+              "permalink": { "$ref": "../v1/schema.json#/$defs/route" },
+              "previousPermalink": { "$ref": "../v1/schema.json#/$defs/route" },
+              "firstPublished": { "$ref": "../v1/schema.json#/$defs/date" },
+              "aliases": { "$ref": "../v1/schema.json#/$defs/routes" },
+              "url": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "describe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "ok",
+        "operation",
+        "supportedProtocols",
+        "publisherVersion",
+        "snapshotVersion",
+        "quartzVersion",
+        "capabilities",
+        "paired",
+        "deliveryEnabled",
+        "sites",
+        "limits"
+      ],
+      "properties": {
+        "protocolVersion": { "const": 2 },
+        "ok": { "const": true },
+        "rehearsal": { "const": true },
+        "operation": { "const": "describe" },
+        "supportedProtocols": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "publisherVersion": {
+          "type": "string"
+        },
+        "snapshotVersion": { "const": 1 },
+        "quartzVersion": {
+          "type": "string"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "describe",
+              "baseline",
+              "plan",
+              "preview",
+              "release",
+              "status",
+              "verify",
+              "retryBackup"
+            ]
+          }
+        },
+        "paired": {
+          "type": "boolean"
+        },
+        "deliveryEnabled": {
+          "type": "boolean"
+        },
+        "sites": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "siteId",
+              "target"
+            ],
+            "properties": {
+              "siteId": { "$ref": "../v1/schema.json#/$defs/id" },
+              "target": { "$ref": "../v1/schema.json#/$defs/target" }
+            }
+          }
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "maxHeaderBytes",
+            "maxMarkdownBytes",
+            "maxAssetBytes",
+            "maxBytes",
+            "maxFiles"
+          ],
+          "properties": {
+            "maxHeaderBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "maxMarkdownBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "maxAssetBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "maxBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "maxFiles": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "pair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "ok",
+        "operation",
+        "siteId",
+        "target",
+        "clientId",
+        "token"
+      ],
+      "properties": {
+        "protocolVersion": { "const": 2 },
+        "ok": { "const": true },
+        "rehearsal": { "const": true },
+        "operation": { "const": "pair" },
+        "siteId": { "$ref": "../v1/schema.json#/$defs/id" },
+        "target": { "$ref": "../v1/schema.json#/$defs/target" },
+        "clientId": {
+          "type": "string"
+        },
+        "token": {
+          "type": "string"
+        }
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "ok",
+        "operation",
+        "siteId",
+        "target",
+        "baseRelease",
+        "state",
+        "empty",
+        "onlineVerified",
+        "snapshotDigest",
+        "pages",
+        "directories",
+        "retiredRoutes"
+      ],
+      "properties": {
+        "protocolVersion": { "const": 2 },
+        "ok": { "const": true },
+        "rehearsal": { "const": true },
+        "operation": { "const": "baseline" },
+        "siteId": { "$ref": "../v1/schema.json#/$defs/id" },
+        "target": { "$ref": "../v1/schema.json#/$defs/target" },
+        "baseRelease": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "state": {
+          "enum": [
+            "verified",
+            "cached",
+            "diverged"
+          ]
+        },
+        "empty": {
+          "type": "boolean"
+        },
+        "onlineVerified": {
+          "type": "boolean"
+        },
+        "snapshotDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+        "pages": {
+          "type": "array",
+          "items": { "$ref": "../v1/schema.json#/$defs/pageInfo" }
+        },
+        "directories": { "$ref": "../v1/schema.json#/$defs/snapshot/properties/directories" },
+        "retiredRoutes": { "$ref": "../v1/schema.json#/$defs/routes" }
+      }
+    },
+    "baseMissing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "ok",
+        "operation",
+        "siteId",
+        "target",
+        "state",
+        "empty",
+        "onlineVerified"
+      ],
+      "properties": {
+        "protocolVersion": { "const": 2 },
+        "ok": { "const": true },
+        "rehearsal": { "const": true },
+        "operation": { "const": "baseline" },
+        "siteId": { "$ref": "../v1/schema.json#/$defs/id" },
+        "target": { "$ref": "../v1/schema.json#/$defs/target" },
+        "state": { "const": "missing" },
+        "empty": { "const": false },
+        "onlineVerified": { "const": false }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "ok",
+        "operation",
+        "siteId",
+        "target",
+        "baseRelease",
+        "expectedHead",
+        "intent",
+        "planId",
+        "expiresAt",
+        "baseDigest",
+        "requestDigest",
+        "candidateDigest",
+        "builderDigest",
+        "inputDigest",
+        "effects",
+        "reviewRequired",
+        "blockers"
+      ],
+      "properties": {
+        "protocolVersion": { "const": 2 },
+        "ok": { "const": true },
+        "rehearsal": { "const": true },
+        "operation": { "const": "plan" },
+        "siteId": { "$ref": "../v1/schema.json#/$defs/id" },
+        "target": { "$ref": "../v1/schema.json#/$defs/target" },
+        "baseRelease": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "expectedHead": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "intent": {
+          "enum": [
+            "site",
+            "content",
+            "recovery"
+          ]
+        },
+        "planId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^p-[a-f0-9-]{36}$"
+        },
+        "expiresAt": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z$"
+        },
+        "baseDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+        "requestDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+        "candidateDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+        "builderDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+        "inputDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+        "effects": { "$ref": "../v1/responses.json#/$defs/effects" },
+        "reviewRequired": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/review" }
+        },
+        "blockers": { "const": [] },
+        "parentDigest": { "$ref": "../v1/schema.json#/$defs/digest" }
+      }
+    },
+    "preview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "ok",
+        "operation",
+        "siteId",
+        "target",
+        "baseRelease",
+        "expectedHead",
+        "intent",
+        "planId",
+        "expiresAt",
+        "baseDigest",
+        "requestDigest",
+        "candidateDigest",
+        "builderDigest",
+        "inputDigest",
+        "effects",
+        "reviewRequired",
+        "blockers",
+        "artifactDigest",
+        "checks",
+        "previewUrl"
+      ],
+      "properties": {
+        "protocolVersion": { "const": 2 },
+        "ok": { "const": true },
+        "rehearsal": { "const": true },
+        "operation": { "const": "preview" },
+        "siteId": { "$ref": "../v1/schema.json#/$defs/id" },
+        "target": { "$ref": "../v1/schema.json#/$defs/target" },
+        "baseRelease": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "expectedHead": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "intent": {
+          "enum": [
+            "site",
+            "content",
+            "recovery"
+          ]
+        },
+        "planId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^p-[a-f0-9-]{36}$"
+        },
+        "expiresAt": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z$"
+        },
+        "baseDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+        "requestDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+        "candidateDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+        "builderDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+        "inputDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+        "effects": { "$ref": "../v1/responses.json#/$defs/effects" },
+        "reviewRequired": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/review" }
+        },
+        "blockers": { "const": [] },
+        "artifactDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+        "checks": { "$ref": "../v1/responses.json#/$defs/built/properties/checks" },
+        "previewUrl": { "$ref": "../v1/responses.json#/$defs/preview/properties/previewUrl" },
+        "parentDigest": { "$ref": "../v1/schema.json#/$defs/digest" }
+      }
+    },
+    "job": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "ok",
+        "operation",
+        "siteId",
+        "target",
+        "baseRelease",
+        "requestId",
+        "planId",
+        "inputDigest",
+        "artifactDigest",
+        "jobId",
+        "stage",
+        "outcome",
+        "pushState",
+        "onlineVerified",
+        "revision",
+        "backup",
+        "allowedActions"
+      ],
+      "properties": {
+        "protocolVersion": { "const": 2 },
+        "ok": { "const": true },
+        "rehearsal": { "const": true },
+        "operation": {
+          "enum": [
+            "release",
+            "status",
+            "verify",
+            "retryBackup"
+          ]
+        },
+        "siteId": { "$ref": "../v1/schema.json#/$defs/id" },
+        "target": { "$ref": "../v1/schema.json#/$defs/target" },
+        "baseRelease": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "requestId": { "$ref": "../v1/schema.json#/$defs/id" },
+        "planId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^p-[a-f0-9-]{36}$"
+        },
+        "inputDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+        "artifactDigest": { "$ref": "../v1/schema.json#/$defs/digest" },
+        "jobId": { "$ref": "schema.json#/$defs/status/properties/jobId" },
+        "stage": {
+          "enum": [
+            "accepted",
+            "preparing",
+            "pushing",
+            "pushed",
+            "deploying",
+            "verifying",
+            "verified"
+          ]
+        },
+        "outcome": {
+          "enum": [
+            "running",
+            "completed",
+            "failed",
+            "needsAttention",
+            "cancelled"
+          ]
+        },
+        "pushState": {
+          "enum": [
+            "notStarted",
+            "unknown",
+            "confirmed",
+            "notApplied"
+          ]
+        },
+        "onlineVerified": {
+          "type": "boolean"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "problem": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          }
+        },
+        "backup": { "$ref": "#/$defs/backup" },
+        "allowedActions": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "status",
+              "verify",
+              "retryBackup"
+            ]
+          }
+        },
+        "receipt": { "$ref": "#/$defs/receipt" }
+      },
+      "if": {
+        "properties": {
+          "stage": { "const": "verified" }
+        }
+      },
+      "then": {
+        "required": [
+          "receipt"
+        ],
+        "properties": {
+          "onlineVerified": { "const": true },
+          "outcome": { "const": "completed" },
+          "pushState": { "const": "confirmed" }
+        }
+      },
+      "else": {
+        "properties": {
+          "onlineVerified": { "const": false },
+          "receipt": false
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "operation",
+        "ok",
+        "code",
+        "message",
+        "routes"
+      ],
+      "properties": {
+        "protocolVersion": { "const": 2 },
+        "operation": {
+          "type": "string"
+        },
+        "ok": { "const": false },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "routes": { "$ref": "../v1/schema.json#/$defs/routes" }
+      }
+    }
+  }
+}

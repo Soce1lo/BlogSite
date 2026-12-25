@@ -1,0 +1,44 @@
+# BlogSite 发布协议 v2
+
+本目录是正式协议的唯一权威。保留 v1 CLI 及快照格式 1。使用者显式启用 v2，不认识的版本、能力、动作、公开语义、任务或确认项都停止交付。示例仅使用虚构站点。
+
+[请求头](schema.json)与[响应](responses.json)按 JSON Schema 2020-12 定义，复用本仓库协议 1 的页面和差异约束。两个版本的 schema 与 responses 按各自的绝对标识预载到同一校验器，不需要访问线上地址。发布操作和错误都在标准输出返回一行。调用方至少检查版本、操作名、成功标记、目标和响应形状，不能根据退出码推断远端操作结果。
+
+## 指定 Mac 的短进程
+
+Publisher 安装在用户级目录。客户端只启动固定程序的 `rpc` 入口。每次调用传入一个 UTF-8 单行 JSON 对象和 LF。仅 plan 允许在 LF 后按 files 顺序紧接原始文件字节，精确到 EOF。每个声明包含 ref、bytes、sha256。限制请求头 4 MiB、正文 4 MiB、图片 20 MiB、文件合计 128 MiB、最多 512 个文件。拒绝额外、缺失、重复引用冲突、链接和越界路径。维护者可在本地选择独立目录，目录绝对路径不进入协议。响应是单行 JSON，包含 protocolVersion、operation 和 ok。失败包含安全的 code、message、routes 和建议动作，不携带本机文件名、正文或底层异常。退出、超时和读取失败不能认定未交付。
+
+describe 在未配对时只公开版本、限制和能力。绑定由本机维护入口授权一次性邀请，客户端以 pair 和 code 认领，设备本地保存所得随机 clientId 与 token。此后每次调用以 auth 对象提供二者，认证信息只经过进程管道，禁止写入交接包、回执、日志、同步或恢复材料。配对只适用于指定站点。真实 Git 和备份访问凭据由 Publisher 单独管理。
+
+固定程序根据一次性邀请码的摘要或已绑定的随机客户端编号，在正式与试验两个工作区中寻找唯一匹配，然后单独鉴权。未知或多重匹配停止，不向另一站点重发。短进程的合成仿真和真实的独立试验站都附带 `rehearsal: true`。前者限测试目录、本机裸仓库和虚构域名；后者会在 GitHub Pages 公开，必须展示准确目标、区分两种确认文案。两者都不能更新正式身份。
+
+### 合成消费样例
+
+用 [r42 基准](../v1/examples/r42/snapshot.json)和[单篇修订](examples/selection/request.json)演练。演练程序建立临时裸仓库后，用实际种子提交的完整 SHA 替换两份材料里的 r42。插件在内存添加本机认证对象，把清单压为 UTF-8 单行，加 LF 后紧接 [49 字节的 Markdown](examples/selection/pages/a.md)。仅甲更新，乙出现在影响列表并保留旧正文，失联的丙继续保持未列出。终态回执只登记甲。基准 SHA、请求标识、计划标识、时间和构建摘要由各次执行产生。
+
+沿用 [v1 规范化与摘要](../v1/contract.md#差异和冻结)。requestDigest 对转换后的 v1 公开交接对象取摘要，不包含认证、RPC 信封和传输文件表。风险项 id 是前缀 r- 与由计划编号、从零开始的序号和原风险对象构成的数组摘要。inputDigest 覆盖全部计划字段，含 protocolVersion、expectedHead 和带编号的风险项，不包含自身、operation、ok、rehearsal、预览网址、产物摘要或检查计数。恢复时 parentDigest 可绑定不同于最近可信基准的实际父版本。确认时间须为带时区的完整秒，可有一至三位毫秒。
+
+## 内容和授权
+
+- baseline 返回已核验发布基准、目标、页面清单、公开目录、历史地址和摘要。page 限定读取某个版本的公开正文。state 为 verified、cached、diverged 或 missing。empty 单独表示经确认的空站。缓存只允许预演。
+- plan 沿用 v1 的 changes、withdrawals、directoryMoves，另带 siteId、baseRelease 和 files。只交选中的完整公开稿、逐项批准的附件和单列的原撤稿地址。私人身份、路径、未选改稿和凭据禁止交接。保留未选页面的基准版本、首发、旧址和退出地址。effects 区分正文操作与派生影响。reviewRequired 每项包含 id，阻断时不给可用计划。
+- preview 按 planId 和 inputDigest 打开同一份静态产物，返回 artifactDigest 和本机只读网址。计划两小时有效，失效后不得替换产物。关闭预览不等于批准交付。
+- release 是唯一发起新交付的操作。插件先复核本地原文、授权、依赖和附件，再保存精确的确认对象和 requestId。请求覆盖 siteId、target、baseRelease、planId、inputDigest、artifactDigest、confirmedReviewIds、confirmedWithdrawals 和 confirmedAt。要求两组确认与计划逐项相等。Publisher 检查配对、基准、远端头和冻结产物，先持久受理，再对外交付。仅向已配置目标的 gh-pages 快进推送完整静态树。
+
+## 任务及恢复
+
+同站点同 requestId 同确认对象返回原任务，不同则拒绝。已受理计划不得换号重发。按实际仓库和分支互斥。推送前固化预期父提交、拟交付 SHA 和恢复材料。status 按 requestId 或 jobId 只查询。查不到原请求或结果不明时只查证。verify 只核对已有任务或版本。核对远端提交、相应 Pages 部署及线上访客入口后，才能推进已核验基准。releaseId 是实际 Git 提交，和旧基准、任务标识分别保存。晚到回执不得覆盖新基准。
+
+stage 表示 accepted、preparing、pushing、pushed、deploying、verifying、verified。outcome 表示 running、completed、failed、needsAttention、cancelled。pushState 为 notStarted、unknown、confirmed、notApplied。只有 verified 和可信回执可登记已上线。已完成事实不可改写，补充证据按 revision 递增。异地备份状态独立。retryBackup 仅按 releaseId 和独立请求号补传已核验版本，不能重新构建、推送或改变网站。导入及恢复不恢复设备配对或执行旧命令。
+
+| 情形 | 消费端动作 |
+| --- | --- |
+| INVALID_REQUEST、UNSAFE_INPUT、ASSET_MISMATCH | 在来源端核对获准内容，禁止盲目重交 |
+| BASE_MISSING、BASE_MISMATCH、SITE_UPDATE_REQUIRED | 停止内容交付，核对已发布版本和构建身份 |
+| SOURCE_CHANGED、PLAN_EXPIRED、CONFIRMATION_EXPIRED、REVIEW_REQUIRED | 撤销旧确认，重新审阅 |
+| REQUEST_CONFLICT、PLAN_ALREADY_ACCEPTED、TARGET_BUSY | 查原任务，不能更换请求号重复交付 |
+| REQUEST_NOT_FOUND、WORKER_INTERRUPTED、DELIVERY_PUSH_UNKNOWN | 保留确认记录，按已知提交和原请求对账 |
+| 部署、HTTP 或浏览器证据不足 | 保持原已核验基准，只查证同一交付 |
+| 已核验且异地备份待处理 | 补记上线事实，按已有版本单独补传 |
+
+CLI 与恢复维护的具体输入见[操作手册](../../../../docs/publisher-v2.md)。已批准的批次和已核验的历史标识不同，补传成功只追加当前批次的修订号。
