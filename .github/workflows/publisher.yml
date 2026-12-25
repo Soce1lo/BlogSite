@@ -1,0 +1,37 @@
+name: Local publishing protocol and Quartz preview
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/publisher.yml"
+      - "contracts/publishing/**"
+      - "publisher/**"
+      - "tests/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "src/data/**"
+      - "src/lib/**"
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.8.0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec astro sync
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm test
+      - run: pnpm publisher:setup
+      - run: pnpm test:quartz

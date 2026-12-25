@@ -13,6 +13,31 @@ import { OUTPUT_KINDS } from "../src/lib/output-kind";
 
 const contractRoot = path.join(process.cwd(), "contracts", "publishing", "v1");
 
+test("交接协议独立于 V1 来源字段，拒绝私人登记、任意命令和不完整更新", async () => {
+  const { Ajv2020 } = await import("ajv/dist/2020.js");
+  const root = path.join(contractRoot, "../protocol/v1");
+  const json = async (file: string) => JSON.parse(await readFile(path.join(root, file), "utf8"));
+  const schema = await json("schema.json");
+  const validate = new Ajv2020({ strictRequired: false, strictTypes: false }).compile(schema);
+  const request = await json("examples/update/request.json");
+  const [change] = request.changes;
+  assert.equal(Boolean(validate(request)), true, JSON.stringify(validate.errors));
+  for (const invalid of [
+    { protocolVersion: 2 }, { target: {} }, { vaultPath: "/synthetic" }, { command: "copy" },
+    ...[{ pageId: "private" }, { sourceVaultPath: "synthetic.md" }, { visibility: "private" },
+      { operation: "sync" }, { previousPermalink: undefined }, { markdownRef: "../outside.md" },
+      { markdown: "正文" }, { operation: "create" }, { permalink: "/n/../" },
+    ].map((fields) => ({ changes: [{ ...change, ...fields }] })),
+  ]) {
+    assert.equal(validate({ ...request, ...invalid }), false, JSON.stringify(invalid));
+  }
+  const snapshot = new Ajv2020({ strictRequired: false, strictTypes: false })
+    .addSchema(schema).getSchema(schema.$id + "#/$defs/snapshot")!;
+  const baseline = await json("examples/r42/snapshot.json");
+  assert.ok(snapshot(baseline), JSON.stringify(snapshot.errors));
+  assert.equal(snapshot({ ...baseline, snapshotVersion: 2 }), false);
+});
+
 function makeDocument(
   publishTarget: "blog" | "notes" | "projects",
   overrides: Record<string, unknown> = {},
