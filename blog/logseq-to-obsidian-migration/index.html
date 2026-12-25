@@ -1,41 +1,60 @@
-<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><meta name="generator" content="Astro v6.4.8"><meta name="description" content="回顾一次 Logseq 到 Obsidian 的真实知识库迁移：边界、批次、验证、踩坑和最终闭环。"><meta name="giscus:backlink" content="https://soce1lo.github.io/BlogSite/blog/logseq-to-obsidian-migration/"><link rel="icon" type="image/svg+xml" href="/BlogSite/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Soce1lo RSS" href="/BlogSite/rss.xml"><title>从 Logseq 到 Obsidian：迁移回顾 | Soce1lo</title><script>
-      (() => {
-        try {
-          const storedTheme = localStorage.getItem("blogsite-theme");
-          if (storedTheme === "light" || storedTheme === "dark") {
-            document.documentElement.dataset.theme = storedTheme;
-          }
-        } catch {}
-      })();
-    </script><link rel="stylesheet" href="/BlogSite/_astro/BaseLayout.DxX48w4_.css"></head> <body> <div class="reading-progress" data-reading-progress aria-hidden="true"></div> <a class="skip-link" href="#main-content">跳到正文</a> <header class="site-header"> <div class="site-header__inner"> <div class="site-brand"> <a class="site-title" href="/BlogSite/">Soce1lo</a> <span>个人实验室</span> </div> <div class="site-navigation"> <nav aria-label="主导航"> <a href="/BlogSite/explore/">探索</a> <a href="/BlogSite/blog/" aria-current="page">思考</a> <a href="/BlogSite/notes/">学习</a> <a href="/BlogSite/projects/">项目</a> <a href="/BlogSite/tags/">主题</a> <a href="/BlogSite/about/">关于</a> </nav> </div> <div class="site-actions"> <button class="control-button" type="button" data-search-open aria-label="打开站内搜索">
-搜索 <kbd class="search-shortcut" data-search-shortcut aria-hidden="true">Ctrl K</kbd> </button> <button class="control-button" type="button" data-theme-toggle aria-label="切换明暗主题"> <span data-theme-label>主题</span> </button> </div> </div> </header> <main id="main-content" class="page-shell">  <div class="content-detail-shell"> <article class="content-detail"> <a class="back-link" href="/BlogSite/blog/">返回思考</a> <header class="article-header"> <p class="eyebrow">思考 / Obsidian</p> <h1>从 Logseq 到 Obsidian：迁移回顾</h1> <p class="lead">回顾一次 Logseq 到 Obsidian 的真实知识库迁移：边界、批次、验证、踩坑和最终闭环。</p> <div class="content-detail__meta"> <time datetime="2026-07-01T00:00:00.000Z">
-发布于 2026/7/1 </time> <time datetime="2026-08-08T00:00:00.000Z">
-更新于 2026/8/8 </time> <span class="visitor-count" data-visitor-count="https://soce1lo.goatcounter.com/counter/%2FBlogSite%2Fblog%2Flogseq-to-obsidian-migration%2F.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 访问 <span class="visitor-count__value" data-visitor-value></span>次
-</span> </div> <div class="reading-tools"> <span class="reading-tools__duration">约 12 分钟阅读</span> <div class="reading-tools__actions" data-reading-actions hidden> <button class="control-button" type="button" data-reading-focus aria-pressed="false">专注阅读</button> <button class="control-button" type="button" data-copy-link>复制链接</button> </div> <p class="reading-tools__status" data-reading-status role="status"></p> <label class="reading-tools__fallback" data-copy-fallback hidden>文章链接（已选中，可手动复制）<input type="text" readonly aria-label="文章链接"></label> </div> <script type="module">const c=document.querySelector("[data-reading-actions]"),a=document.querySelector("[data-reading-focus]"),i=document.querySelector("[data-copy-link]"),o=document.querySelector("[data-reading-status]"),t=document.querySelector("[data-copy-fallback]");c&&(c.hidden=!1);a?.addEventListener("click",()=>{const e=document.documentElement.toggleAttribute("data-reading-focus");a.setAttribute("aria-pressed",String(e)),window.dispatchEvent(new Event("resize"))});i?.addEventListener("click",async()=>{const e=new URL(window.location.pathname,window.location.origin).href;t&&(t.hidden=!0);try{await navigator.clipboard.writeText(e),o&&(o.textContent="链接已复制")}catch{const n=t?.querySelector("input");t&&n&&(t.hidden=!1,n.value=e,n.focus(),n.select()),o&&(o.textContent="请手动复制下方链接")}});</script> <details class="series-navigation"> <summary class="series-navigation__summary"> <span class="series-navigation__summary-label">专题</span> <strong class="series-navigation__summary-title">KnowledgeVault 实践</strong> <span class="series-navigation__count">
-第 2 / 共 9 篇
-</span> <span class="series-navigation__toggle"> <span class="series-navigation__expand">展开目录</span> <span class="series-navigation__collapse">收起目录</span> </span> </summary> <nav aria-label="KnowledgeVault 实践目录"> <ol class="series-navigation__list"> <li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/"> <span class="series-navigation__order">1</span> <span class="series-navigation__title">我的个人知识系统：从 Daily、项目到公开输出</span> </a> </li><li class="series-navigation__item is-current"> <span class="series-navigation__item-link" aria-current="page"> <span class="series-navigation__order">2</span> <span class="series-navigation__title">从 Logseq 到 Obsidian：迁移回顾</span> </span> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/obsidian-local-markdown-knowledge-vault/"> <span class="series-navigation__order">3</span> <span class="series-navigation__title">Obsidian 入门：本地 Markdown、链接网络与我的知识库实践</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/llm-wiki-derived-layer/"> <span class="series-navigation__order">4</span> <span class="series-navigation__title">在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/obsidian-task-management-workflow/"> <span class="series-navigation__order">5</span> <span class="series-navigation__title">用 Obsidian 管理任务：Daily、看板与项目进度的职责分离</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/daily-first-knowledge-system-refactor/"> <span class="series-navigation__order">6</span> <span class="series-navigation__title">把 Daily 还给思考：一次 Obsidian 知识系统重构</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/personal-note-classification-knowledge-graph/"> <span class="series-navigation__order">7</span> <span class="series-navigation__title">我的个人笔记如何分类：从个人信息管理研究到知识图谱</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/obsidian-project-boundary-refactor/"> <span class="series-navigation__order">8</span> <span class="series-navigation__title">让 Projects 回到真实项目：一次 Obsidian 项目边界重构</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/"> <span class="series-navigation__order">9</span> <span class="series-navigation__title">我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作</span> </a> </li> </ol> </nav> </details> </header> <aside class="content-toc" aria-label="文章目录"> <details class="content-toc__details" open> <summary class="content-toc__summary">目录</summary> <nav> <a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#先定边界再碰数据"> 先定边界，再碰数据 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#先搭好-obsidian-的落点"> 先搭好 Obsidian 的落点 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#摸清家底"> 摸清家底 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#phase-2先把数据安全迁进来"> Phase 2：先把数据安全迁进来 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#归档-raw-graph"> 归档 raw graph </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#迁移-assets"> 迁移 assets </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#按年份迁移-journals"> 按年份迁移 journals </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#分批迁移-pages"> 分批迁移 pages </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#机械转换做了什么"> 机械转换做了什么 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#两个差点破坏内容的细节"> 两个差点破坏内容的细节 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#shell-算术不是-block-ref"> Shell 算术不是 block ref </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#unicode-文件名会改变路径指纹"> Unicode 文件名会改变路径指纹 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#phase-3再把笔记放到能用的位置"> Phase 3：再把笔记放到能用的位置 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#结构迁移也要可验证"> 结构迁移也要可验证 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#验证不是最后一步"> 验证不是最后一步 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#闭环给当前-vault-固定最终状态"> 闭环：给当前 Vault 固定最终状态 </a> </nav> </details> </aside> <div class="prose content-body"><p>把 Logseq 中积累的笔记搬到 Obsidian，表面上只是换一套目录。真正动手后，我发现这更像一次小型数据迁移：源数据不能丢，链接不能悄悄失效，转换规则要稳定，出了问题还得能退回去重做。</p>
-<p>这批数据从 2022 年延续到 2026 年。整个 Logseq graph 大约 155 MB，除了 pages、journals 和 assets，还混着配置、白板、备份和历史备份。如果直接找一个导入工具跑到底，速度可能更快，但我很难回答几个基本问题：到底迁了多少文件？哪些内容被改过？附件有没有漏？脚本出错后怎么恢复？</p>
-<p>所以这次我没有追求“一键导入”，而是把迁移拆成一组可以检查、可以提交、也可以推倒重来的小批次。后面又补了一轮分类，把“数据已经搬进来”推进到“这些笔记可以在新 Vault 里继续使用”。</p>
-<p>这篇只做迁移回顾：为什么这样迁、哪里容易出错、最后怎样闭环。具体命令和完整脚本我拆到另一篇 <a href="../logseq-to-obsidian-migration-guide/">从 Logseq 到 Obsidian：具体迁移指导</a> 里，避免把一次性迁移工具混进日常写作检查。</p>
-<p>专题总览：<a href="../obsidian-personal-knowledge-management-skill/">我的个人知识系统</a>。</p>
-<p>补充说明：这篇记录的是迁移当时的工程过程。迁移闭环后，我又把原始 Logseq graph 从当前 <code>master</code> 工作树移除，只保留迁移脚本、测试、报告和基线作为历史归档。复现 Phase 2 时需要使用仓库外 raw snapshot。</p>
-<h2 id="先定边界再碰数据">先定边界，再碰数据</h2>
-<p>迁移开始前，我先定了几条规则。</p>
-<p>第一，原始数据只归档，不修改。Logseq graph 会完整复制到 raw archive，后面的所有转换都以这份快照为输入。哪怕迁移产物全部删掉，也能从 raw archive 重新生成。</p>
-<p>第二，机械迁移和知识整理分开。Pages 先统一进入 Inbox，journals 统一进入 Daily，正文不总结、不改写，也不根据内容自动分类。迁移和整理是两件事，混在一起只会让问题难以定位。</p>
-<p>第三，每批单独提交。Assets、各年份 journals、分页 pages、后续结构分类都有独立报告和 Git commit。某一批出错时，可以只回滚这一批。</p>
-<p>第四，报告只记事实。成功项记录数量，异常项记录路径和原因，不把笔记正文复制进报告。</p>
-<p>这些约束看起来保守，但它们解决了迁移里最麻烦的问题：当结果不对时，我知道应该从哪里查，也知道怎样恢复。</p>
-<h2 id="先搭好-obsidian-的落点">先搭好 Obsidian 的落点</h2>
-<p>在导入任何 Logseq 内容之前，我先把 Obsidian Vault 的基础结构搭好，包括 Inbox、Daily、Notes、Projects、Areas、Resources、MOCs、Archive、Attachments、Templates 和系统目录。</p>
-<p>模板统一使用扁平 frontmatter。来源和发布信息都展开成普通字段，不使用嵌套的 <code>source</code> 或 <code>publish</code>：</p>
-<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:#85E89D">source_type</span><span style="color:#E1E4E8">: </span><span style="color:#9ECBFF">logseq</span></span>
-<span class="line"><span style="color:#85E89D">source_from</span><span style="color:#E1E4E8">: </span><span style="color:#9ECBFF">"pages/example.md"</span></span>
-<span class="line"><span style="color:#85E89D">publish_target</span><span style="color:#E1E4E8">: </span><span style="color:#9ECBFF">none</span></span>
-<span class="line"><span style="color:#85E89D">publish_status</span><span style="color:#E1E4E8">: </span><span style="color:#9ECBFF">private</span></span></code></pre>
-<p>这样做不是为了让 YAML 更好看，而是为了让 Obsidian Properties、后续脚本和未来的发布工具都能稳定读取。发布字段虽然已经预留，但迁移内容默认保持私有，也不会因为 Logseq 中存在 <code>public:: true</code> 就自动进入发布流程。</p>
-<h2 id="摸清家底">摸清家底</h2>
-<p>正式归档前，我先对源目录做了一轮只读扫描。清理完失效引用后，核心输入是：</p>
+<!DOCTYPE html><html dir="ltr" lang="zh-CN"><head><title>从 Logseq 到 Obsidian：迁移回顾</title><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta property="og:site_name" content="Soce1lo 个人实验室"><meta property="og:title" content="从 Logseq 到 Obsidian：迁移回顾"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="从 Logseq 到 Obsidian：迁移回顾"><meta name="twitter:description" content="回顾一次 Logseq 到 Obsidian 的真实知识库迁移：边界、批次、验证、踩坑和最终闭环。"><meta property="og:description" content="回顾一次 Logseq 到 Obsidian 的真实知识库迁移：边界、批次、验证、踩坑和最终闭环。"><meta property="og:image:alt" content="回顾一次 Logseq 到 Obsidian 的真实知识库迁移：边界、批次、验证、踩坑和最终闭环。"><meta property="og:image" content="https://soce1lo.github.io/BlogSite/static/og-image.png"><meta property="og:image:url" content="https://soce1lo.github.io/BlogSite/static/og-image.png"><meta name="twitter:image" content="https://soce1lo.github.io/BlogSite/static/og-image.png"><meta property="og:image:type" content="image/.png"><meta property="twitter:domain" content="soce1lo.github.io/BlogSite"><meta property="og:url" content="https://soce1lo.github.io/BlogSite/blog/logseq-to-obsidian-migration/"><meta property="twitter:url" content="https://soce1lo.github.io/BlogSite/blog/logseq-to-obsidian-migration/"><link href="https://soce1lo.github.io/BlogSite/blog/logseq-to-obsidian-migration/" rel="canonical"><link rel="icon" href="/BlogSite/static/icon.png"><meta name="description" content="回顾一次 Logseq 到 Obsidian 的真实知识库迁移：边界、批次、验证、踩坑和最终闭环。"><meta name="generator" content="Quartz"><link href="/BlogSite/index-56b47923.css" rel="stylesheet" type="text/css" data-persist="true"><link href="/BlogSite/static/resource-style-f58522a5.css" rel="stylesheet" type="text/css" data-persist="true"><link href="/BlogSite/static/resource-style-12ad65a1.css" rel="stylesheet" type="text/css" data-persist="true"><link href="/BlogSite/static/resource-style-2aa79ad5.css" rel="stylesheet" type="text/css" data-persist="true"><link href="/BlogSite/static/resource-style-d3a1a224.css" rel="stylesheet" type="text/css" data-persist="true"><script src="/BlogSite/prescript-e3b0c442.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../../static/contentIndex.json").then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json() }).catch(e => { console.warn("[Quartz] Could not load ../../static/contentIndex.json (" + e.message + "); is configuration.contentIndex disabled?"); return {} });window.quartzStaticUrl = new URL("../../static/", location.href).href</script><link rel="stylesheet" href="/BlogSite/static/katex/katex.min.css" data-persist="true"><meta name="giscus:backlink" content="https://soce1lo.github.io/BlogSite/blog/logseq-to-obsidian-migration/"><link rel="alternate" type="application/rss+xml" href="/BlogSite/rss.xml" title="Soce1lo">
+    <link rel="stylesheet" href="/BlogSite/static/blogsite.css" data-persist="true">
+    <script src="/BlogSite/static/blogsite.js" data-persist="true"></script></head><body data-slug="blog/logseq-to-obsidian-migration/index" data-basepath="/BlogSite" data-route="/blog/logseq-to-obsidian-migration/" data-view="article" data-root="/BlogSite/"><div id="quartz-root" class="page" data-frame="default"><div id="quartz-body"><aside class="left sidebar" data-sidebar-mode="fit"><div class="rail-top">
+    <button type="button" id="menu" aria-label="知识目录" aria-expanded="false" aria-controls="directory"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"></path></svg></button>
+    <a href="/BlogSite/" class="logo" data-no-popover="true">
+      <img src="/BlogSite/static/icon.png" alt="" width="32" height="32">Soce1lo <span>个人实验室</span></a>
+    <div class="tools"><button id="search" aria-label="搜索" aria-haspopup="dialog"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"></path></svg><span>搜索</span><kbd>⌘ K</kbd></button>
+    <button id="theme" aria-label="切换明暗主题"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M21 14a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"></path></svg></button></div></div>
+    <nav id="directory" aria-label="知识库">
+    <details open=""><summary>星域</summary><div class="branch" data-active="false">
+        <div><button aria-label="展开或收起 笔记" aria-controls="dir-520dd606aa05" aria-expanded="false">›</button>
+        <a class="internal" href="/BlogSite/d/520dd606aa05/" data-no-popover="true">笔记</a></div>
+        <div id="dir-520dd606aa05" class="children" hidden="">
+          <div><div class="leaf"><a class="internal" href="/BlogSite/notes/c-programming-exam-templates/">C语言编程题常用代码模板</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/c-professional-programming-checklist/">C语言专业编程技巧清单</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/c-language-professional-foundations/">C语言专业级基础知识汇总</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/i2c-protocol-basics/">I2C 协议基础</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/mac-heat-clash-wechat-udp-investigation/">Mac 外接屏幕发热排查：一次微信 UDP 连接引发的 Clash 高占用</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/spi-protocol-basics/">SPI 协议基础</a></div></div>
+        </div></div><div class="branch" data-active="true">
+        <div><button aria-label="展开或收起 文章" aria-controls="dir-d530401d4d6a" aria-expanded="true">›</button>
+        <a class="internal" href="/BlogSite/d/d530401d4d6a/" data-no-popover="true">文章</a></div>
+        <div id="dir-d530401d4d6a" class="children">
+          <div><div class="leaf"><a class="internal" href="/BlogSite/blog/daily-first-knowledge-system-refactor/">把 Daily 还给思考：一次 Obsidian 知识系统重构</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/logseq-to-obsidian-migration-guide/">从 Logseq 到 Obsidian：具体迁移指导</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/logseq-to-obsidian-migration/" aria-current="page">从 Logseq 到 Obsidian：迁移回顾</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/cortex-m4-mpu-fault-diagnosis/">从 MPU 配置到故障定位：一次 Cortex-M4 实践</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/pt-download-to-jellyfin-workflow/">从 PT 下载到 Jellyfin 入库：一套不破坏做种的动漫整理工作流</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/multi-device-home-network/">从远程访问 NAS 到多设备互联：我的家庭组网方案</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/lto-two-byte-call-argument/">多加了一次寄存器读取，为什么没改过的函数也变大了？</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/electric-toothbrush-value-first-buying/">买电动牙刷时，我如何把营销声量还原成实际价值</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-project-boundary-refactor/">让 Projects 回到真实项目：一次 Obsidian 项目边界重构</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/">我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/personal-note-classification-knowledge-graph/">我的个人笔记如何分类：从个人信息管理研究到知识图谱</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/">我的个人知识系统：从 Daily、项目到公开输出</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-task-management-workflow/">用 Obsidian 管理任务：Daily、看板与项目进度的职责分离</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/llm-wiki-derived-layer/">在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/agent-framework-evolution-opencode-deepseek-harness/">DeepSeek Harness：编程工具之外</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-local-markdown-knowledge-vault/">Obsidian 入门：本地 Markdown、链接网络与我的知识库实践</a></div></div>
+        </div></div><div class="branch" data-active="false">
+        <div><button aria-label="展开或收起 项目" aria-controls="dir-faaea153c943" aria-expanded="false">›</button>
+        <a class="internal" href="/BlogSite/d/faaea153c943/" data-no-popover="true">项目</a></div>
+        <div id="dir-faaea153c943" class="children" hidden="">
+          <div><div class="leaf"><a class="internal" href="/BlogSite/projects/trading-basics-strategy-replay/">交易入门：从读图到策略回放</a></div><div class="leaf"><a class="internal" href="/BlogSite/projects/c-design-patterns-learning/">卡码网设计模式编程课学习计划</a></div><div class="leaf"><a class="internal" href="/BlogSite/projects/leetcode-c-language-training/">LeetCode C 语言训练</a></div><div class="leaf"><a class="internal" href="/BlogSite/projects/qemu-machine-device-lab/">QEMU 设备模型实验</a></div><div class="leaf"><a class="internal" href="/BlogSite/projects/stm32-embedded-components-survey/">STM32 嵌入式部件全景速通计划</a></div></div>
+        </div></div></details>
+    <details open=""><summary>星垣</summary>
+      <div class="portals"><a class="internal" href="/BlogSite/reading/" data-no-popover="true">视界</a><a class="internal" href="/BlogSite/tags/" data-no-popover="true">流光</a><a class="internal" href="/BlogSite/explore/" data-no-popover="true">专题</a><a class="internal" href="/BlogSite/about/" data-no-popover="true">关于</a></div>
+    </details>
+    <details id="output-heading" open=""><summary>流新</summary><ul class="latest"><li><a class="internal" href="/BlogSite/blog/lto-two-byte-call-argument/">多加了一次寄存器读取，为什么没改过的函数也变大了？</a><time>2026-11-27</time></li><li><a class="internal" href="/BlogSite/projects/qemu-machine-device-lab/">QEMU 设备模型实验</a><time>2026-11-27</time></li><li><a class="internal" href="/BlogSite/projects/stm32-embedded-components-survey/">STM32 嵌入式部件全景速通计划</a><time>2026-11-27</time></li><li><a class="internal" href="/BlogSite/projects/trading-basics-strategy-replay/">交易入门：从读图到策略回放</a><time>2026-11-27</time></li><li><a class="internal" href="/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/">我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作</a><time>2026-11-27</time></li></ul></details>
+    </nav></aside><main class="center" id="main-content"><div class="page-header"><div class="popover-hint"><nav class="crumbs" aria-label="当前位置"><a class="internal" href="/BlogSite/" data-no-popover="true">首页</a><span> / </span><a class="internal" href="/BlogSite/d/d530401d4d6a/" data-no-popover="true">文章</a></nav><h1>从 Logseq 到 Obsidian：迁移回顾</h1>
+    <div class="meta"><time datetime="2026-07-01">发布于 2026-07-01</time>
+    <time datetime="2026-08-08">更新于 2026-08-08</time>
+    <button id="focus" aria-pressed="false">专注阅读</button><button id="copy">复制链接</button><span class="visits" data-visitor-count="https://soce1lo.goatcounter.com/counter/%2FBlogSite%2Fblog%2Flogseq-to-obsidian-migration%2F.json" hidden="">访问 <span data-visitor-value=""></span> 次</span></div>
+    <div class="chips"><a class="internal" href="/BlogSite/tags/#tag-obsidian" data-no-popover="true">#obsidian</a><a class="internal" href="/BlogSite/tags/#tag-logseq" data-no-popover="true">#logseq</a><a class="internal" href="/BlogSite/tags/#tag-knowledge-management" data-no-popover="true">#knowledge-management</a><a class="internal" href="/BlogSite/tags/#tag-migration" data-no-popover="true">#migration</a></div></div></div><article class="popover-hint" data-quartz-plugin="content-page" data-quartz-component="ContentPage"><div class="markdown-preview-view markdown-rendered"><div class="el-h1"><span id="从-logseq-到-obsidian迁移回顾" data-heading="从 Logseq 到 Obsidian：迁移回顾"></span></div>
+<div class="el-p"><p>把 Logseq 中积累的笔记搬到 Obsidian，表面上只是换一套目录。真正动手后，我发现这更像一次小型数据迁移：源数据不能丢，链接不能悄悄失效，转换规则要稳定，出了问题还得能退回去重做。</p></div>
+<div class="el-p"><p>这批数据从 2022 年延续到 2026 年。整个 Logseq graph 大约 155 MB，除了 pages、journals 和 assets，还混着配置、白板、备份和历史备份。如果直接找一个导入工具跑到底，速度可能更快，但我很难回答几个基本问题：到底迁了多少文件？哪些内容被改过？附件有没有漏？脚本出错后怎么恢复？</p></div>
+<div class="el-p"><p>所以这次我没有追求“一键导入”，而是把迁移拆成一组可以检查、可以提交、也可以推倒重来的小批次。后面又补了一轮分类，把“数据已经搬进来”推进到“这些笔记可以在新 Vault 里继续使用”。</p></div>
+<div class="el-p"><p>这篇只做迁移回顾：为什么这样迁、哪里容易出错、最后怎样闭环。具体命令和完整脚本我拆到另一篇 <a href="/BlogSite/blog/logseq-to-obsidian-migration-guide/" class="internal internal-link alias" data-slug="blog/logseq-to-obsidian-migration-guide/index">从 Logseq 到 Obsidian：具体迁移指导</a> 里，避免把一次性迁移工具混进日常写作检查。</p></div>
+<div class="el-p"><p>专题总览：<a href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/" class="internal internal-link alias" data-slug="blog/obsidian-personal-knowledge-management-skill/index">我的个人知识系统</a>。</p></div>
+<div class="el-p"><p>补充说明：这篇记录的是迁移当时的工程过程。迁移闭环后，我又把原始 Logseq graph 从当前 <code>master</code> 工作树移除，只保留迁移脚本、测试、报告和基线作为历史归档。复现 Phase 2 时需要使用仓库外 raw snapshot。</p></div>
+<div class="el-h2"><h2 id="先定边界再碰数据" data-heading="先定边界，再碰数据"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>先定边界，再碰数据<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#先定边界再碰数据" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>迁移开始前，我先定了几条规则。</p></div>
+<div class="el-p"><p>第一，原始数据只归档，不修改。Logseq graph 会完整复制到 raw archive，后面的所有转换都以这份快照为输入。哪怕迁移产物全部删掉，也能从 raw archive 重新生成。</p></div>
+<div class="el-p"><p>第二，机械迁移和知识整理分开。Pages 先统一进入 Inbox，journals 统一进入 Daily，正文不总结、不改写，也不根据内容自动分类。迁移和整理是两件事，混在一起只会让问题难以定位。</p></div>
+<div class="el-p"><p>第三，每批单独提交。Assets、各年份 journals、分页 pages、后续结构分类都有独立报告和 Git commit。某一批出错时，可以只回滚这一批。</p></div>
+<div class="el-p"><p>第四，报告只记事实。成功项记录数量，异常项记录路径和原因，不把笔记正文复制进报告。</p></div>
+<div class="el-p"><p>这些约束看起来保守，但它们解决了迁移里最麻烦的问题：当结果不对时，我知道应该从哪里查，也知道怎样恢复。</p></div>
+<div class="el-h2"><h2 id="先搭好-obsidian-的落点" data-heading="先搭好 Obsidian 的落点"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>先搭好 Obsidian 的落点<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#先搭好-obsidian-的落点" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>在导入任何 Logseq 内容之前，我先把 Obsidian Vault 的基础结构搭好，包括 Inbox、Daily、Notes、Projects、Areas、Resources、MOCs、Archive、Attachments、Templates 和系统目录。</p></div>
+<div class="el-p"><p>模板统一使用扁平 frontmatter。来源和发布信息都展开成普通字段，不使用嵌套的 <code>source</code> 或 <code>publish</code>：</p></div>
+<div class="el-pre"><figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="yaml" data-theme="github-light github-dark"><code data-language="yaml" data-theme="github-light github-dark" style="display:grid;"><span data-line=""><span style="--shiki-light:#22863A;--shiki-dark:#85E89D;" data-token-type="tag">source_type</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;" data-token-type="string">logseq</span></span>
+<span data-line=""><span style="--shiki-light:#22863A;--shiki-dark:#85E89D;" data-token-type="tag">source_from</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;" data-token-type="string">"pages/example.md"</span></span>
+<span data-line=""><span style="--shiki-light:#22863A;--shiki-dark:#85E89D;" data-token-type="tag">publish_target</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;" data-token-type="string">none</span></span>
+<span data-line=""><span style="--shiki-light:#22863A;--shiki-dark:#85E89D;" data-token-type="tag">publish_status</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;" data-token-type="string">private</span></span></code></pre></figure></div>
+<div class="el-p"><p>这样做不是为了让 YAML 更好看，而是为了让 Obsidian Properties、后续脚本和未来的发布工具都能稳定读取。发布字段虽然已经预留，但迁移内容默认保持私有，也不会因为 Logseq 中存在 <code>public:: true</code> 就自动进入发布流程。</p></div>
+<div class="el-h2"><h2 id="摸清家底" data-heading="摸清家底"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>摸清家底<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#摸清家底" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>正式归档前，我先对源目录做了一轮只读扫描。清理完失效引用后，核心输入是：</p></div>
 
 
 
@@ -57,57 +76,57 @@
 
 
 
-<table><thead><tr><th>类型</th><th align="right">数量</th></tr></thead><tbody><tr><td>Pages</td><td align="right">238</td></tr><tr><td>Journals</td><td align="right">372</td></tr><tr><td>Assets</td><td align="right">210</td></tr></tbody></table>
-<p>Journals 中有 1 个空文件，按规则跳过。迁移前还检查了附件引用、文件编码、日期命名、Logseq 属性、任务状态和 block refs。</p>
-<p>快照归档时排除了 <code>.git</code> 指针和 <code>.DS_Store</code>。最终 raw archive 包含 1462 个文件，共 157979622 字节。归档前后使用同一套 aggregate SHA-256 计算方式，文件数、字节数和指纹必须同时一致。</p>
-<h2 id="phase-2先把数据安全迁进来">Phase 2：先把数据安全迁进来</h2>
-<p>Phase 2 一共分为四段。</p>
-<h3 id="归档-raw-graph">归档 raw graph</h3>
-<p>先连续计算两次源目录指纹，确认 Logseq 没有在后台继续写文件。然后复制完整 graph，再对归档目录重新计算指纹。三次结果一致后，raw archive 才算成立。</p>
-<h3 id="迁移-assets">迁移 assets</h3>
-<p>210 个附件保持原文件名、目录和格式，不压缩，也不做重新分类。复制后逐文件比较大小和 SHA-256，而不是只检查目标目录里“看起来有文件”。</p>
-<h3 id="按年份迁移-journals">按年份迁移 journals</h3>
-<p>Journals 按 2022、2023、2024、2025、2026 五个批次处理。文件名从 <code>YYYY_MM_DD.md</code> 转换为 <code>YYYY-MM-DD.md</code>，添加轻量 frontmatter，但不套用新的 Daily 模板。</p>
-<p>最终迁移 371 个 journals，跳过 1 个空文件。</p>
-<h3 id="分批迁移-pages">分批迁移 pages</h3>
-<p>Pages 按 UTF-8 文件名字节稳定排序，再拆成 <code>50 + 50 + 50 + 50 + 38</code> 五批。所有文件先进入 Inbox，不在迁移阶段判断它究竟属于 Note、Project、Area 还是 Resource。</p>
-<p>稳定排序很重要。同一份 raw archive 无论执行多少次，同一个文件都应该落在同一个批次里，否则报告和回滚范围会不断变化。</p>
-<h2 id="机械转换做了什么">机械转换做了什么</h2>
-<p>转换脚本只处理事先约定的语法：</p>
-<ul>
-<li>给 609 个 Markdown 文件添加扁平 frontmatter；</li>
-<li>将 <code>tags::</code>、<code>alias::</code>、<code>description::</code> 转为 Obsidian Properties；</li>
-<li>移除 25 条 <code>public::</code>，但不生成发布状态；</li>
-<li>将 358 条 Logseq 任务转换为 Markdown task；</li>
-<li>重写 193 条附件链接；</li>
-<li>保留 Wikilinks；</li>
-<li>保留没有明确转换规则的 Logseq 语法，并在报告中计数。</li>
-</ul>
-<p>最后一条是刻意为之。迁移脚本不应该对自己不理解的语法自作主张。此次共有 324 处 <code>collapsed::</code>、<code>id::</code>、renderer 等语法被原样保留，它们可能需要后续整理，但不应该在机械迁移时消失。</p>
-<h2 id="两个差点破坏内容的细节">两个差点破坏内容的细节</h2>
-<p>迁移中真正麻烦的不是文件数量，而是两处很小的边界问题。</p>
-<h3 id="shell-算术不是-block-ref">Shell 算术不是 block ref</h3>
-<p>最初的 block ref 正则写得太宽，只要看到 <code>((...))</code> 就认为是 Logseq 引用。它误伤了一段 Shell 算术：</p>
-<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#E1E4E8">num</span><span style="color:#F97583">=</span><span style="color:#E1E4E8">$((</span><span style="color:#B392F0">last_num+i</span><span style="color:#E1E4E8">))</span></span></code></pre>
-<p>迁移结果里，这一行一度只剩下 <code>num=$</code>。常规的“没有残留 block ref”检查反而会认为结果正确，因为该字符串确实被删掉了。</p>
-<p>问题是在全量逐字重算时暴露的。我把规则收紧为只匹配符合 Logseq ID 形态的十六进制连字符标识，并增加了 Shell 算术回归测试。随后用修正后的转换器重新计算全部 609 个 Markdown 文件，与已生成文件逐字比较。</p>
-<p>这件事提醒我，删除类转换不能只检查“目标字符串是否消失”，还要检查周围内容有没有被误删。</p>
-<h3 id="unicode-文件名会改变路径指纹">Unicode 文件名会改变路径指纹</h3>
-<p>第二个问题出现在迁移分支合并回主分支之后。文件内容、数量和字节数都没变，但 raw archive 的 aggregate hash 变了。</p>
-<p>逐文件比较后发现，差异来自少量文件名。源文件使用 Unicode NFD 表示带变音符号的字符，Git checkout 后变成了 NFC。它们在人眼看来完全相同，文件内容的 SHA-256 也相同，但路径字节不同，所以包含路径的 aggregate hash 会变化。</p>
-<p>最终的处理方式不是忽略错误，而是在计算指纹前把相对路径统一规范化为 NFC，并为 NFD/NFC 等价路径增加测试。修正后，源目录和 raw archive 的文件数、字节数、内容及规范化路径指纹再次一致。</p>
-<h2 id="phase-3再把笔记放到能用的位置">Phase 3：再把笔记放到能用的位置</h2>
-<p>Phase 2 结束后，旧数据已经安全进入 Obsidian，但它们还不算真正“切换完成”。238 篇 pages 如果长期堆在 Inbox，搜索和链接能用，知识系统却仍然处在临时状态。</p>
-<p>这一步最容易出问题。分类不是简单按标题分目录，也不能让多个执行者各自凭感觉判断。之前尝试过的旧分类结果已经出现概念漂移：有些页面因为链接多被当成 MOC，有些项目材料被拆成普通资源，有些外部资料又被误认为个人笔记。于是我重新从主分支开始审计。</p>
-<p>这轮分类采用了一个更稳的流程：</p>
-<ol>
+<div class="el-table"><div class="table-container"><table><thead><tr><th>类型</th><th style="text-align:right;">数量</th></tr></thead><tbody><tr><td>Pages</td><td style="text-align:right;">238</td></tr><tr><td>Journals</td><td style="text-align:right;">372</td></tr><tr><td>Assets</td><td style="text-align:right;">210</td></tr></tbody></table></div></div>
+<div class="el-p"><p>Journals 中有 1 个空文件，按规则跳过。迁移前还检查了附件引用、文件编码、日期命名、Logseq 属性、任务状态和 block refs。</p></div>
+<div class="el-p"><p>快照归档时排除了 <code>.git</code> 指针和 <code>.DS_Store</code>。最终 raw archive 包含 1462 个文件，共 157979622 字节。归档前后使用同一套 aggregate SHA-256 计算方式，文件数、字节数和指纹必须同时一致。</p></div>
+<div class="el-h2"><h2 id="phase-2先把数据安全迁进来" data-heading="Phase 2：先把数据安全迁进来"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>Phase 2：先把数据安全迁进来<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#phase-2先把数据安全迁进来" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>Phase 2 一共分为四段。</p></div>
+<div class="el-h3"><h3 id="归档-raw-graph" data-heading="归档 raw graph"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>归档 raw graph<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#归档-raw-graph" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-p"><p>先连续计算两次源目录指纹，确认 Logseq 没有在后台继续写文件。然后复制完整 graph，再对归档目录重新计算指纹。三次结果一致后，raw archive 才算成立。</p></div>
+<div class="el-h3"><h3 id="迁移-assets" data-heading="迁移 assets"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>迁移 assets<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#迁移-assets" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-p"><p>210 个附件保持原文件名、目录和格式，不压缩，也不做重新分类。复制后逐文件比较大小和 SHA-256，而不是只检查目标目录里“看起来有文件”。</p></div>
+<div class="el-h3"><h3 id="按年份迁移-journals" data-heading="按年份迁移 journals"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>按年份迁移 journals<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#按年份迁移-journals" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-p"><p>Journals 按 2022、2023、2024、2025、2026 五个批次处理。文件名从 <code>YYYY_MM_DD.md</code> 转换为 <code>YYYY-MM-DD.md</code>，添加轻量 frontmatter，但不套用新的 Daily 模板。</p></div>
+<div class="el-p"><p>最终迁移 371 个 journals，跳过 1 个空文件。</p></div>
+<div class="el-h3"><h3 id="分批迁移-pages" data-heading="分批迁移 pages"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>分批迁移 pages<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#分批迁移-pages" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-p"><p>Pages 按 UTF-8 文件名字节稳定排序，再拆成 <code>50 + 50 + 50 + 50 + 38</code> 五批。所有文件先进入 Inbox，不在迁移阶段判断它究竟属于 Note、Project、Area 还是 Resource。</p></div>
+<div class="el-p"><p>稳定排序很重要。同一份 raw archive 无论执行多少次，同一个文件都应该落在同一个批次里，否则报告和回滚范围会不断变化。</p></div>
+<div class="el-h2"><h2 id="机械转换做了什么" data-heading="机械转换做了什么"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>机械转换做了什么<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#机械转换做了什么" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>转换脚本只处理事先约定的语法：</p></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>给 609 个 Markdown 文件添加扁平 frontmatter；</li>
+<li><span class="list-bullet"></span>将 <code>tags::</code>、<code>alias::</code>、<code>description::</code> 转为 Obsidian Properties；</li>
+<li><span class="list-bullet"></span>移除 25 条 <code>public::</code>，但不生成发布状态；</li>
+<li><span class="list-bullet"></span>将 358 条 Logseq 任务转换为 Markdown task；</li>
+<li><span class="list-bullet"></span>重写 193 条附件链接；</li>
+<li><span class="list-bullet"></span>保留 Wikilinks；</li>
+<li><span class="list-bullet"></span>保留没有明确转换规则的 Logseq 语法，并在报告中计数。</li>
+</ul></div>
+<div class="el-p"><p>最后一条是刻意为之。迁移脚本不应该对自己不理解的语法自作主张。此次共有 324 处 <code>collapsed::</code>、<code>id::</code>、renderer 等语法被原样保留，它们可能需要后续整理，但不应该在机械迁移时消失。</p></div>
+<div class="el-h2"><h2 id="两个差点破坏内容的细节" data-heading="两个差点破坏内容的细节"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>两个差点破坏内容的细节<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#两个差点破坏内容的细节" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>迁移中真正麻烦的不是文件数量，而是两处很小的边界问题。</p></div>
+<div class="el-h3"><h3 id="shell-算术不是-block-ref" data-heading="Shell 算术不是 block ref"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>Shell 算术不是 block ref<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#shell-算术不是-block-ref" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-p"><p>最初的 block ref 正则写得太宽，只要看到 <code>((...))</code> 就认为是 Logseq 引用。它误伤了一段 Shell 算术：</p></div>
+<div class="el-pre"><figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="bash" data-theme="github-light github-dark"><code data-language="bash" data-theme="github-light github-dark" style="display:grid;"><span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="normal">num</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">$((</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;" data-token-type="function">last_num+i</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">))</span></span></code></pre></figure></div>
+<div class="el-p"><p>迁移结果里，这一行一度只剩下 <code>num=$</code>。常规的“没有残留 block ref”检查反而会认为结果正确，因为该字符串确实被删掉了。</p></div>
+<div class="el-p"><p>问题是在全量逐字重算时暴露的。我把规则收紧为只匹配符合 Logseq ID 形态的十六进制连字符标识，并增加了 Shell 算术回归测试。随后用修正后的转换器重新计算全部 609 个 Markdown 文件，与已生成文件逐字比较。</p></div>
+<div class="el-p"><p>这件事提醒我，删除类转换不能只检查“目标字符串是否消失”，还要检查周围内容有没有被误删。</p></div>
+<div class="el-h3"><h3 id="unicode-文件名会改变路径指纹" data-heading="Unicode 文件名会改变路径指纹"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>Unicode 文件名会改变路径指纹<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#unicode-文件名会改变路径指纹" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-p"><p>第二个问题出现在迁移分支合并回主分支之后。文件内容、数量和字节数都没变，但 raw archive 的 aggregate hash 变了。</p></div>
+<div class="el-p"><p>逐文件比较后发现，差异来自少量文件名。源文件使用 Unicode NFD 表示带变音符号的字符，Git checkout 后变成了 NFC。它们在人眼看来完全相同，文件内容的 SHA-256 也相同，但路径字节不同，所以包含路径的 aggregate hash 会变化。</p></div>
+<div class="el-p"><p>最终的处理方式不是忽略错误，而是在计算指纹前把相对路径统一规范化为 NFC，并为 NFD/NFC 等价路径增加测试。修正后，源目录和 raw archive 的文件数、字节数、内容及规范化路径指纹再次一致。</p></div>
+<div class="el-h2"><h2 id="phase-3再把笔记放到能用的位置" data-heading="Phase 3：再把笔记放到能用的位置"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>Phase 3：再把笔记放到能用的位置<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#phase-3再把笔记放到能用的位置" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>Phase 2 结束后，旧数据已经安全进入 Obsidian，但它们还不算真正“切换完成”。238 篇 pages 如果长期堆在 Inbox，搜索和链接能用，知识系统却仍然处在临时状态。</p></div>
+<div class="el-p"><p>这一步最容易出问题。分类不是简单按标题分目录，也不能让多个执行者各自凭感觉判断。之前尝试过的旧分类结果已经出现概念漂移：有些页面因为链接多被当成 MOC，有些项目材料被拆成普通资源，有些外部资料又被误认为个人笔记。于是我重新从主分支开始审计。</p></div>
+<div class="el-p"><p>这轮分类采用了一个更稳的流程：</p></div>
+<div class="el-ol"><ol>
 <li>将 238 篇导入页按 UTF-8 字节稳定排序，切成互不重叠的只读批次；</li>
 <li>多个阅读任务分别阅读全文，记录建议目录、依据、置信度和风险；</li>
 <li>另做一轮链接、附件和项目簇审计，避免只看局部文本；</li>
 <li>所有建议只作为证据，最终目录由同一个主判断口径统一裁决；</li>
 <li>先生成完整清单，确认后再进入实际移动。</li>
-</ol>
-<p>最后形成的目录分布是：</p>
+</ol></div>
+<div class="el-p"><p>最后形成的目录分布是：</p></div>
 
 
 
@@ -145,20 +164,20 @@
 
 
 
-<table><thead><tr><th>目标目录</th><th align="right">数量</th></tr></thead><tbody><tr><td>00-Inbox</td><td align="right">43</td></tr><tr><td>10-Notes</td><td align="right">65</td></tr><tr><td>20-Projects</td><td align="right">51</td></tr><tr><td>30-Areas</td><td align="right">1</td></tr><tr><td>40-Resources</td><td align="right">75</td></tr><tr><td>50-MOCs</td><td align="right">3</td></tr><tr><td>合计</td><td align="right">238</td></tr></tbody></table>
-<p>这里的关键不是“分类看起来合理”，而是分类清单本身可对账：238 篇没有重复、没有遗漏，每个文件都有明确目标。执行阶段不得重新分类，只能按已确认清单移动文件。</p>
-<h2 id="结构迁移也要可验证">结构迁移也要可验证</h2>
-<p>正式移动前，我又为分类结果生成了一份内容基线。基线记录 238 篇页面的规范化内容 SHA-256，以及分类清单本身的 SHA-256。后续每批执行前都要确认清单没有漂移，执行后再确认内容没有被改写。</p>
-<p>Phase 3 的实际写入拆成 10 个批次：</p>
-<ul>
-<li>1 个 Area 批次；</li>
-<li>2 个 Notes 批次；</li>
-<li>3 个 Resources 批次；</li>
-<li>3 个 Projects 批次；</li>
-<li>1 个 MOCs 批次。</li>
-</ul>
-<p>这 10 个批次一共移动 195 篇，保留 43 篇在 Inbox。唯一允许的正文差异，是移动后把附件相对路径从旧深度改为新深度。除此之外，不改 frontmatter，不合并页面，不重命名文件，不改 Wikilink 文本。</p>
-<p>最终验证结果是：</p>
+<div class="el-table"><div class="table-container"><table><thead><tr><th>目标目录</th><th style="text-align:right;">数量</th></tr></thead><tbody><tr><td>00-Inbox</td><td style="text-align:right;">43</td></tr><tr><td>10-Notes</td><td style="text-align:right;">65</td></tr><tr><td>20-Projects</td><td style="text-align:right;">51</td></tr><tr><td>30-Areas</td><td style="text-align:right;">1</td></tr><tr><td>40-Resources</td><td style="text-align:right;">75</td></tr><tr><td>50-MOCs</td><td style="text-align:right;">3</td></tr><tr><td>合计</td><td style="text-align:right;">238</td></tr></tbody></table></div></div>
+<div class="el-p"><p>这里的关键不是“分类看起来合理”，而是分类清单本身可对账：238 篇没有重复、没有遗漏，每个文件都有明确目标。执行阶段不得重新分类，只能按已确认清单移动文件。</p></div>
+<div class="el-h2"><h2 id="结构迁移也要可验证" data-heading="结构迁移也要可验证"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>结构迁移也要可验证<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#结构迁移也要可验证" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>正式移动前，我又为分类结果生成了一份内容基线。基线记录 238 篇页面的规范化内容 SHA-256，以及分类清单本身的 SHA-256。后续每批执行前都要确认清单没有漂移，执行后再确认内容没有被改写。</p></div>
+<div class="el-p"><p>Phase 3 的实际写入拆成 10 个批次：</p></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>1 个 Area 批次；</li>
+<li><span class="list-bullet"></span>2 个 Notes 批次；</li>
+<li><span class="list-bullet"></span>3 个 Resources 批次；</li>
+<li><span class="list-bullet"></span>3 个 Projects 批次；</li>
+<li><span class="list-bullet"></span>1 个 MOCs 批次。</li>
+</ul></div>
+<div class="el-p"><p>这 10 个批次一共移动 195 篇，保留 43 篇在 Inbox。唯一允许的正文差异，是移动后把附件相对路径从旧深度改为新深度。除此之外，不改 frontmatter，不合并页面，不重命名文件，不改 Wikilink 文本。</p></div>
+<div class="el-p"><p>最终验证结果是：</p></div>
 
 
 
@@ -196,11 +215,11 @@
 
 
 
-<table><thead><tr><th>检查项</th><th align="right">结果</th></tr></thead><tbody><tr><td>分类测试</td><td align="right">58 项通过</td></tr><tr><td>已移动 pages</td><td align="right">195</td></tr><tr><td>保留 Inbox pages</td><td align="right">43</td></tr><tr><td>内容不一致</td><td align="right">0</td></tr><tr><td>本地附件缺失</td><td align="right">0</td></tr><tr><td>位置错误</td><td align="right">0</td></tr><tr><td>移动后附件路径重写</td><td align="right">147 处</td></tr></tbody></table>
-<p>最后还做了一轮 Obsidian 抽样检查：不同目标目录下的页面可以正常打开，Properties 能识别，内部链接能跳转，本地附件能进入渲染 DOM。这个验证不追求覆盖全部页面，它的作用是补上脚本无法证明的那一层：真实 Obsidian 里能不能用。</p>
-<h2 id="验证不是最后一步">验证不是最后一步</h2>
-<p>我没有等到所有文件迁完才统一检查。每个批次都执行同一套流程：</p>
-<ol>
+<div class="el-table"><div class="table-container"><table><thead><tr><th>检查项</th><th style="text-align:right;">结果</th></tr></thead><tbody><tr><td>分类测试</td><td style="text-align:right;">58 项通过</td></tr><tr><td>已移动 pages</td><td style="text-align:right;">195</td></tr><tr><td>保留 Inbox pages</td><td style="text-align:right;">43</td></tr><tr><td>内容不一致</td><td style="text-align:right;">0</td></tr><tr><td>本地附件缺失</td><td style="text-align:right;">0</td></tr><tr><td>位置错误</td><td style="text-align:right;">0</td></tr><tr><td>移动后附件路径重写</td><td style="text-align:right;">147 处</td></tr></tbody></table></div></div>
+<div class="el-p"><p>最后还做了一轮 Obsidian 抽样检查：不同目标目录下的页面可以正常打开，Properties 能识别，内部链接能跳转，本地附件能进入渲染 DOM。这个验证不追求覆盖全部页面，它的作用是补上脚本无法证明的那一层：真实 Obsidian 里能不能用。</p></div>
+<div class="el-h2"><h2 id="验证不是最后一步" data-heading="验证不是最后一步"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>验证不是最后一步<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#验证不是最后一步" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>我没有等到所有文件迁完才统一检查。每个批次都执行同一套流程：</p></div>
+<div class="el-ol"><ol>
 <li>dry-run，确认输入数量和目标冲突；</li>
 <li>执行迁移；</li>
 <li>运行转换或分类测试；</li>
@@ -208,8 +227,8 @@
 <li>写短报告；</li>
 <li>只暂存当前批次允许变更的文件；</li>
 <li>提交 Git。</li>
-</ol>
-<p>Phase 2 最终验收结果是：</p>
+</ol></div>
+<div class="el-p"><p>Phase 2 最终验收结果是：</p></div>
 
 
 
@@ -251,21 +270,21 @@
 
 
 
-<table><thead><tr><th>检查项</th><th align="right">结果</th></tr></thead><tbody><tr><td>自动测试</td><td align="right">10 项通过</td></tr><tr><td>Markdown 逐字重算比较</td><td align="right">609 个一致</td></tr><tr><td>Assets 哈希比较</td><td align="right">210 个一致</td></tr><tr><td>Journals 输出</td><td align="right">371 个</td></tr><tr><td>Pages 输出</td><td align="right">238 个</td></tr><tr><td>目标冲突</td><td align="right">0</td></tr><tr><td>失效附件链接</td><td align="right">0</td></tr><tr><td>验证错误</td><td align="right">0</td></tr></tbody></table>
-<p>Phase 3 最终验收则证明，所有导入页已经按确认清单进入新结构，且内容没有被分类过程顺手改坏。</p>
-<h2 id="闭环给当前-vault-固定最终状态">闭环：给当前 Vault 固定最终状态</h2>
-<p>Phase 3 的内容基线有一个很明确的作用：证明分类移动本身没有改写页面。后来我又做了一轮更适合 Obsidian 的轻量整理，比如 frontmatter 去掉多余引号、把部分 Logseq 标签整理成 Obsidian 更容易识别的形式。这些改动不是迁移丢失，也不是分类移动错误，但它们会让 Phase 3 当时的内容 SHA-256 不再代表当前 master。</p>
-<p>如果继续让默认验证只看旧基线，仓库会长期处在一个尴尬状态：历史迁移是成功的，当前验证却会报内容漂移。既然后面不会再有新的 Logseq 数据迁入，我把这个问题在迁移层闭环处理掉：</p>
-<ul>
-<li>保留 <code>80-Archive/logseq-migration/reports/classification-content-baseline-v2.json</code>，作为 Batch 025 的历史迁移证据；</li>
-<li>新增 <code>80-Archive/logseq-migration/reports/classification-final-state-baseline-v2.json</code>，记录当前 master 在迁移收尾时的最终内容指纹；</li>
-<li>保留 <code>baseline</code>、<code>batch</code>、<code>report</code> 对旧迁移基线的默认使用；</li>
-<li>把 <code>verify</code> 明确限定为迁移档案的手动验收命令，而不是日常写作 gate；</li>
-<li>新增 Batch 026 报告，明确迁移已经关闭，不再等待后续批次。</li>
-</ul>
-<p>闭环时还修掉了两个迁移尾巴。第一，<code>80-Archive/logseq-raw</code> 在后续整理中被误纳入过一轮标签和双链规范化，我把它恢复到脱敏后的归档版本。raw archive 的职责是留作输入快照，不应该随着 Obsidian 使用习惯继续变化。第二，两个脱敏账户页的 HTML 脱敏注释原本放在 frontmatter 前面，导致 Obsidian Properties 和迁移校验都无法识别 metadata。我把注释移到 frontmatter 之后，既保留脱敏说明，也恢复了 metadata 可解析性。</p>
-<p>恢复 raw archive 后，少量历史文件里的尾随空格也会回到 diff 里。这不是我要再清理的对象：对 raw archive 来说，字节稳定性比 Markdown 风格更重要。它也不应该进入日常写作检查；只有回看迁移档案时，才需要单独处理这类历史输入。</p>
-<p>闭环后的当前验证结果是：</p>
+<div class="el-table"><div class="table-container"><table><thead><tr><th>检查项</th><th style="text-align:right;">结果</th></tr></thead><tbody><tr><td>自动测试</td><td style="text-align:right;">10 项通过</td></tr><tr><td>Markdown 逐字重算比较</td><td style="text-align:right;">609 个一致</td></tr><tr><td>Assets 哈希比较</td><td style="text-align:right;">210 个一致</td></tr><tr><td>Journals 输出</td><td style="text-align:right;">371 个</td></tr><tr><td>Pages 输出</td><td style="text-align:right;">238 个</td></tr><tr><td>目标冲突</td><td style="text-align:right;">0</td></tr><tr><td>失效附件链接</td><td style="text-align:right;">0</td></tr><tr><td>验证错误</td><td style="text-align:right;">0</td></tr></tbody></table></div></div>
+<div class="el-p"><p>Phase 3 最终验收则证明，所有导入页已经按确认清单进入新结构，且内容没有被分类过程顺手改坏。</p></div>
+<div class="el-h2"><h2 id="闭环给当前-vault-固定最终状态" data-heading="闭环：给当前 Vault 固定最终状态"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>闭环：给当前 Vault 固定最终状态<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#闭环给当前-vault-固定最终状态" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>Phase 3 的内容基线有一个很明确的作用：证明分类移动本身没有改写页面。后来我又做了一轮更适合 Obsidian 的轻量整理，比如 frontmatter 去掉多余引号、把部分 Logseq 标签整理成 Obsidian 更容易识别的形式。这些改动不是迁移丢失，也不是分类移动错误，但它们会让 Phase 3 当时的内容 SHA-256 不再代表当前 master。</p></div>
+<div class="el-p"><p>如果继续让默认验证只看旧基线，仓库会长期处在一个尴尬状态：历史迁移是成功的，当前验证却会报内容漂移。既然后面不会再有新的 Logseq 数据迁入，我把这个问题在迁移层闭环处理掉：</p></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>保留 <code>80-Archive/logseq-migration/reports/classification-content-baseline-v2.json</code>，作为 Batch 025 的历史迁移证据；</li>
+<li><span class="list-bullet"></span>新增 <code>80-Archive/logseq-migration/reports/classification-final-state-baseline-v2.json</code>，记录当前 master 在迁移收尾时的最终内容指纹；</li>
+<li><span class="list-bullet"></span>保留 <code>baseline</code>、<code>batch</code>、<code>report</code> 对旧迁移基线的默认使用；</li>
+<li><span class="list-bullet"></span>把 <code>verify</code> 明确限定为迁移档案的手动验收命令，而不是日常写作 gate；</li>
+<li><span class="list-bullet"></span>新增 Batch 026 报告，明确迁移已经关闭，不再等待后续批次。</li>
+</ul></div>
+<div class="el-p"><p>闭环时还修掉了两个迁移尾巴。第一，<code>80-Archive/logseq-raw</code> 在后续整理中被误纳入过一轮标签和双链规范化，我把它恢复到脱敏后的归档版本。raw archive 的职责是留作输入快照，不应该随着 Obsidian 使用习惯继续变化。第二，两个脱敏账户页的 HTML 脱敏注释原本放在 frontmatter 前面，导致 Obsidian Properties 和迁移校验都无法识别 metadata。我把注释移到 frontmatter 之后，既保留脱敏说明，也恢复了 metadata 可解析性。</p></div>
+<div class="el-p"><p>恢复 raw archive 后，少量历史文件里的尾随空格也会回到 diff 里。这不是我要再清理的对象：对 raw archive 来说，字节稳定性比 Markdown 风格更重要。它也不应该进入日常写作检查；只有回看迁移档案时，才需要单独处理这类历史输入。</p></div>
+<div class="el-p"><p>闭环后的当前验证结果是：</p></div>
 
 
 
@@ -307,235 +326,28 @@
 
 
 
-<table><thead><tr><th>检查项</th><th align="right">结果</th></tr></thead><tbody><tr><td>清单内 pages</td><td align="right">238</td></tr><tr><td>保留 Inbox pages</td><td align="right">43</td></tr><tr><td>已移动 pages</td><td align="right">195</td></tr><tr><td>内容不一致</td><td align="right">0</td></tr><tr><td>本地附件缺失</td><td align="right">0</td></tr><tr><td>位置错误</td><td align="right">0</td></tr><tr><td>附件页面</td><td align="right">51</td></tr><tr><td>附件链接</td><td align="right">150</td></tr></tbody></table>
-<p>这一步没有覆盖历史证据，而是把“迁移时没改坏内容”和“当前 Vault 已经闭环可验证”分成两份基线。前者用于追溯，后者用于日常健康检查。</p>
-<p>后续仓库清理又新增了一步：<code>80-Archive/logseq-raw</code> 不再随当前 <code>master</code> 保留，迁移材料统一归档到 <code>80-Archive/logseq-migration/</code>。这不改变已经迁入 Obsidian 的正式笔记和附件，只是让支持库不再直接携带原始 Logseq 文件。</p> </div> <nav class="series-navigation__pager series-pager" aria-label="专题文章切换"><a class="series-navigation__pager-link" href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/"><span class="series-navigation__pager-label">上一篇</span><strong>我的个人知识系统：从 Daily、项目到公开输出</strong></a><a class="series-navigation__pager-link" href="/BlogSite/blog/obsidian-local-markdown-knowledge-vault/"><span class="series-navigation__pager-label">下一篇</span><strong>Obsidian 入门：本地 Markdown、链接网络与我的知识库实践</strong></a></nav> <section class="related-reading" aria-labelledby="related-reading-title"><div class="related-reading__header"><div><p class="eyebrow">继续探索</p><h2 id="related-reading-title">延伸阅读</h2></div><span class="related-reading__count">6 篇</span></div><ul class="related-reading__list"><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/"><span class="related-reading__meta">同系列 · 同主题</span><strong class="related-reading__title">我的个人知识系统：从 Daily、项目到公开输出</strong><span class="related-reading__description">我的个人知识系统构建实践：以 Daily 为输入、以项目为驱动、以多端口表达和反馈连接外部，记录知识沉淀与短内容输出并行的当前架构及待验证问题。</span></a></li><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/obsidian-local-markdown-knowledge-vault/"><span class="related-reading__meta">同系列 · 同主题</span><strong class="related-reading__title">Obsidian 入门：本地 Markdown、链接网络与我的知识库实践</strong><span class="related-reading__description">从一个本地文件夹开始，用 Markdown、双向链接、属性和模板组织笔记。以这篇文章的形成过程为例，看资料怎样变成可以回访的理解。</span></a></li><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/llm-wiki-derived-layer/"><span class="related-reading__meta">同系列</span><strong class="related-reading__title">在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视</strong><span class="related-reading__description">一次把 LLM Wiki 落地到个人 Obsidian Vault 并持续重构的实践：分离原始输入、Agent 工作稿、人工审视与正式输出。</span></a></li><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/obsidian-task-management-workflow/"><span class="related-reading__meta">同系列 · 同主题</span><strong class="related-reading__title">用 Obsidian 管理任务：Daily、看板与项目进度的职责分离</strong><span class="related-reading__description">一套 Daily-first 的 Obsidian 任务工作流：任务留在上下文中，Tasks 负责解析，看板负责电脑端操作，Bases 负责项目状态，Weekly 负责复盘。</span></a></li><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/daily-first-knowledge-system-refactor/"><span class="related-reading__meta">同系列 · 同主题</span><strong class="related-reading__title">把 Daily 还给思考：一次 Obsidian 知识系统重构</strong><span class="related-reading__description">把 Daily 从固定栏目和任务 Dashboard 中解放出来：以原始思考为入口，让工作台、Weekly、QuickAdd 与知识整理各司其职。</span></a></li><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/personal-note-classification-knowledge-graph/"><span class="related-reading__meta">同系列 · 同主题</span><strong class="related-reading__title">我的个人笔记如何分类：从个人信息管理研究到知识图谱</strong><span class="related-reading__description">从个人信息管理、分面分类、Zettelkasten、PARA、MOC 与个人知识图谱研究出发，说明我为什么选择目录、类型、状态、主题、对象、关系与导航相互分工的笔记分类方式。</span></a></li></ul></section> <section class="article-comments" aria-labelledby="comments-title" data-github-comments data-repo="Soce1lo/BlogSite" data-repo-id="R_kgDOTJx1xA" data-category="Announcements" data-category-id="DIC_kwDOTJx1xM4DEfsF" data-term="blog/logseq-to-obsidian-migration" data-theme-light="https://soce1lo.github.io/BlogSite/giscus/light.css" data-theme-dark="https://soce1lo.github.io/BlogSite/giscus/dark.css"> <h2 id="comments-title">留言</h2> <p class="article-comments__description">
-使用 GitHub 账号参与交流。评论公开保存在
-<a href="https://github.com/Soce1lo/BlogSite/discussions" target="_blank" rel="noopener noreferrer">GitHub Discussions</a>。
-</p> <button class="control-button" type="button" data-comments-load aria-controls="article-discussion" hidden>
-加载评论
-</button> <p class="article-comments__status" data-comments-status role="status" hidden></p> <div class="giscus" id="article-discussion" data-comments-container></div> <noscript><p class="article-comments__description">启用 JavaScript 后可在此留言，也可以前往 GitHub Discussions。</p></noscript> </section> <script type="module" src="/BlogSite/_astro/GitHubComments.astro_astro_type_script_index_0_lang.wwZXPHFW.js"></script> </article> </div>  </main> <footer class="site-footer"> <div class="site-footer__identity"><strong>Soce1lo / PERSONAL LAB</strong><span>理解，构建，保持好奇。</span></div> <p><a href="/BlogSite/rss.xml">订阅 RSS</a></p> <span class="visitor-count visitor-count--site" data-visitor-count="https://soce1lo.goatcounter.com/counter/TOTAL.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 本站累计访问 <span class="visitor-count__value" data-visitor-value></span>次
-</span> </footer> <div hidden data-visitor-analytics data-endpoint="https://soce1lo.goatcounter.com/count" data-path="/BlogSite/blog/logseq-to-obsidian-migration/" data-site="https://soce1lo.github.io/" data-production="true"></div> <script type="module" src="/BlogSite/_astro/VisitorAnalytics.astro_astro_type_script_index_0_lang.BlSdRgOw.js"></script> <div class="search-panel" data-search-panel hidden> <section class="search-dialog" role="dialog" aria-modal="true" aria-label="站内搜索"> <div class="search-dialog__header"> <label class="search-field"> <span>搜索</span> <input type="search" data-search-input autocomplete="off" placeholder="标题、摘要、主题"> </label> <button class="control-button" type="button" data-search-close aria-label="关闭搜索">
-关闭
-</button> </div> <ol class="search-results" data-search-results></ol> </section> </div> <script id="site-search-data" type="application/json">[{"title":"多加了一次寄存器读取，为什么没改过的函数也变大了？","description":"在 Cortex-R52 的一组 LTO 实验里，只改周期任务里的一处偏移，初始化函数就少了 2 字节。顺着反汇编，可以找到消失的那条指令。","section":"思考","category":"嵌入式系统","tags":["embedded","llvm","lto","cortex-r52"],"path":"blog/lto-two-byte-call-argument/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/blog/lto-two-byte-call-argument/"},{"title":"QEMU 设备模型实验","description":"在 Mac 上用 MPS2 AN385 跑裸机固件，从 QEMU 的机器模型和双终端串口实验入手，追踪一次寄存器写入如何到达模拟设备。","section":"项目","category":"嵌入式系统","tags":["qemu","virtualization"],"path":"projects/qemu-machine-device-lab/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/qemu-machine-device-lab/"},{"title":"STM32 嵌入式部件全景速通计划","description":"从连接 STM32F103、点亮 LED 的上板记录出发，用七次实验串起采样、数据搬运和串口发送，最后比较轮询与 DMA 的开销。","section":"项目","category":"Embedded Systems","tags":["stm32","embedded-development","performance-engineering"],"path":"projects/stm32-embedded-components-survey/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/stm32-embedded-components-survey/"},{"title":"交易入门：从读图到策略回放","description":"六次交易基础练习。从读懂一根日线和算清一笔模拟交易开始，用同一段历史数据比较买入持有与均线规则。","section":"项目","category":"投资学习","tags":[],"path":"projects/trading-basics-strategy-replay/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/trading-basics-strategy-replay/"},{"title":"从 MPU 配置到故障定位：一次 Cortex-M4 实践","description":"从代码与数据的访问权限开始，记录我怎样配置 Cortex-M4 MPU、尝试违规访问，并沿着异常现场理解一次空指针问题。","section":"思考","category":"嵌入式系统","tags":["embedded","cortex-m4","mpu","fault-debugging"],"path":"blog/cortex-m4-mpu-fault-diagnosis/","date":"2026-11-18T00:00:00.000Z","href":"/BlogSite/blog/cortex-m4-mpu-fault-diagnosis/"},{"title":"DeepSeek Harness：编程工具之外","description":"从执行轨迹出发，讨论可观测性、能力组合与跨角色复用，以及我为什么更看好这种演进方向。","section":"思考","category":"AI 工程实践","tags":["AI","Agent","软件工程"],"path":"blog/agent-framework-evolution-opencode-deepseek-harness/","date":"2026-11-17T00:00:00.000Z","href":"/BlogSite/blog/agent-framework-evolution-opencode-deepseek-harness/"},{"title":"Mac 外接屏幕发热排查：一次微信 UDP 连接引发的 Clash 高占用","description":"从电池、CPU 和网卡流量定位一条异常微信 UDP 连接，单连接重置后 Clash 占用显著下降，机身随后降温。","section":"学习","category":"系统与工具","tags":["macOS","网络排障","Clash"],"path":"notes/mac-heat-clash-wechat-udp-investigation/","date":"2026-10-14T00:00:00.000Z","href":"/BlogSite/notes/mac-heat-clash-wechat-udp-investigation/"},{"title":"我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作","description":"一份面向真实使用的操作地图：以 Daily-first 的内容流、Weekly 决策、研究缓存、行动与公开边界为主线，也说明短内容如何收稿、核验与反馈回流。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","agent","skill","workflow"],"path":"blog/obsidian-knowledge-system-skill-operating-guide/","date":"2026-08-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/"},{"title":"让 Projects 回到真实项目：一次 Obsidian 项目边界重构","description":"一次从项目边界出发的知识系统重构思考：保留 Daily 的自由输入，让项目约束行动，让知识与行动相互牵引。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","project-management","daily-first"],"path":"blog/obsidian-project-boundary-refactor/","date":"2026-08-27T00:00:00.000Z","href":"/BlogSite/blog/obsidian-project-boundary-refactor/"},{"title":"我的个人笔记如何分类：从个人信息管理研究到知识图谱","description":"从个人信息管理、分面分类、Zettelkasten、PARA、MOC 与个人知识图谱研究出发，说明我为什么选择目录、类型、状态、主题、对象、关系与导航相互分工的笔记分类方式。","section":"思考","category":"Knowledge Management","tags":["Obsidian","知识管理","个人知识系统"],"path":"blog/personal-note-classification-knowledge-graph/","date":"2026-08-24T00:00:00.000Z","href":"/BlogSite/blog/personal-note-classification-knowledge-graph/"},{"title":"把 Daily 还给思考：一次 Obsidian 知识系统重构","description":"把 Daily 从固定栏目和任务 Dashboard 中解放出来：以原始思考为入口，让工作台、Weekly、QuickAdd 与知识整理各司其职。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","knowledge-gardening"],"path":"blog/daily-first-knowledge-system-refactor/","date":"2026-08-20T00:00:00.000Z","href":"/BlogSite/blog/daily-first-knowledge-system-refactor/"},{"title":"从 PT 下载到 Jellyfin 入库：一套不破坏做种的动漫整理工作流","description":"以 qBittorrent、MoviePilot 和 Jellyfin 为主线，介绍如何在保留原种做种的前提下，自动完成动漫识别、硬链接整理、元数据刮削与媒体库入库。","section":"思考","category":"Home Lab","tags":["pt","nas","qbittorrent","moviepilot","jellyfin"],"path":"blog/pt-download-to-jellyfin-workflow/","date":"2026-08-13T00:00:00.000Z","href":"/BlogSite/blog/pt-download-to-jellyfin-workflow/"},{"title":"从远程访问 NAS 到多设备互联：我的家庭组网方案","description":"从一台 NAS 的远程访问需求出发，说明我如何把 Tailscale、家庭服务、代理分流和可选 VPS 组成一套低维护的多设备互联方案。","section":"思考","category":"Home Lab","tags":["家庭网络","多设备互联","tailscale","nas","homelab"],"path":"blog/multi-device-home-network/","date":"2026-08-10T00:00:00.000Z","href":"/BlogSite/blog/multi-device-home-network/"},{"title":"我的个人知识系统：从 Daily、项目到公开输出","description":"我的个人知识系统构建实践：以 Daily 为输入、以项目为驱动、以多端口表达和反馈连接外部，记录知识沉淀与短内容输出并行的当前架构及待验证问题。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","workflow","projects","llm-wiki"],"path":"blog/obsidian-personal-knowledge-management-skill/","date":"2026-08-08T00:00:00.000Z","href":"/BlogSite/blog/obsidian-personal-knowledge-management-skill/"},{"title":"用 Obsidian 管理任务：Daily、看板与项目进度的职责分离","description":"一套 Daily-first 的 Obsidian 任务工作流：任务留在上下文中，Tasks 负责解析，看板负责电脑端操作，Bases 负责项目状态，Weekly 负责复盘。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","task-management"],"path":"blog/obsidian-task-management-workflow/","date":"2026-07-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-task-management-workflow/"},{"title":"买电动牙刷时，我如何把营销声量还原成实际价值","description":"一次从冲动消费到主动判断的电动牙刷购买复盘：用真实作用、规模化成本、可靠性和总持有成本穿过品牌曝光与参数竞赛。","section":"思考","category":"Life","tags":["lifestyle","consumer-decisions","consumerism","electric-toothbrush"],"path":"blog/electric-toothbrush-value-first-buying/","date":"2026-07-27T00:00:00.000Z","href":"/BlogSite/blog/electric-toothbrush-value-first-buying/"},{"title":"I2C 协议基础","description":"面向嵌入式工程师的 I2C 物理层、事务格式、实现选择、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["i2c","embedded","protocol"],"path":"notes/i2c-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/i2c-protocol-basics/"},{"title":"SPI 协议基础","description":"面向嵌入式工程师的 SPI 物理层、CPOL/CPHA、Linux spidev、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["spi","embedded","protocol"],"path":"notes/spi-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/spi-protocol-basics/"},{"title":"卡码网设计模式编程课学习计划","description":"围绕 C 中的接口、生命周期与变化隔离，安排概念判断、重点实作和综合练习的一轮训练计划。","section":"项目","category":"Programming","tags":["c","设计模式","软件设计"],"path":"projects/c-design-patterns-learning/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/c-design-patterns-learning/"},{"title":"LeetCode C 语言训练","description":"分阶段用算法题练习 C11 的边界判断、内存所有权与独立实现，并用样例和 Sanitizer 验证。","section":"项目","category":"Programming","tags":["leetcode","c","算法","数据结构"],"path":"projects/leetcode-c-language-training/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/leetcode-c-language-training/"},{"title":"C语言专业级基础知识汇总","description":"面向有 C 工作经验者的考试复习笔记，聚焦类型系统、对象模型、未定义行为、内存、标准库和编译工具链。","section":"学习","category":"Programming","tags":["c","编程语言","编程考试"],"path":"notes/c-language-professional-foundations/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-language-professional-foundations/"},{"title":"C语言专业编程技巧清单","description":"从高质量 C 编程资料中提炼的专业编程技巧，面向考试复习和工程代码审查。","section":"学习","category":"Programming","tags":["c","编程技巧","编程考试"],"path":"notes/c-professional-programming-checklist/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-professional-programming-checklist/"},{"title":"C语言编程题常用代码模板","description":"面向专业级 C 编程考试的可复用代码骨架，覆盖输入输出、常用算法、数据结构、内存安全和边界约定。","section":"学习","category":"Programming","tags":["c","算法","编程考试"],"path":"notes/c-programming-exam-templates/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-programming-exam-templates/"},{"title":"在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视","description":"一次把 LLM Wiki 落地到个人 Obsidian Vault 并持续重构的实践：分离原始输入、Agent 工作稿、人工审视与正式输出。","section":"思考","category":"Knowledge Management","tags":["llm-wiki","obsidian","knowledge-management","agent"],"path":"blog/llm-wiki-derived-layer/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/llm-wiki-derived-layer/"},{"title":"Obsidian 入门：本地 Markdown、链接网络与我的知识库实践","description":"从一个本地文件夹开始，用 Markdown、双向链接、属性和模板组织笔记。以这篇文章的形成过程为例，看资料怎样变成可以回访的理解。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","markdown","llm-wiki"],"path":"blog/obsidian-local-markdown-knowledge-vault/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/obsidian-local-markdown-knowledge-vault/"},{"title":"从 Logseq 到 Obsidian：具体迁移指导","description":"把 Logseq graph 迁到 Obsidian 的可执行步骤、检查边界和完整脚本。迁移脚本只用于一次性迁移，不进入日常写作 gate。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration","guide"],"path":"blog/logseq-to-obsidian-migration-guide/","date":"2026-07-03T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration-guide/"},{"title":"从 Logseq 到 Obsidian：迁移回顾","description":"回顾一次 Logseq 到 Obsidian 的真实知识库迁移：边界、批次、验证、踩坑和最终闭环。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration"],"path":"blog/logseq-to-obsidian-migration/","date":"2026-07-01T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration/"}]</script> <script>
-      (() => {
-        const root = document.documentElement;
-        const searchShortcut = document.querySelector("[data-search-shortcut]");
-        if (searchShortcut && /Mac|iPhone|iPad|iPod/.test(navigator.platform)) {
-          searchShortcut.textContent = "⌘ K";
-        }
-        const themeButton = document.querySelector("[data-theme-toggle]");
-        const themeLabel = document.querySelector("[data-theme-label]");
-        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
-
-        const getCurrentTheme = () => {
-          if (root.dataset.theme === "light" || root.dataset.theme === "dark") {
-            return root.dataset.theme;
-          }
-          return prefersDark.matches ? "dark" : "light";
-        };
-
-        const updateThemeLabel = () => {
-          if (!themeLabel) return;
-          themeLabel.textContent = getCurrentTheme() === "dark" ? "亮色" : "暗色";
-        };
-
-        themeButton?.addEventListener("click", () => {
-          const nextTheme = getCurrentTheme() === "dark" ? "light" : "dark";
-          root.dataset.theme = nextTheme;
-          try {
-            localStorage.setItem("blogsite-theme", nextTheme);
-          } catch {}
-          updateThemeLabel();
-        });
-        prefersDark.addEventListener?.("change", updateThemeLabel);
-        updateThemeLabel();
-
-        const searchPanel = document.querySelector("[data-search-panel]");
-        const searchInput = document.querySelector("[data-search-input]");
-        const searchResults = document.querySelector("[data-search-results]");
-        const searchOpen = document.querySelector("[data-search-open]");
-        const searchClose = document.querySelector("[data-search-close]");
-        const dataNode = document.getElementById("site-search-data");
-        const searchFocusableSelector = [
-          "a[href]",
-          "button:not([disabled])",
-          "input:not([disabled])",
-          "select:not([disabled])",
-          "textarea:not([disabled])",
-          '[tabindex]:not([tabindex="-1"])',
-        ].join(",");
-        let searchItems = [];
-        let lastFocusedElement = null;
-
-        try {
-          searchItems = JSON.parse(dataNode?.textContent || "[]");
-        } catch {
-          searchItems = [];
-        }
-
-        const normalize = (value) => value.toLowerCase().trim();
-
-        const getSearchFocusableElements = () => {
-          if (!searchPanel || searchPanel.hidden) return [];
-          return Array.from(searchPanel.querySelectorAll(searchFocusableSelector)).filter(
-            (element) =>
-              element instanceof HTMLElement &&
-              !element.hidden &&
-              element.getClientRects().length > 0,
-          );
-        };
-
-        const renderResults = () => {
-          if (!searchResults || !searchInput) return;
-          const query = normalize(searchInput.value);
-          const matches = (query
-            ? searchItems.filter((item) =>
-                normalize(
-                  [
-                    item.title,
-                    item.description,
-                    item.section,
-                    item.category,
-                    ...(item.tags || []),
-                  ].join(" "),
-                ).includes(query),
-              )
-            : searchItems
-          ).slice(0, 8);
-
-          searchResults.textContent = "";
-          if (matches.length === 0) {
-            const empty = document.createElement("li");
-            empty.className = "search-empty";
-            empty.textContent = "没有匹配内容";
-            searchResults.append(empty);
-            return;
-          }
-
-          for (const item of matches) {
-            const row = document.createElement("li");
-            const link = document.createElement("a");
-            const meta = document.createElement("span");
-            const title = document.createElement("strong");
-            const description = document.createElement("span");
-
-            link.href = item.href;
-            meta.className = "search-results__meta";
-            title.className = "search-results__title";
-            description.className = "search-results__description";
-            meta.textContent = [item.section, item.category].filter(Boolean).join(" / ");
-            title.textContent = item.title;
-            description.textContent = item.description;
-            link.append(meta, title, description);
-            row.append(link);
-            searchResults.append(row);
-          }
-        };
-
-        const openSearch = () => {
-          if (!searchPanel || !searchInput) return;
-          if (searchPanel.hidden) {
-            lastFocusedElement = document.activeElement;
-            if (
-              !(lastFocusedElement instanceof HTMLElement) ||
-              lastFocusedElement === document.body
-            ) {
-              lastFocusedElement = searchOpen;
-            }
-          }
-          searchPanel.hidden = false;
-          document.body.classList.add("search-open");
-          renderResults();
-          requestAnimationFrame(() => searchInput.focus());
-        };
-
-        const closeSearch = () => {
-          if (!searchPanel) return;
-          searchPanel.hidden = true;
-          document.body.classList.remove("search-open");
-          lastFocusedElement?.focus();
-          lastFocusedElement = null;
-        };
-
-        searchOpen?.addEventListener("click", openSearch);
-        searchClose?.addEventListener("click", closeSearch);
-        searchInput?.addEventListener("input", renderResults);
-        searchPanel?.addEventListener("click", (event) => {
-          if (event.target === searchPanel) closeSearch();
-        });
-        document.addEventListener("keydown", (event) => {
-          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-            event.preventDefault();
-            openSearch();
-          }
-          if (event.key === "Tab" && searchPanel && !searchPanel.hidden) {
-            const focusableElements = getSearchFocusableElements();
-            const firstElement = focusableElements[0];
-            const lastElement = focusableElements.at(-1);
-            const activeElement = document.activeElement;
-            const focusIsOutside = !activeElement || !searchPanel.contains(activeElement);
-
-            if (
-              event.shiftKey &&
-              lastElement &&
-              (activeElement === firstElement || focusIsOutside)
-            ) {
-              event.preventDefault();
-              lastElement.focus();
-            } else if (
-              !event.shiftKey &&
-              firstElement &&
-              (activeElement === lastElement || focusIsOutside)
-            ) {
-              event.preventDefault();
-              firstElement.focus();
-            }
-          }
-          if (event.key === "Escape" && searchPanel && !searchPanel.hidden) {
-            closeSearch();
-          }
-        });
-
-        const readingProgress = document.querySelector("[data-reading-progress]");
-        const tocLinks = Array.from(document.querySelectorAll("[data-toc-link]"));
-        const tocTargets = tocLinks
-          .map((link) => {
-            const slug = link.getAttribute("href")?.slice(1);
-            return slug ? { link, target: document.getElementById(slug) } : null;
-          })
-          .filter((item) => item?.target);
-        let ticking = false;
-
-        const updateReadingState = () => {
-          const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-          const progress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
-          readingProgress?.style.setProperty("--reading-progress", String(progress));
-
-          let activeLink = tocTargets[0]?.link;
-          for (const item of tocTargets) {
-            if (item.target.offsetTop <= window.scrollY + 112) {
-              activeLink = item.link;
-            }
-          }
-          for (const link of tocLinks) {
-            const isActive = link === activeLink;
-            link.classList.toggle("is-active", isActive);
-            link.toggleAttribute("aria-current", isActive);
-          }
-          ticking = false;
-        };
-
-        const requestReadingStateUpdate = () => {
-          if (ticking) return;
-          ticking = true;
-          requestAnimationFrame(updateReadingState);
-        };
-
-        if (readingProgress || tocLinks.length > 0) {
-          window.addEventListener("scroll", requestReadingStateUpdate, { passive: true });
-          window.addEventListener("resize", requestReadingStateUpdate);
-          requestReadingStateUpdate();
-        }
-      })();
-    </script> </body> </html> <script type="module">const c=document.querySelector(".content-toc__details");if(c instanceof HTMLDetailsElement){const t=window.matchMedia("(max-width: 48rem)"),e=()=>{c.open=!t.matches};e(),t.addEventListener("change",e)}</script>
+<div class="el-table"><div class="table-container"><table><thead><tr><th>检查项</th><th style="text-align:right;">结果</th></tr></thead><tbody><tr><td>清单内 pages</td><td style="text-align:right;">238</td></tr><tr><td>保留 Inbox pages</td><td style="text-align:right;">43</td></tr><tr><td>已移动 pages</td><td style="text-align:right;">195</td></tr><tr><td>内容不一致</td><td style="text-align:right;">0</td></tr><tr><td>本地附件缺失</td><td style="text-align:right;">0</td></tr><tr><td>位置错误</td><td style="text-align:right;">0</td></tr><tr><td>附件页面</td><td style="text-align:right;">51</td></tr><tr><td>附件链接</td><td style="text-align:right;">150</td></tr></tbody></table></div></div>
+<div class="el-p"><p>这一步没有覆盖历史证据，而是把“迁移时没改坏内容”和“当前 Vault 已经闭环可验证”分成两份基线。前者用于追溯，后者用于日常健康检查。</p></div>
+<div class="el-p"><p>后续仓库清理又新增了一步：<code>80-Archive/logseq-raw</code> 不再随当前 <code>master</code> 保留，迁移材料统一归档到 <code>80-Archive/logseq-migration/</code>。这不改变已经迁入 Obsidian 的正式笔记和附件，只是让支持库不再直接携带原始 Logseq 文件。</p></div></div></article><hr><div class="page-footer"><h3>KnowledgeVault 实践</h3><div class="pager">
+    ← <a class="internal" href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/">我的个人知识系统：从 Daily、项目到公开输出</a>
+    <a class="internal" href="/BlogSite/blog/obsidian-local-markdown-knowledge-vault/">Obsidian 入门：本地 Markdown、链接网络与我的知识库实践</a> →</div>
+    <h2 id="related-reading-title">延伸阅读</h2><ul><li><a class="internal" href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/">我的个人知识系统：从 Daily、项目到公开输出</a></li><li><a class="internal" href="/BlogSite/blog/obsidian-local-markdown-knowledge-vault/">Obsidian 入门：本地 Markdown、链接网络与我的知识库实践</a></li><li><a class="internal" href="/BlogSite/blog/llm-wiki-derived-layer/">在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视</a></li><li><a class="internal" href="/BlogSite/blog/obsidian-task-management-workflow/">用 Obsidian 管理任务：Daily、看板与项目进度的职责分离</a></li><li><a class="internal" href="/BlogSite/blog/daily-first-knowledge-system-refactor/">把 Daily 还给思考：一次 Obsidian 知识系统重构</a></li><li><a class="internal" href="/BlogSite/blog/personal-note-classification-knowledge-graph/">我的个人笔记如何分类：从个人信息管理研究到知识图谱</a></li></ul><section class="feedback" data-github-comments="" hidden="" data-repo="Soce1lo/BlogSite" data-repo-id="R_kgDOTJx1xA" data-category="Announcements" data-category-id="DIC_kwDOTJx1xM4DEfsF" data-term="blog/logseq-to-obsidian-migration" data-theme-light="https://soce1lo.github.io/BlogSite/giscus/light.css" data-theme-dark="https://soce1lo.github.io/BlogSite/giscus/dark.css">
+    <h2 id="comments-title">留言</h2>
+    <p>使用 GitHub 账号参与交流。留言公开保存在
+      <a href="https://github.com/Soce1lo/BlogSite/discussions" target="_blank" rel="noopener noreferrer">GitHub Discussions</a>。</p>
+    <button data-comments-load="" aria-controls="article-discussion" hidden="">加载评论</button>
+    <p data-comments-status="" role="status" hidden=""></p>
+    <div class="giscus" id="article-discussion" data-comments-container=""></div>
+  </section><span class="visits" data-visitor-count="https://soce1lo.goatcounter.com/counter/TOTAL.json" hidden="">本站累计访问 <span data-visitor-value=""></span> 次</span><div hidden="" data-site-context="" data-visitor-analytics="" data-endpoint="https://soce1lo.goatcounter.com/count" data-path="/BlogSite/blog/logseq-to-obsidian-migration/" data-site="https://soce1lo.github.io/BlogSite/" data-production="true"></div></div></main><aside class="right sidebar" data-sidebar-mode="fit"><section class="graph-box"><header>星轨图<button data-open="graph-dialog" aria-label="打开全站星轨图"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M14 3h7v7m0-7-8 8M10 21H3v-7m0 7 8-8"></path></svg></button></header>
+    <div class="map" aria-label="知识关系"></div></section>
+      <section class="desktop-toc"><header>目录</header><nav class="outline" aria-label="正文目录"><a href="#%E5%85%88%E5%AE%9A%E8%BE%B9%E7%95%8C%E5%86%8D%E7%A2%B0%E6%95%B0%E6%8D%AE" data-depth="2">先定边界，再碰数据</a><a href="#%E5%85%88%E6%90%AD%E5%A5%BD-obsidian-%E7%9A%84%E8%90%BD%E7%82%B9" data-depth="2">先搭好 Obsidian 的落点</a><a href="#%E6%91%B8%E6%B8%85%E5%AE%B6%E5%BA%95" data-depth="2">摸清家底</a><a href="#phase-2%E5%85%88%E6%8A%8A%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8%E8%BF%81%E8%BF%9B%E6%9D%A5" data-depth="2">Phase 2：先把数据安全迁进来</a><a href="#%E5%BD%92%E6%A1%A3-raw-graph" data-depth="3">归档 raw graph</a><a href="#%E8%BF%81%E7%A7%BB-assets" data-depth="3">迁移 assets</a><a href="#%E6%8C%89%E5%B9%B4%E4%BB%BD%E8%BF%81%E7%A7%BB-journals" data-depth="3">按年份迁移 journals</a><a href="#%E5%88%86%E6%89%B9%E8%BF%81%E7%A7%BB-pages" data-depth="3">分批迁移 pages</a><a href="#%E6%9C%BA%E6%A2%B0%E8%BD%AC%E6%8D%A2%E5%81%9A%E4%BA%86%E4%BB%80%E4%B9%88" data-depth="2">机械转换做了什么</a><a href="#%E4%B8%A4%E4%B8%AA%E5%B7%AE%E7%82%B9%E7%A0%B4%E5%9D%8F%E5%86%85%E5%AE%B9%E7%9A%84%E7%BB%86%E8%8A%82" data-depth="2">两个差点破坏内容的细节</a><a href="#shell-%E7%AE%97%E6%9C%AF%E4%B8%8D%E6%98%AF-block-ref" data-depth="3">Shell 算术不是 block ref</a><a href="#unicode-%E6%96%87%E4%BB%B6%E5%90%8D%E4%BC%9A%E6%94%B9%E5%8F%98%E8%B7%AF%E5%BE%84%E6%8C%87%E7%BA%B9" data-depth="3">Unicode 文件名会改变路径指纹</a><a href="#phase-3%E5%86%8D%E6%8A%8A%E7%AC%94%E8%AE%B0%E6%94%BE%E5%88%B0%E8%83%BD%E7%94%A8%E7%9A%84%E4%BD%8D%E7%BD%AE" data-depth="2">Phase 3：再把笔记放到能用的位置</a><a href="#%E7%BB%93%E6%9E%84%E8%BF%81%E7%A7%BB%E4%B9%9F%E8%A6%81%E5%8F%AF%E9%AA%8C%E8%AF%81" data-depth="2">结构迁移也要可验证</a><a href="#%E9%AA%8C%E8%AF%81%E4%B8%8D%E6%98%AF%E6%9C%80%E5%90%8E%E4%B8%80%E6%AD%A5" data-depth="2">验证不是最后一步</a><a href="#%E9%97%AD%E7%8E%AF%E7%BB%99%E5%BD%93%E5%89%8D-vault-%E5%9B%BA%E5%AE%9A%E6%9C%80%E7%BB%88%E7%8A%B6%E6%80%81" data-depth="2">闭环：给当前 Vault 固定最终状态</a></nav></section>
+      <section><header>反链</header><ul><li><a class="internal" href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/">我的个人知识系统：从 Daily、项目到公开输出</a></li><li><a class="internal" href="/BlogSite/blog/obsidian-local-markdown-knowledge-vault/">Obsidian 入门：本地 Markdown、链接网络与我的知识库实践</a></li><li><a class="internal" href="/BlogSite/blog/logseq-to-obsidian-migration-guide/">从 Logseq 到 Obsidian：具体迁移指导</a></li></ul></section></aside></div></div><script src="/BlogSite/static/resource-after-b1b2a1d2.js" type="application/javascript" data-persist="true"></script><script src="/BlogSite/static/resource-after-839fec2f.js" type="application/javascript" data-persist="true"></script><script src="/BlogSite/static/katex/copy-tex.min.js" type="application/javascript" data-persist="true"></script><script src="/BlogSite/postscript-a80215bc.js" type="module" data-persist="true"></script><div id="reader-tools">
+    <dialog id="search-dialog" aria-label="搜索"><header><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"></path></svg><input type="search" placeholder="搜索些什么" aria-label="搜索些什么" autocomplete="off"><button type="button" data-close="" aria-label="关闭"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button></header>
+      <div class="search-body"><div id="results"></div><div id="excerpt"></div></div></dialog>
+    <dialog id="graph-dialog" aria-label="全站星轨图"><header>星轨图
+      <input type="search" placeholder="定位节点" aria-label="定位节点">
+      <label><input type="checkbox" checked=""> 标签</label><button type="button" data-close="" aria-label="关闭"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button></header><div class="map"></div></dialog>
+    <dialog id="picture" aria-label="查看图片"><button type="button" data-close="" aria-label="关闭"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button><img alt=""></dialog>
+    <button id="toc-button" data-open="toc-dialog" aria-label="打开正文目录"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"></path></svg></button>
+      <dialog id="toc-dialog"><header>目录<button type="button" data-close="" aria-label="关闭"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button></header><nav class="outline" aria-label="正文目录"><a href="#%E5%85%88%E5%AE%9A%E8%BE%B9%E7%95%8C%E5%86%8D%E7%A2%B0%E6%95%B0%E6%8D%AE" data-depth="2">先定边界，再碰数据</a><a href="#%E5%85%88%E6%90%AD%E5%A5%BD-obsidian-%E7%9A%84%E8%90%BD%E7%82%B9" data-depth="2">先搭好 Obsidian 的落点</a><a href="#%E6%91%B8%E6%B8%85%E5%AE%B6%E5%BA%95" data-depth="2">摸清家底</a><a href="#phase-2%E5%85%88%E6%8A%8A%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8%E8%BF%81%E8%BF%9B%E6%9D%A5" data-depth="2">Phase 2：先把数据安全迁进来</a><a href="#%E5%BD%92%E6%A1%A3-raw-graph" data-depth="3">归档 raw graph</a><a href="#%E8%BF%81%E7%A7%BB-assets" data-depth="3">迁移 assets</a><a href="#%E6%8C%89%E5%B9%B4%E4%BB%BD%E8%BF%81%E7%A7%BB-journals" data-depth="3">按年份迁移 journals</a><a href="#%E5%88%86%E6%89%B9%E8%BF%81%E7%A7%BB-pages" data-depth="3">分批迁移 pages</a><a href="#%E6%9C%BA%E6%A2%B0%E8%BD%AC%E6%8D%A2%E5%81%9A%E4%BA%86%E4%BB%80%E4%B9%88" data-depth="2">机械转换做了什么</a><a href="#%E4%B8%A4%E4%B8%AA%E5%B7%AE%E7%82%B9%E7%A0%B4%E5%9D%8F%E5%86%85%E5%AE%B9%E7%9A%84%E7%BB%86%E8%8A%82" data-depth="2">两个差点破坏内容的细节</a><a href="#shell-%E7%AE%97%E6%9C%AF%E4%B8%8D%E6%98%AF-block-ref" data-depth="3">Shell 算术不是 block ref</a><a href="#unicode-%E6%96%87%E4%BB%B6%E5%90%8D%E4%BC%9A%E6%94%B9%E5%8F%98%E8%B7%AF%E5%BE%84%E6%8C%87%E7%BA%B9" data-depth="3">Unicode 文件名会改变路径指纹</a><a href="#phase-3%E5%86%8D%E6%8A%8A%E7%AC%94%E8%AE%B0%E6%94%BE%E5%88%B0%E8%83%BD%E7%94%A8%E7%9A%84%E4%BD%8D%E7%BD%AE" data-depth="2">Phase 3：再把笔记放到能用的位置</a><a href="#%E7%BB%93%E6%9E%84%E8%BF%81%E7%A7%BB%E4%B9%9F%E8%A6%81%E5%8F%AF%E9%AA%8C%E8%AF%81" data-depth="2">结构迁移也要可验证</a><a href="#%E9%AA%8C%E8%AF%81%E4%B8%8D%E6%98%AF%E6%9C%80%E5%90%8E%E4%B8%80%E6%AD%A5" data-depth="2">验证不是最后一步</a><a href="#%E9%97%AD%E7%8E%AF%E7%BB%99%E5%BD%93%E5%89%8D-vault-%E5%9B%BA%E5%AE%9A%E6%9C%80%E7%BB%88%E7%8A%B6%E6%80%81" data-depth="2">闭环：给当前 Vault 固定最终状态</a></nav></dialog>
+    <div id="progress"></div></div></body></html>

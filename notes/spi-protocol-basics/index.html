@@ -1,22 +1,43 @@
-<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><meta name="generator" content="Astro v6.4.8"><meta name="description" content="面向嵌入式工程师的 SPI 物理层、CPOL/CPHA、Linux spidev、学习路径与调试方法。"><meta name="giscus:backlink" content="https://soce1lo.github.io/BlogSite/notes/spi-protocol-basics/"><link rel="icon" type="image/svg+xml" href="/BlogSite/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Soce1lo RSS" href="/BlogSite/rss.xml"><title>SPI 协议基础 | Soce1lo</title><script>
-      (() => {
-        try {
-          const storedTheme = localStorage.getItem("blogsite-theme");
-          if (storedTheme === "light" || storedTheme === "dark") {
-            document.documentElement.dataset.theme = storedTheme;
-          }
-        } catch {}
-      })();
-    </script><link rel="stylesheet" href="/BlogSite/_astro/BaseLayout.DxX48w4_.css"></head> <body> <div class="reading-progress" data-reading-progress aria-hidden="true"></div> <a class="skip-link" href="#main-content">跳到正文</a> <header class="site-header"> <div class="site-header__inner"> <div class="site-brand"> <a class="site-title" href="/BlogSite/">Soce1lo</a> <span>个人实验室</span> </div> <div class="site-navigation"> <nav aria-label="主导航"> <a href="/BlogSite/explore/">探索</a> <a href="/BlogSite/blog/">思考</a> <a href="/BlogSite/notes/" aria-current="page">学习</a> <a href="/BlogSite/projects/">项目</a> <a href="/BlogSite/tags/">主题</a> <a href="/BlogSite/about/">关于</a> </nav> </div> <div class="site-actions"> <button class="control-button" type="button" data-search-open aria-label="打开站内搜索">
-搜索 <kbd class="search-shortcut" data-search-shortcut aria-hidden="true">Ctrl K</kbd> </button> <button class="control-button" type="button" data-theme-toggle aria-label="切换明暗主题"> <span data-theme-label>主题</span> </button> </div> </div> </header> <main id="main-content" class="page-shell">  <div class="content-detail-shell"> <article class="content-detail"> <a class="back-link" href="/BlogSite/notes/">返回学习</a> <header class="article-header"> <p class="eyebrow">学习 / SPI</p> <h1>SPI 协议基础</h1> <p class="lead">面向嵌入式工程师的 SPI 物理层、CPOL/CPHA、Linux spidev、学习路径与调试方法。</p> <div class="content-detail__meta"> <time datetime="2026-07-23T00:00:00.000Z">
-发布于 2026/7/23 </time> <time datetime="2026-07-26T00:00:00.000Z">
-更新于 2026/7/26 </time> <span class="visitor-count" data-visitor-count="https://soce1lo.goatcounter.com/counter/%2FBlogSite%2Fnotes%2Fspi-protocol-basics%2F.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 访问 <span class="visitor-count__value" data-visitor-value></span>次
-</span> </div> <div class="reading-tools"> <span class="reading-tools__duration">约 7 分钟阅读</span> <div class="reading-tools__actions" data-reading-actions hidden> <button class="control-button" type="button" data-reading-focus aria-pressed="false">专注阅读</button> <button class="control-button" type="button" data-copy-link>复制链接</button> </div> <p class="reading-tools__status" data-reading-status role="status"></p> <label class="reading-tools__fallback" data-copy-fallback hidden>文章链接（已选中，可手动复制）<input type="text" readonly aria-label="文章链接"></label> </div> <script type="module">const c=document.querySelector("[data-reading-actions]"),a=document.querySelector("[data-reading-focus]"),i=document.querySelector("[data-copy-link]"),o=document.querySelector("[data-reading-status]"),t=document.querySelector("[data-copy-fallback]");c&&(c.hidden=!1);a?.addEventListener("click",()=>{const e=document.documentElement.toggleAttribute("data-reading-focus");a.setAttribute("aria-pressed",String(e)),window.dispatchEvent(new Event("resize"))});i?.addEventListener("click",async()=>{const e=new URL(window.location.pathname,window.location.origin).href;t&&(t.hidden=!0);try{await navigator.clipboard.writeText(e),o&&(o.textContent="链接已复制")}catch{const n=t?.querySelector("input");t&&n&&(t.hidden=!1,n.value=e,n.focus(),n.select()),o&&(o.textContent="请手动复制下方链接")}});</script>  </header> <aside class="content-toc" aria-label="文章目录"> <details class="content-toc__details" open> <summary class="content-toc__summary">目录</summary> <nav> <a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#与-i2c-的定位差异"> 与 I2C 的定位差异 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#物理层与事务边界"> 物理层与事务边界 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#cpolcpha-与四种模式"> CPOL、CPHA 与四种模式 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#位序字宽与片选"> 位序、字宽与片选 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#扩展-spi"> 扩展 SPI </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#linux-spidev-最小路径"> Linux spidev 最小路径 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#学习与验证路径"> 学习与验证路径 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#调试清单"> 调试清单 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#来源与证据边界"> 来源与证据边界 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#相关笔记"> 相关笔记 </a> </nav> </details> </aside> <div class="prose content-body"><blockquote>
+<!DOCTYPE html><html dir="ltr" lang="zh-CN"><head><title>SPI 协议基础</title><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta property="og:site_name" content="Soce1lo 个人实验室"><meta property="og:title" content="SPI 协议基础"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="SPI 协议基础"><meta name="twitter:description" content="面向嵌入式工程师的 SPI 物理层、CPOL/CPHA、Linux spidev、学习路径与调试方法。"><meta property="og:description" content="面向嵌入式工程师的 SPI 物理层、CPOL/CPHA、Linux spidev、学习路径与调试方法。"><meta property="og:image:alt" content="面向嵌入式工程师的 SPI 物理层、CPOL/CPHA、Linux spidev、学习路径与调试方法。"><meta property="og:image" content="https://soce1lo.github.io/BlogSite/static/og-image.png"><meta property="og:image:url" content="https://soce1lo.github.io/BlogSite/static/og-image.png"><meta name="twitter:image" content="https://soce1lo.github.io/BlogSite/static/og-image.png"><meta property="og:image:type" content="image/.png"><meta property="twitter:domain" content="soce1lo.github.io/BlogSite"><meta property="og:url" content="https://soce1lo.github.io/BlogSite/notes/spi-protocol-basics/"><meta property="twitter:url" content="https://soce1lo.github.io/BlogSite/notes/spi-protocol-basics/"><link href="https://soce1lo.github.io/BlogSite/notes/spi-protocol-basics/" rel="canonical"><link rel="icon" href="/BlogSite/static/icon.png"><meta name="description" content="面向嵌入式工程师的 SPI 物理层、CPOL/CPHA、Linux spidev、学习路径与调试方法。"><meta name="generator" content="Quartz"><link href="/BlogSite/index-56b47923.css" rel="stylesheet" type="text/css" data-persist="true"><link href="/BlogSite/static/resource-style-f58522a5.css" rel="stylesheet" type="text/css" data-persist="true"><link href="/BlogSite/static/resource-style-12ad65a1.css" rel="stylesheet" type="text/css" data-persist="true"><link href="/BlogSite/static/resource-style-2aa79ad5.css" rel="stylesheet" type="text/css" data-persist="true"><link href="/BlogSite/static/resource-style-d3a1a224.css" rel="stylesheet" type="text/css" data-persist="true"><script src="/BlogSite/prescript-e3b0c442.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../../static/contentIndex.json").then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json() }).catch(e => { console.warn("[Quartz] Could not load ../../static/contentIndex.json (" + e.message + "); is configuration.contentIndex disabled?"); return {} });window.quartzStaticUrl = new URL("../../static/", location.href).href</script><link rel="stylesheet" href="/BlogSite/static/katex/katex.min.css" data-persist="true"><meta name="giscus:backlink" content="https://soce1lo.github.io/BlogSite/notes/spi-protocol-basics/"><link rel="alternate" type="application/rss+xml" href="/BlogSite/rss.xml" title="Soce1lo">
+    <link rel="stylesheet" href="/BlogSite/static/blogsite.css" data-persist="true">
+    <script src="/BlogSite/static/blogsite.js" data-persist="true"></script></head><body data-slug="notes/spi-protocol-basics/index" data-basepath="/BlogSite" data-route="/notes/spi-protocol-basics/" data-view="article" data-root="/BlogSite/"><div id="quartz-root" class="page" data-frame="default"><div id="quartz-body"><aside class="left sidebar" data-sidebar-mode="fit"><div class="rail-top">
+    <button type="button" id="menu" aria-label="知识目录" aria-expanded="false" aria-controls="directory"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"></path></svg></button>
+    <a href="/BlogSite/" class="logo" data-no-popover="true">
+      <img src="/BlogSite/static/icon.png" alt="" width="32" height="32">Soce1lo <span>个人实验室</span></a>
+    <div class="tools"><button id="search" aria-label="搜索" aria-haspopup="dialog"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"></path></svg><span>搜索</span><kbd>⌘ K</kbd></button>
+    <button id="theme" aria-label="切换明暗主题"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M21 14a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"></path></svg></button></div></div>
+    <nav id="directory" aria-label="知识库">
+    <details open=""><summary>星域</summary><div class="branch" data-active="true">
+        <div><button aria-label="展开或收起 笔记" aria-controls="dir-520dd606aa05" aria-expanded="true">›</button>
+        <a class="internal" href="/BlogSite/d/520dd606aa05/" data-no-popover="true">笔记</a></div>
+        <div id="dir-520dd606aa05" class="children">
+          <div><div class="leaf"><a class="internal" href="/BlogSite/notes/c-programming-exam-templates/">C语言编程题常用代码模板</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/c-professional-programming-checklist/">C语言专业编程技巧清单</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/c-language-professional-foundations/">C语言专业级基础知识汇总</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/i2c-protocol-basics/">I2C 协议基础</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/mac-heat-clash-wechat-udp-investigation/">Mac 外接屏幕发热排查：一次微信 UDP 连接引发的 Clash 高占用</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/spi-protocol-basics/" aria-current="page">SPI 协议基础</a></div></div>
+        </div></div><div class="branch" data-active="false">
+        <div><button aria-label="展开或收起 文章" aria-controls="dir-d530401d4d6a" aria-expanded="false">›</button>
+        <a class="internal" href="/BlogSite/d/d530401d4d6a/" data-no-popover="true">文章</a></div>
+        <div id="dir-d530401d4d6a" class="children" hidden="">
+          <div><div class="leaf"><a class="internal" href="/BlogSite/blog/daily-first-knowledge-system-refactor/">把 Daily 还给思考：一次 Obsidian 知识系统重构</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/logseq-to-obsidian-migration-guide/">从 Logseq 到 Obsidian：具体迁移指导</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/logseq-to-obsidian-migration/">从 Logseq 到 Obsidian：迁移回顾</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/cortex-m4-mpu-fault-diagnosis/">从 MPU 配置到故障定位：一次 Cortex-M4 实践</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/pt-download-to-jellyfin-workflow/">从 PT 下载到 Jellyfin 入库：一套不破坏做种的动漫整理工作流</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/multi-device-home-network/">从远程访问 NAS 到多设备互联：我的家庭组网方案</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/lto-two-byte-call-argument/">多加了一次寄存器读取，为什么没改过的函数也变大了？</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/electric-toothbrush-value-first-buying/">买电动牙刷时，我如何把营销声量还原成实际价值</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-project-boundary-refactor/">让 Projects 回到真实项目：一次 Obsidian 项目边界重构</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/">我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/personal-note-classification-knowledge-graph/">我的个人笔记如何分类：从个人信息管理研究到知识图谱</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/">我的个人知识系统：从 Daily、项目到公开输出</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-task-management-workflow/">用 Obsidian 管理任务：Daily、看板与项目进度的职责分离</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/llm-wiki-derived-layer/">在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/agent-framework-evolution-opencode-deepseek-harness/">DeepSeek Harness：编程工具之外</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-local-markdown-knowledge-vault/">Obsidian 入门：本地 Markdown、链接网络与我的知识库实践</a></div></div>
+        </div></div><div class="branch" data-active="false">
+        <div><button aria-label="展开或收起 项目" aria-controls="dir-faaea153c943" aria-expanded="false">›</button>
+        <a class="internal" href="/BlogSite/d/faaea153c943/" data-no-popover="true">项目</a></div>
+        <div id="dir-faaea153c943" class="children" hidden="">
+          <div><div class="leaf"><a class="internal" href="/BlogSite/projects/trading-basics-strategy-replay/">交易入门：从读图到策略回放</a></div><div class="leaf"><a class="internal" href="/BlogSite/projects/c-design-patterns-learning/">卡码网设计模式编程课学习计划</a></div><div class="leaf"><a class="internal" href="/BlogSite/projects/leetcode-c-language-training/">LeetCode C 语言训练</a></div><div class="leaf"><a class="internal" href="/BlogSite/projects/qemu-machine-device-lab/">QEMU 设备模型实验</a></div><div class="leaf"><a class="internal" href="/BlogSite/projects/stm32-embedded-components-survey/">STM32 嵌入式部件全景速通计划</a></div></div>
+        </div></div></details>
+    <details open=""><summary>星垣</summary>
+      <div class="portals"><a class="internal" href="/BlogSite/reading/" data-no-popover="true">视界</a><a class="internal" href="/BlogSite/tags/" data-no-popover="true">流光</a><a class="internal" href="/BlogSite/explore/" data-no-popover="true">专题</a><a class="internal" href="/BlogSite/about/" data-no-popover="true">关于</a></div>
+    </details>
+    <details id="output-heading" open=""><summary>流新</summary><ul class="latest"><li><a class="internal" href="/BlogSite/blog/lto-two-byte-call-argument/">多加了一次寄存器读取，为什么没改过的函数也变大了？</a><time>2026-11-27</time></li><li><a class="internal" href="/BlogSite/projects/qemu-machine-device-lab/">QEMU 设备模型实验</a><time>2026-11-27</time></li><li><a class="internal" href="/BlogSite/projects/stm32-embedded-components-survey/">STM32 嵌入式部件全景速通计划</a><time>2026-11-27</time></li><li><a class="internal" href="/BlogSite/projects/trading-basics-strategy-replay/">交易入门：从读图到策略回放</a><time>2026-11-27</time></li><li><a class="internal" href="/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/">我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作</a><time>2026-11-27</time></li></ul></details>
+    </nav></aside><main class="center" id="main-content"><div class="page-header"><div class="popover-hint"><nav class="crumbs" aria-label="当前位置"><a class="internal" href="/BlogSite/" data-no-popover="true">首页</a><span> / </span><a class="internal" href="/BlogSite/d/520dd606aa05/" data-no-popover="true">笔记</a></nav><h1>SPI 协议基础</h1>
+    <div class="meta"><time datetime="2026-07-23">发布于 2026-07-23</time>
+    <time datetime="2026-07-26">更新于 2026-07-26</time>
+    <button id="focus" aria-pressed="false">专注阅读</button><button id="copy">复制链接</button><span class="visits" data-visitor-count="https://soce1lo.goatcounter.com/counter/%2FBlogSite%2Fnotes%2Fspi-protocol-basics%2F.json" hidden="">访问 <span data-visitor-value=""></span> 次</span></div>
+    <div class="chips"><a class="internal" href="/BlogSite/tags/#tag-spi" data-no-popover="true">#spi</a><a class="internal" href="/BlogSite/tags/#tag-embedded" data-no-popover="true">#embedded</a><a class="internal" href="/BlogSite/tags/#tag-protocol" data-no-popover="true">#protocol</a></div></div></div><article class="popover-hint" data-quartz-plugin="content-page" data-quartz-component="ContentPage"><div class="markdown-preview-view markdown-rendered"><div class="el-h1"><span id="spi-协议基础" data-heading="SPI 协议基础"></span></div>
+<div class="el-blockquote"><blockquote>
 <p><strong>结论</strong></p>
 <p>SPI 是主机提供时钟、以片选线选择从设备的同步串行接口。标准四线 SPI 通过 SCK、MOSI、MISO 和 CS/NSS 完成全双工移位传输；它没有设备地址和 ACK/NACK，能否正确通信主要依赖片选、时钟模式、位序、速率和器件事务格式完全匹配。</p>
-</blockquote>
-<p>这是一份面向实践的基础笔记。具体设备模式、最高频率、命令格式、片选约束和电气时序仍必须以器件 datasheet 与实测波形为准。</p>
-<h2 id="与-i2c-的定位差异">与 I2C 的定位差异</h2>
+</blockquote></div>
+<div class="el-p"><p>这是一份面向实践的基础笔记。具体设备模式、最高频率、命令格式、片选约束和电气时序仍必须以器件 datasheet 与实测波形为准。</p></div>
+<div class="el-h2"><h2 id="与-i2c-的定位差异" data-heading="与 I2C 的定位差异"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>与 I2C 的定位差异<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#与-i2c-的定位差异" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
 
 
 
@@ -57,22 +78,22 @@
 
 
 
-<table><thead><tr><th>特性</th><th>SPI</th><th>I2C</th></tr></thead><tbody><tr><td>信号线</td><td>标准四线；增加从机通常还要增加片选线</td><td>两线共享总线</td></tr><tr><td>寻址</td><td>CS/NSS 硬件片选</td><td>7 bit 或 10 bit 地址</td></tr><tr><td>传输</td><td>标准 SPI 全双工</td><td>共享 SDA，收发分时</td></tr><tr><td>时钟</td><td>没有统一速率档位，由主从设备和板级条件决定</td><td>有 100 kbit/s、400 kbit/s 等模式</td></tr><tr><td>应答</td><td>无 ACK/NACK</td><td>每字节后有 ACK/NACK</td></tr><tr><td>常见场景</td><td>Flash、ADC、显示屏、高速传感器</td><td>EEPROM、RTC、低速传感器、PMIC</td></tr></tbody></table>
-<p>SPI 用更多信号线换取简单协议和较高吞吐量；I2C 用地址和共享总线降低引脚数量。选择时不应只比较标称频率，还要考虑引脚数量、设备规模、错误检测、线长和软件复杂度。</p>
-<h2 id="物理层与事务边界">物理层与事务边界</h2>
-<ul>
-<li>CS/NSS：选择目标从设备，常见为低有效。一次事务通常从片选有效开始，以片选释放结束。</li>
-<li>SCK：由主机产生，空闲电平和采样边沿由 CPOL/CPHA 决定。</li>
-<li>MOSI：主机输出、从机输入。</li>
-<li>MISO：主机输入、从机输出。</li>
-</ul>
-<p>多个从机可以共享 SCK、MOSI 和 MISO，但每个从机通常需要独立片选线。只有被选中的从机可以驱动 MISO，未选中设备必须释放该信号，否则会发生总线争用。</p>
-<p>标准 SPI 的发送与接收同时发生：每个时钟都在两端移位。应用只关心单向数据时，另一方向通常发送 dummy 字节或丢弃接收数据。SPI 本身不规定寄存器地址、命令字、包长、校验或重试，这些都由具体器件定义。</p>
-<h2 id="cpolcpha-与四种模式">CPOL、CPHA 与四种模式</h2>
-<ul>
-<li>CPOL 决定 SCK 空闲电平：<code>0</code> 为低，<code>1</code> 为高。</li>
-<li>CPHA 决定在哪一个边沿采样：<code>0</code> 在第一个边沿，<code>1</code> 在第二个边沿。</li>
-</ul>
+<div class="el-table"><div class="table-container"><table><thead><tr><th>特性</th><th>SPI</th><th>I2C</th></tr></thead><tbody><tr><td>信号线</td><td>标准四线；增加从机通常还要增加片选线</td><td>两线共享总线</td></tr><tr><td>寻址</td><td>CS/NSS 硬件片选</td><td>7 bit 或 10 bit 地址</td></tr><tr><td>传输</td><td>标准 SPI 全双工</td><td>共享 SDA，收发分时</td></tr><tr><td>时钟</td><td>没有统一速率档位，由主从设备和板级条件决定</td><td>有 100 kbit/s、400 kbit/s 等模式</td></tr><tr><td>应答</td><td>无 ACK/NACK</td><td>每字节后有 ACK/NACK</td></tr><tr><td>常见场景</td><td>Flash、ADC、显示屏、高速传感器</td><td>EEPROM、RTC、低速传感器、PMIC</td></tr></tbody></table></div></div>
+<div class="el-p"><p>SPI 用更多信号线换取简单协议和较高吞吐量；I2C 用地址和共享总线降低引脚数量。选择时不应只比较标称频率，还要考虑引脚数量、设备规模、错误检测、线长和软件复杂度。</p></div>
+<div class="el-h2"><h2 id="物理层与事务边界" data-heading="物理层与事务边界"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>物理层与事务边界<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#物理层与事务边界" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>CS/NSS：选择目标从设备，常见为低有效。一次事务通常从片选有效开始，以片选释放结束。</li>
+<li><span class="list-bullet"></span>SCK：由主机产生，空闲电平和采样边沿由 CPOL/CPHA 决定。</li>
+<li><span class="list-bullet"></span>MOSI：主机输出、从机输入。</li>
+<li><span class="list-bullet"></span>MISO：主机输入、从机输出。</li>
+</ul></div>
+<div class="el-p"><p>多个从机可以共享 SCK、MOSI 和 MISO，但每个从机通常需要独立片选线。只有被选中的从机可以驱动 MISO，未选中设备必须释放该信号，否则会发生总线争用。</p></div>
+<div class="el-p"><p>标准 SPI 的发送与接收同时发生：每个时钟都在两端移位。应用只关心单向数据时，另一方向通常发送 dummy 字节或丢弃接收数据。SPI 本身不规定寄存器地址、命令字、包长、校验或重试，这些都由具体器件定义。</p></div>
+<div class="el-h2"><h2 id="cpolcpha-与四种模式" data-heading="CPOL、CPHA 与四种模式"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>CPOL、CPHA 与四种模式<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#cpolcpha-与四种模式" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>CPOL 决定 SCK 空闲电平：<code>0</code> 为低，<code>1</code> 为高。</li>
+<li><span class="list-bullet"></span>CPHA 决定在哪一个边沿采样：<code>0</code> 在第一个边沿，<code>1</code> 在第二个边沿。</li>
+</ul></div>
 
 
 
@@ -118,17 +139,17 @@
 
 
 
-<table><thead><tr><th>模式</th><th>CPOL</th><th>CPHA</th><th>SCK 空闲电平</th><th>采样边沿</th><th>数据改变边沿</th></tr></thead><tbody><tr><td>Mode 0</td><td>0</td><td>0</td><td>低</td><td>上升沿</td><td>下降沿</td></tr><tr><td>Mode 1</td><td>0</td><td>1</td><td>低</td><td>下降沿</td><td>上升沿</td></tr><tr><td>Mode 2</td><td>1</td><td>0</td><td>高</td><td>下降沿</td><td>上升沿</td></tr><tr><td>Mode 3</td><td>1</td><td>1</td><td>高</td><td>上升沿</td><td>下降沿</td></tr></tbody></table>
-<p>模式不能凭经验选择。应从器件 datasheet 的时序图确认空闲电平、数据建立时间和采样边沿，再用逻辑分析仪核对实际波形。不同文档对“leading/trailing edge”或相位的表述可能不同，最终以波形含义为准。</p>
-<h2 id="位序字宽与片选">位序、字宽与片选</h2>
-<ul>
-<li>位序常见为 MSB first，也有器件使用 LSB first。</li>
-<li>字宽常见为 8 bit 或 16 bit，但控制器和器件也可能支持其他长度。</li>
-<li>有些器件要求一次命令和数据期间 CS 始终有效；另一些器件用 CS 上升沿提交命令。</li>
-<li>多段传输是否保持片选、字节之间是否允许间隙，都必须结合控制器能力和器件时序确认。</li>
-<li>SPI 没有 ACK。读回全 <code>0x00</code>、全 <code>0xFF</code> 或重复旧数据不代表总线层给出了明确错误，需要从波形、状态寄存器或上层校验判断。</li>
-</ul>
-<h2 id="扩展-spi">扩展 SPI</h2>
+<div class="el-table"><div class="table-container"><table><thead><tr><th>模式</th><th>CPOL</th><th>CPHA</th><th>SCK 空闲电平</th><th>采样边沿</th><th>数据改变边沿</th></tr></thead><tbody><tr><td>Mode 0</td><td>0</td><td>0</td><td>低</td><td>上升沿</td><td>下降沿</td></tr><tr><td>Mode 1</td><td>0</td><td>1</td><td>低</td><td>下降沿</td><td>上升沿</td></tr><tr><td>Mode 2</td><td>1</td><td>0</td><td>高</td><td>下降沿</td><td>上升沿</td></tr><tr><td>Mode 3</td><td>1</td><td>1</td><td>高</td><td>上升沿</td><td>下降沿</td></tr></tbody></table></div></div>
+<div class="el-p"><p>模式不能凭经验选择。应从器件 datasheet 的时序图确认空闲电平、数据建立时间和采样边沿，再用逻辑分析仪核对实际波形。不同文档对“leading/trailing edge”或相位的表述可能不同，最终以波形含义为准。</p></div>
+<div class="el-h2"><h2 id="位序字宽与片选" data-heading="位序、字宽与片选"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>位序、字宽与片选<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#位序字宽与片选" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>位序常见为 MSB first，也有器件使用 LSB first。</li>
+<li><span class="list-bullet"></span>字宽常见为 8 bit 或 16 bit，但控制器和器件也可能支持其他长度。</li>
+<li><span class="list-bullet"></span>有些器件要求一次命令和数据期间 CS 始终有效；另一些器件用 CS 上升沿提交命令。</li>
+<li><span class="list-bullet"></span>多段传输是否保持片选、字节之间是否允许间隙，都必须结合控制器能力和器件时序确认。</li>
+<li><span class="list-bullet"></span>SPI 没有 ACK。读回全 <code>0x00</code>、全 <code>0xFF</code> 或重复旧数据不代表总线层给出了明确错误，需要从波形、状态寄存器或上层校验判断。</li>
+</ul></div>
+<div class="el-h2"><h2 id="扩展-spi" data-heading="扩展 SPI"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>扩展 SPI<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#扩展-spi" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
 
 
 
@@ -164,29 +185,29 @@
 
 
 
-<table><thead><tr><th>形式</th><th>数据线</th><th>方向</th><th>常见用途</th></tr></thead><tbody><tr><td>Single SPI</td><td>MOSI + MISO</td><td>全双工</td><td>经典 SPI 外设</td></tr><tr><td>Dual SPI</td><td>2 根双向数据线</td><td>半双工</td><td>提升串行 Flash 吞吐量</td></tr><tr><td>Quad SPI</td><td>4 根双向数据线</td><td>半双工</td><td>QSPI NOR Flash、XIP</td></tr><tr><td>Octal SPI</td><td>8 根双向数据线</td><td>半双工</td><td>高带宽 Flash 或 RAM</td></tr></tbody></table>
-<p>SDR 每个时钟周期传输一次数据，DDR 在两个边沿都传输数据。多线与 DDR 会提高带宽，也会显著提高引脚复用、信号完整性和控制器配置的复杂度。</p>
-<h2 id="linux-spidev-最小路径">Linux spidev 最小路径</h2>
-<p>Linux 用户空间可以通过 spidev 操作适合通用用户态访问的 SPI 设备：</p>
-<ol>
+<div class="el-table"><div class="table-container"><table><thead><tr><th>形式</th><th>数据线</th><th>方向</th><th>常见用途</th></tr></thead><tbody><tr><td>Single SPI</td><td>MOSI + MISO</td><td>全双工</td><td>经典 SPI 外设</td></tr><tr><td>Dual SPI</td><td>2 根双向数据线</td><td>半双工</td><td>提升串行 Flash 吞吐量</td></tr><tr><td>Quad SPI</td><td>4 根双向数据线</td><td>半双工</td><td>QSPI NOR Flash、XIP</td></tr><tr><td>Octal SPI</td><td>8 根双向数据线</td><td>半双工</td><td>高带宽 Flash 或 RAM</td></tr></tbody></table></div></div>
+<div class="el-p"><p>SDR 每个时钟周期传输一次数据，DDR 在两个边沿都传输数据。多线与 DDR 会提高带宽，也会显著提高引脚复用、信号完整性和控制器配置的复杂度。</p></div>
+<div class="el-h2"><h2 id="linux-spidev-最小路径" data-heading="Linux spidev 最小路径"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>Linux spidev 最小路径<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#linux-spidev-最小路径" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>Linux 用户空间可以通过 spidev 操作适合通用用户态访问的 SPI 设备：</p></div>
+<div class="el-ol"><ol>
 <li>打开 <code>/dev/spidevB.C</code>。</li>
 <li>通过 <code>ioctl</code> 设置 mode、bits per word 和 max speed，并读回确认实际配置。</li>
 <li>填充 <code>struct spi_ioc_transfer</code>。</li>
 <li>调用 <code>SPI_IOC_MESSAGE(n)</code> 执行一个或多个传输段。</li>
-</ol>
-<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">struct</span><span style="color:#E1E4E8"> spi_ioc_transfer tr </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> {</span></span>
-<span class="line"><span style="color:#E1E4E8">    .tx_buf </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> (</span><span style="color:#F97583">unsigned</span><span style="color:#F97583"> long</span><span style="color:#E1E4E8">)tx,</span></span>
-<span class="line"><span style="color:#E1E4E8">    .rx_buf </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> (</span><span style="color:#F97583">unsigned</span><span style="color:#F97583"> long</span><span style="color:#E1E4E8">)rx,</span></span>
-<span class="line"><span style="color:#E1E4E8">    .len </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> len,</span></span>
-<span class="line"><span style="color:#E1E4E8">    .speed_hz </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> speed,</span></span>
-<span class="line"><span style="color:#E1E4E8">    .bits_per_word </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> bits,</span></span>
-<span class="line"><span style="color:#E1E4E8">};</span></span>
-<span class="line"></span>
-<span class="line"><span style="color:#F97583">int</span><span style="color:#E1E4E8"> ret </span><span style="color:#F97583">=</span><span style="color:#B392F0"> ioctl</span><span style="color:#E1E4E8">(fd, </span><span style="color:#B392F0">SPI_IOC_MESSAGE</span><span style="color:#E1E4E8">(</span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">), </span><span style="color:#F97583">&#x26;</span><span style="color:#FFAB70">tr</span><span style="color:#E1E4E8">);</span></span></code></pre>
-<p><code>tx_buf</code> 和 <code>rx_buf</code> 在 UAPI 中使用 <code>__u64</code> 保存用户空间地址。只接收时可以让控制器发送 dummy 数据；只发送时可以丢弃接收数据，具体用法应以当前内核的 spidev 文档和控制器驱动为准。设备树也不应笼统写成 <code>compatible = "spidev"</code>，应使用真实设备绑定或受支持的显式绑定方式。</p>
-<p>spidev 适合原型验证和简单设备访问。需要中断、内核子系统集成、严格实时性或稳定产品接口时，应评估专用内核驱动。</p>
-<h2 id="学习与验证路径">学习与验证路径</h2>
-<ol>
+</ol></div>
+<div class="el-pre"><figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="c" data-theme="github-light github-dark"><code data-language="c" data-theme="github-light github-dark" style="display:grid;"><span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">struct</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> spi_ioc_transfer tr </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> {</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    .tx_buf </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> (</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">unsigned</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword"> long</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">)tx,</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    .rx_buf </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> (</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">unsigned</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword"> long</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">)rx,</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    .len </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> len,</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    .speed_hz </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> speed,</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    .bits_per_word </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> bits,</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">};</span></span>
+<span data-line=""></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> ret </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;" data-token-type="function"> ioctl</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">(fd, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;" data-token-type="function">SPI_IOC_MESSAGE</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;" data-token-type="value">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">), </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">&amp;</span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70;" data-token-type="important">tr</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">);</span></span></code></pre></figure></div>
+<div class="el-p"><p><code>tx_buf</code> 和 <code>rx_buf</code> 在 UAPI 中使用 <code>__u64</code> 保存用户空间地址。只接收时可以让控制器发送 dummy 数据；只发送时可以丢弃接收数据，具体用法应以当前内核的 spidev 文档和控制器驱动为准。设备树也不应笼统写成 <code>compatible = "spidev"</code>，应使用真实设备绑定或受支持的显式绑定方式。</p></div>
+<div class="el-p"><p>spidev 适合原型验证和简单设备访问。需要中断、内核子系统集成、严格实时性或稳定产品接口时，应评估专用内核驱动。</p></div>
+<div class="el-h2"><h2 id="学习与验证路径" data-heading="学习与验证路径"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>学习与验证路径<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#学习与验证路径" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-ol"><ol>
 <li>画出 CS/SCK/MOSI/MISO，解释片选寻址和全双工移位。</li>
 <li>从 datasheet 时序图判断 CPOL、CPHA、位序和最高 SCK，而不是背诵模式号。</li>
 <li>用低速完成 MOSI-MISO 回环，先验证控制器、引脚复用和基本传输。</li>
@@ -194,10 +215,10 @@
 <li>在 Linux 上用 <code>spidev_test</code> 或最小程序核对 mode、bits 和 speed 的设置与读回值。</li>
 <li>用逻辑分析仪把配置与实际 SCK 空闲电平、采样边沿、CS 范围和数据内容对应起来。</li>
 <li>需要进一步深入时，再阅读 SPI Core、spidev 和具体 controller driver 的消息与传输模型。</li>
-</ol>
-<h2 id="调试清单">调试清单</h2>
-<p>按以下顺序排查：</p>
-<ol>
+</ol></div>
+<div class="el-h2"><h2 id="调试清单" data-heading="调试清单"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>调试清单<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#调试清单" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>按以下顺序排查：</p></div>
+<div class="el-ol"><ol>
 <li>确认供电、共地、MOSI/MISO/SCK/CS 接线和 IO 电平。</li>
 <li>确认目标从机的 CS 确实在正确时间有效，未选中从机没有驱动 MISO。</li>
 <li>将速率降到较低值，再确认 CPOL/CPHA 和位序。</li>
@@ -206,245 +227,36 @@
 <li>用逻辑分析仪观察 SCK 空闲电平、采样边沿、CS 边界和 MOSI/MISO 内容。</li>
 <li>数字时序正确但高速不稳定时，用示波器检查过冲、振铃、串扰、地弹和建立/保持时间。</li>
 <li>需要可靠通信时，在器件协议允许的情况下增加状态读取、长度检查、CRC、重试和超时。</li>
-</ol>
-<h2 id="来源与证据边界">来源与证据边界</h2>
-<ul>
-<li><a href="https://doc.embedfire.com/linux/imx6/base/zh/latest/linux_app/spi_bus.html">野火：i.MX6 SPI 通信</a>：协议入门、i.MX6ULL spidev 和板上实验的主要教程来源；板卡相关配置不应直接泛化到其他平台。</li>
-<li><a href="https://docs.kernel.org/spi/spidev.html">Linux Kernel：SPI userspace API</a>：spidev 用户空间接口的权威说明。</li>
-<li><a href="https://www.kernel.org/doc/html/latest/spi/spi-summary.html">Linux Kernel：SPI Summary</a>：SPI 模式、传输和片选语义参考。</li>
-<li><a href="https://docs.kernel.org/driver-api/spi.html">Linux Kernel：SPI driver API</a>：内核侧 controller、device、message 和 transfer 模型参考。</li>
-<li><a href="https://www.analog.com/en/resources/app-notes/an-1248.html">Analog Devices AN-1248：SPI Interface</a>：建立/保持时间、驱动与信号完整性的电气层参考。</li>
-</ul>
-<h2 id="相关笔记">相关笔记</h2>
-<ul>
-<li><a href="../i2c-protocol-basics/">I2C 协议基础</a>：对比地址总线、ACK/NACK、引脚数量和异常诊断方式。</li>
-</ul> </div>   <section class="article-comments" aria-labelledby="comments-title" data-github-comments data-repo="Soce1lo/BlogSite" data-repo-id="R_kgDOTJx1xA" data-category="Announcements" data-category-id="DIC_kwDOTJx1xM4DEfsF" data-term="notes/spi-protocol-basics" data-theme-light="https://soce1lo.github.io/BlogSite/giscus/light.css" data-theme-dark="https://soce1lo.github.io/BlogSite/giscus/dark.css"> <h2 id="comments-title">留言</h2> <p class="article-comments__description">
-使用 GitHub 账号参与交流。评论公开保存在
-<a href="https://github.com/Soce1lo/BlogSite/discussions" target="_blank" rel="noopener noreferrer">GitHub Discussions</a>。
-</p> <button class="control-button" type="button" data-comments-load aria-controls="article-discussion" hidden>
-加载评论
-</button> <p class="article-comments__status" data-comments-status role="status" hidden></p> <div class="giscus" id="article-discussion" data-comments-container></div> <noscript><p class="article-comments__description">启用 JavaScript 后可在此留言，也可以前往 GitHub Discussions。</p></noscript> </section> <script type="module" src="/BlogSite/_astro/GitHubComments.astro_astro_type_script_index_0_lang.wwZXPHFW.js"></script> </article> </div>  </main> <footer class="site-footer"> <div class="site-footer__identity"><strong>Soce1lo / PERSONAL LAB</strong><span>理解，构建，保持好奇。</span></div> <p><a href="/BlogSite/rss.xml">订阅 RSS</a></p> <span class="visitor-count visitor-count--site" data-visitor-count="https://soce1lo.goatcounter.com/counter/TOTAL.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 本站累计访问 <span class="visitor-count__value" data-visitor-value></span>次
-</span> </footer> <div hidden data-visitor-analytics data-endpoint="https://soce1lo.goatcounter.com/count" data-path="/BlogSite/notes/spi-protocol-basics/" data-site="https://soce1lo.github.io/" data-production="true"></div> <script type="module" src="/BlogSite/_astro/VisitorAnalytics.astro_astro_type_script_index_0_lang.BlSdRgOw.js"></script> <div class="search-panel" data-search-panel hidden> <section class="search-dialog" role="dialog" aria-modal="true" aria-label="站内搜索"> <div class="search-dialog__header"> <label class="search-field"> <span>搜索</span> <input type="search" data-search-input autocomplete="off" placeholder="标题、摘要、主题"> </label> <button class="control-button" type="button" data-search-close aria-label="关闭搜索">
-关闭
-</button> </div> <ol class="search-results" data-search-results></ol> </section> </div> <script id="site-search-data" type="application/json">[{"title":"多加了一次寄存器读取，为什么没改过的函数也变大了？","description":"在 Cortex-R52 的一组 LTO 实验里，只改周期任务里的一处偏移，初始化函数就少了 2 字节。顺着反汇编，可以找到消失的那条指令。","section":"思考","category":"嵌入式系统","tags":["embedded","llvm","lto","cortex-r52"],"path":"blog/lto-two-byte-call-argument/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/blog/lto-two-byte-call-argument/"},{"title":"QEMU 设备模型实验","description":"在 Mac 上用 MPS2 AN385 跑裸机固件，从 QEMU 的机器模型和双终端串口实验入手，追踪一次寄存器写入如何到达模拟设备。","section":"项目","category":"嵌入式系统","tags":["qemu","virtualization"],"path":"projects/qemu-machine-device-lab/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/qemu-machine-device-lab/"},{"title":"STM32 嵌入式部件全景速通计划","description":"从连接 STM32F103、点亮 LED 的上板记录出发，用七次实验串起采样、数据搬运和串口发送，最后比较轮询与 DMA 的开销。","section":"项目","category":"Embedded Systems","tags":["stm32","embedded-development","performance-engineering"],"path":"projects/stm32-embedded-components-survey/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/stm32-embedded-components-survey/"},{"title":"交易入门：从读图到策略回放","description":"六次交易基础练习。从读懂一根日线和算清一笔模拟交易开始，用同一段历史数据比较买入持有与均线规则。","section":"项目","category":"投资学习","tags":[],"path":"projects/trading-basics-strategy-replay/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/trading-basics-strategy-replay/"},{"title":"从 MPU 配置到故障定位：一次 Cortex-M4 实践","description":"从代码与数据的访问权限开始，记录我怎样配置 Cortex-M4 MPU、尝试违规访问，并沿着异常现场理解一次空指针问题。","section":"思考","category":"嵌入式系统","tags":["embedded","cortex-m4","mpu","fault-debugging"],"path":"blog/cortex-m4-mpu-fault-diagnosis/","date":"2026-11-18T00:00:00.000Z","href":"/BlogSite/blog/cortex-m4-mpu-fault-diagnosis/"},{"title":"DeepSeek Harness：编程工具之外","description":"从执行轨迹出发，讨论可观测性、能力组合与跨角色复用，以及我为什么更看好这种演进方向。","section":"思考","category":"AI 工程实践","tags":["AI","Agent","软件工程"],"path":"blog/agent-framework-evolution-opencode-deepseek-harness/","date":"2026-11-17T00:00:00.000Z","href":"/BlogSite/blog/agent-framework-evolution-opencode-deepseek-harness/"},{"title":"Mac 外接屏幕发热排查：一次微信 UDP 连接引发的 Clash 高占用","description":"从电池、CPU 和网卡流量定位一条异常微信 UDP 连接，单连接重置后 Clash 占用显著下降，机身随后降温。","section":"学习","category":"系统与工具","tags":["macOS","网络排障","Clash"],"path":"notes/mac-heat-clash-wechat-udp-investigation/","date":"2026-10-14T00:00:00.000Z","href":"/BlogSite/notes/mac-heat-clash-wechat-udp-investigation/"},{"title":"我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作","description":"一份面向真实使用的操作地图：以 Daily-first 的内容流、Weekly 决策、研究缓存、行动与公开边界为主线，也说明短内容如何收稿、核验与反馈回流。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","agent","skill","workflow"],"path":"blog/obsidian-knowledge-system-skill-operating-guide/","date":"2026-08-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/"},{"title":"让 Projects 回到真实项目：一次 Obsidian 项目边界重构","description":"一次从项目边界出发的知识系统重构思考：保留 Daily 的自由输入，让项目约束行动，让知识与行动相互牵引。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","project-management","daily-first"],"path":"blog/obsidian-project-boundary-refactor/","date":"2026-08-27T00:00:00.000Z","href":"/BlogSite/blog/obsidian-project-boundary-refactor/"},{"title":"我的个人笔记如何分类：从个人信息管理研究到知识图谱","description":"从个人信息管理、分面分类、Zettelkasten、PARA、MOC 与个人知识图谱研究出发，说明我为什么选择目录、类型、状态、主题、对象、关系与导航相互分工的笔记分类方式。","section":"思考","category":"Knowledge Management","tags":["Obsidian","知识管理","个人知识系统"],"path":"blog/personal-note-classification-knowledge-graph/","date":"2026-08-24T00:00:00.000Z","href":"/BlogSite/blog/personal-note-classification-knowledge-graph/"},{"title":"把 Daily 还给思考：一次 Obsidian 知识系统重构","description":"把 Daily 从固定栏目和任务 Dashboard 中解放出来：以原始思考为入口，让工作台、Weekly、QuickAdd 与知识整理各司其职。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","knowledge-gardening"],"path":"blog/daily-first-knowledge-system-refactor/","date":"2026-08-20T00:00:00.000Z","href":"/BlogSite/blog/daily-first-knowledge-system-refactor/"},{"title":"从 PT 下载到 Jellyfin 入库：一套不破坏做种的动漫整理工作流","description":"以 qBittorrent、MoviePilot 和 Jellyfin 为主线，介绍如何在保留原种做种的前提下，自动完成动漫识别、硬链接整理、元数据刮削与媒体库入库。","section":"思考","category":"Home Lab","tags":["pt","nas","qbittorrent","moviepilot","jellyfin"],"path":"blog/pt-download-to-jellyfin-workflow/","date":"2026-08-13T00:00:00.000Z","href":"/BlogSite/blog/pt-download-to-jellyfin-workflow/"},{"title":"从远程访问 NAS 到多设备互联：我的家庭组网方案","description":"从一台 NAS 的远程访问需求出发，说明我如何把 Tailscale、家庭服务、代理分流和可选 VPS 组成一套低维护的多设备互联方案。","section":"思考","category":"Home Lab","tags":["家庭网络","多设备互联","tailscale","nas","homelab"],"path":"blog/multi-device-home-network/","date":"2026-08-10T00:00:00.000Z","href":"/BlogSite/blog/multi-device-home-network/"},{"title":"我的个人知识系统：从 Daily、项目到公开输出","description":"我的个人知识系统构建实践：以 Daily 为输入、以项目为驱动、以多端口表达和反馈连接外部，记录知识沉淀与短内容输出并行的当前架构及待验证问题。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","workflow","projects","llm-wiki"],"path":"blog/obsidian-personal-knowledge-management-skill/","date":"2026-08-08T00:00:00.000Z","href":"/BlogSite/blog/obsidian-personal-knowledge-management-skill/"},{"title":"用 Obsidian 管理任务：Daily、看板与项目进度的职责分离","description":"一套 Daily-first 的 Obsidian 任务工作流：任务留在上下文中，Tasks 负责解析，看板负责电脑端操作，Bases 负责项目状态，Weekly 负责复盘。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","task-management"],"path":"blog/obsidian-task-management-workflow/","date":"2026-07-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-task-management-workflow/"},{"title":"买电动牙刷时，我如何把营销声量还原成实际价值","description":"一次从冲动消费到主动判断的电动牙刷购买复盘：用真实作用、规模化成本、可靠性和总持有成本穿过品牌曝光与参数竞赛。","section":"思考","category":"Life","tags":["lifestyle","consumer-decisions","consumerism","electric-toothbrush"],"path":"blog/electric-toothbrush-value-first-buying/","date":"2026-07-27T00:00:00.000Z","href":"/BlogSite/blog/electric-toothbrush-value-first-buying/"},{"title":"I2C 协议基础","description":"面向嵌入式工程师的 I2C 物理层、事务格式、实现选择、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["i2c","embedded","protocol"],"path":"notes/i2c-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/i2c-protocol-basics/"},{"title":"SPI 协议基础","description":"面向嵌入式工程师的 SPI 物理层、CPOL/CPHA、Linux spidev、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["spi","embedded","protocol"],"path":"notes/spi-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/spi-protocol-basics/"},{"title":"卡码网设计模式编程课学习计划","description":"围绕 C 中的接口、生命周期与变化隔离，安排概念判断、重点实作和综合练习的一轮训练计划。","section":"项目","category":"Programming","tags":["c","设计模式","软件设计"],"path":"projects/c-design-patterns-learning/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/c-design-patterns-learning/"},{"title":"LeetCode C 语言训练","description":"分阶段用算法题练习 C11 的边界判断、内存所有权与独立实现，并用样例和 Sanitizer 验证。","section":"项目","category":"Programming","tags":["leetcode","c","算法","数据结构"],"path":"projects/leetcode-c-language-training/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/leetcode-c-language-training/"},{"title":"C语言专业级基础知识汇总","description":"面向有 C 工作经验者的考试复习笔记，聚焦类型系统、对象模型、未定义行为、内存、标准库和编译工具链。","section":"学习","category":"Programming","tags":["c","编程语言","编程考试"],"path":"notes/c-language-professional-foundations/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-language-professional-foundations/"},{"title":"C语言专业编程技巧清单","description":"从高质量 C 编程资料中提炼的专业编程技巧，面向考试复习和工程代码审查。","section":"学习","category":"Programming","tags":["c","编程技巧","编程考试"],"path":"notes/c-professional-programming-checklist/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-professional-programming-checklist/"},{"title":"C语言编程题常用代码模板","description":"面向专业级 C 编程考试的可复用代码骨架，覆盖输入输出、常用算法、数据结构、内存安全和边界约定。","section":"学习","category":"Programming","tags":["c","算法","编程考试"],"path":"notes/c-programming-exam-templates/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-programming-exam-templates/"},{"title":"在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视","description":"一次把 LLM Wiki 落地到个人 Obsidian Vault 并持续重构的实践：分离原始输入、Agent 工作稿、人工审视与正式输出。","section":"思考","category":"Knowledge Management","tags":["llm-wiki","obsidian","knowledge-management","agent"],"path":"blog/llm-wiki-derived-layer/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/llm-wiki-derived-layer/"},{"title":"Obsidian 入门：本地 Markdown、链接网络与我的知识库实践","description":"从一个本地文件夹开始，用 Markdown、双向链接、属性和模板组织笔记。以这篇文章的形成过程为例，看资料怎样变成可以回访的理解。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","markdown","llm-wiki"],"path":"blog/obsidian-local-markdown-knowledge-vault/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/obsidian-local-markdown-knowledge-vault/"},{"title":"从 Logseq 到 Obsidian：具体迁移指导","description":"把 Logseq graph 迁到 Obsidian 的可执行步骤、检查边界和完整脚本。迁移脚本只用于一次性迁移，不进入日常写作 gate。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration","guide"],"path":"blog/logseq-to-obsidian-migration-guide/","date":"2026-07-03T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration-guide/"},{"title":"从 Logseq 到 Obsidian：迁移回顾","description":"回顾一次 Logseq 到 Obsidian 的真实知识库迁移：边界、批次、验证、踩坑和最终闭环。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration"],"path":"blog/logseq-to-obsidian-migration/","date":"2026-07-01T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration/"}]</script> <script>
-      (() => {
-        const root = document.documentElement;
-        const searchShortcut = document.querySelector("[data-search-shortcut]");
-        if (searchShortcut && /Mac|iPhone|iPad|iPod/.test(navigator.platform)) {
-          searchShortcut.textContent = "⌘ K";
-        }
-        const themeButton = document.querySelector("[data-theme-toggle]");
-        const themeLabel = document.querySelector("[data-theme-label]");
-        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
-
-        const getCurrentTheme = () => {
-          if (root.dataset.theme === "light" || root.dataset.theme === "dark") {
-            return root.dataset.theme;
-          }
-          return prefersDark.matches ? "dark" : "light";
-        };
-
-        const updateThemeLabel = () => {
-          if (!themeLabel) return;
-          themeLabel.textContent = getCurrentTheme() === "dark" ? "亮色" : "暗色";
-        };
-
-        themeButton?.addEventListener("click", () => {
-          const nextTheme = getCurrentTheme() === "dark" ? "light" : "dark";
-          root.dataset.theme = nextTheme;
-          try {
-            localStorage.setItem("blogsite-theme", nextTheme);
-          } catch {}
-          updateThemeLabel();
-        });
-        prefersDark.addEventListener?.("change", updateThemeLabel);
-        updateThemeLabel();
-
-        const searchPanel = document.querySelector("[data-search-panel]");
-        const searchInput = document.querySelector("[data-search-input]");
-        const searchResults = document.querySelector("[data-search-results]");
-        const searchOpen = document.querySelector("[data-search-open]");
-        const searchClose = document.querySelector("[data-search-close]");
-        const dataNode = document.getElementById("site-search-data");
-        const searchFocusableSelector = [
-          "a[href]",
-          "button:not([disabled])",
-          "input:not([disabled])",
-          "select:not([disabled])",
-          "textarea:not([disabled])",
-          '[tabindex]:not([tabindex="-1"])',
-        ].join(",");
-        let searchItems = [];
-        let lastFocusedElement = null;
-
-        try {
-          searchItems = JSON.parse(dataNode?.textContent || "[]");
-        } catch {
-          searchItems = [];
-        }
-
-        const normalize = (value) => value.toLowerCase().trim();
-
-        const getSearchFocusableElements = () => {
-          if (!searchPanel || searchPanel.hidden) return [];
-          return Array.from(searchPanel.querySelectorAll(searchFocusableSelector)).filter(
-            (element) =>
-              element instanceof HTMLElement &&
-              !element.hidden &&
-              element.getClientRects().length > 0,
-          );
-        };
-
-        const renderResults = () => {
-          if (!searchResults || !searchInput) return;
-          const query = normalize(searchInput.value);
-          const matches = (query
-            ? searchItems.filter((item) =>
-                normalize(
-                  [
-                    item.title,
-                    item.description,
-                    item.section,
-                    item.category,
-                    ...(item.tags || []),
-                  ].join(" "),
-                ).includes(query),
-              )
-            : searchItems
-          ).slice(0, 8);
-
-          searchResults.textContent = "";
-          if (matches.length === 0) {
-            const empty = document.createElement("li");
-            empty.className = "search-empty";
-            empty.textContent = "没有匹配内容";
-            searchResults.append(empty);
-            return;
-          }
-
-          for (const item of matches) {
-            const row = document.createElement("li");
-            const link = document.createElement("a");
-            const meta = document.createElement("span");
-            const title = document.createElement("strong");
-            const description = document.createElement("span");
-
-            link.href = item.href;
-            meta.className = "search-results__meta";
-            title.className = "search-results__title";
-            description.className = "search-results__description";
-            meta.textContent = [item.section, item.category].filter(Boolean).join(" / ");
-            title.textContent = item.title;
-            description.textContent = item.description;
-            link.append(meta, title, description);
-            row.append(link);
-            searchResults.append(row);
-          }
-        };
-
-        const openSearch = () => {
-          if (!searchPanel || !searchInput) return;
-          if (searchPanel.hidden) {
-            lastFocusedElement = document.activeElement;
-            if (
-              !(lastFocusedElement instanceof HTMLElement) ||
-              lastFocusedElement === document.body
-            ) {
-              lastFocusedElement = searchOpen;
-            }
-          }
-          searchPanel.hidden = false;
-          document.body.classList.add("search-open");
-          renderResults();
-          requestAnimationFrame(() => searchInput.focus());
-        };
-
-        const closeSearch = () => {
-          if (!searchPanel) return;
-          searchPanel.hidden = true;
-          document.body.classList.remove("search-open");
-          lastFocusedElement?.focus();
-          lastFocusedElement = null;
-        };
-
-        searchOpen?.addEventListener("click", openSearch);
-        searchClose?.addEventListener("click", closeSearch);
-        searchInput?.addEventListener("input", renderResults);
-        searchPanel?.addEventListener("click", (event) => {
-          if (event.target === searchPanel) closeSearch();
-        });
-        document.addEventListener("keydown", (event) => {
-          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-            event.preventDefault();
-            openSearch();
-          }
-          if (event.key === "Tab" && searchPanel && !searchPanel.hidden) {
-            const focusableElements = getSearchFocusableElements();
-            const firstElement = focusableElements[0];
-            const lastElement = focusableElements.at(-1);
-            const activeElement = document.activeElement;
-            const focusIsOutside = !activeElement || !searchPanel.contains(activeElement);
-
-            if (
-              event.shiftKey &&
-              lastElement &&
-              (activeElement === firstElement || focusIsOutside)
-            ) {
-              event.preventDefault();
-              lastElement.focus();
-            } else if (
-              !event.shiftKey &&
-              firstElement &&
-              (activeElement === lastElement || focusIsOutside)
-            ) {
-              event.preventDefault();
-              firstElement.focus();
-            }
-          }
-          if (event.key === "Escape" && searchPanel && !searchPanel.hidden) {
-            closeSearch();
-          }
-        });
-
-        const readingProgress = document.querySelector("[data-reading-progress]");
-        const tocLinks = Array.from(document.querySelectorAll("[data-toc-link]"));
-        const tocTargets = tocLinks
-          .map((link) => {
-            const slug = link.getAttribute("href")?.slice(1);
-            return slug ? { link, target: document.getElementById(slug) } : null;
-          })
-          .filter((item) => item?.target);
-        let ticking = false;
-
-        const updateReadingState = () => {
-          const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-          const progress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
-          readingProgress?.style.setProperty("--reading-progress", String(progress));
-
-          let activeLink = tocTargets[0]?.link;
-          for (const item of tocTargets) {
-            if (item.target.offsetTop <= window.scrollY + 112) {
-              activeLink = item.link;
-            }
-          }
-          for (const link of tocLinks) {
-            const isActive = link === activeLink;
-            link.classList.toggle("is-active", isActive);
-            link.toggleAttribute("aria-current", isActive);
-          }
-          ticking = false;
-        };
-
-        const requestReadingStateUpdate = () => {
-          if (ticking) return;
-          ticking = true;
-          requestAnimationFrame(updateReadingState);
-        };
-
-        if (readingProgress || tocLinks.length > 0) {
-          window.addEventListener("scroll", requestReadingStateUpdate, { passive: true });
-          window.addEventListener("resize", requestReadingStateUpdate);
-          requestReadingStateUpdate();
-        }
-      })();
-    </script> </body> </html> <script type="module">const c=document.querySelector(".content-toc__details");if(c instanceof HTMLDetailsElement){const t=window.matchMedia("(max-width: 48rem)"),e=()=>{c.open=!t.matches};e(),t.addEventListener("change",e)}</script>
+</ol></div>
+<div class="el-h2"><h2 id="来源与证据边界" data-heading="来源与证据边界"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>来源与证据边界<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#来源与证据边界" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span><a href="https://doc.embedfire.com/linux/imx6/base/zh/latest/linux_app/spi_bus.html" class="external external-link alias">野火：i.MX6 SPI 通信</a>：协议入门、i.MX6ULL spidev 和板上实验的主要教程来源；板卡相关配置不应直接泛化到其他平台。</li>
+<li><span class="list-bullet"></span><a href="https://docs.kernel.org/spi/spidev.html" class="external external-link alias">Linux Kernel：SPI userspace API</a>：spidev 用户空间接口的权威说明。</li>
+<li><span class="list-bullet"></span><a href="https://www.kernel.org/doc/html/latest/spi/spi-summary.html" class="external external-link alias">Linux Kernel：SPI Summary</a>：SPI 模式、传输和片选语义参考。</li>
+<li><span class="list-bullet"></span><a href="https://docs.kernel.org/driver-api/spi.html" class="external external-link alias">Linux Kernel：SPI driver API</a>：内核侧 controller、device、message 和 transfer 模型参考。</li>
+<li><span class="list-bullet"></span><a href="https://www.analog.com/en/resources/app-notes/an-1248.html" class="external external-link alias">Analog Devices AN-1248：SPI Interface</a>：建立/保持时间、驱动与信号完整性的电气层参考。</li>
+</ul></div>
+<div class="el-h2"><h2 id="相关笔记" data-heading="相关笔记"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>相关笔记<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#相关笔记" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span><a href="/BlogSite/notes/i2c-protocol-basics/" class="internal internal-link alias" data-slug="notes/i2c-protocol-basics/index">I2C 协议基础</a>：对比地址总线、ACK/NACK、引脚数量和异常诊断方式。</li>
+</ul></div></div></article><hr><div class="page-footer">
+    <section class="feedback" data-github-comments="" hidden="" data-repo="Soce1lo/BlogSite" data-repo-id="R_kgDOTJx1xA" data-category="Announcements" data-category-id="DIC_kwDOTJx1xM4DEfsF" data-term="notes/spi-protocol-basics" data-theme-light="https://soce1lo.github.io/BlogSite/giscus/light.css" data-theme-dark="https://soce1lo.github.io/BlogSite/giscus/dark.css">
+    <h2 id="comments-title">留言</h2>
+    <p>使用 GitHub 账号参与交流。留言公开保存在
+      <a href="https://github.com/Soce1lo/BlogSite/discussions" target="_blank" rel="noopener noreferrer">GitHub Discussions</a>。</p>
+    <button data-comments-load="" aria-controls="article-discussion" hidden="">加载评论</button>
+    <p data-comments-status="" role="status" hidden=""></p>
+    <div class="giscus" id="article-discussion" data-comments-container=""></div>
+  </section><span class="visits" data-visitor-count="https://soce1lo.goatcounter.com/counter/TOTAL.json" hidden="">本站累计访问 <span data-visitor-value=""></span> 次</span><div hidden="" data-site-context="" data-visitor-analytics="" data-endpoint="https://soce1lo.goatcounter.com/count" data-path="/BlogSite/notes/spi-protocol-basics/" data-site="https://soce1lo.github.io/BlogSite/" data-production="true"></div></div></main><aside class="right sidebar" data-sidebar-mode="fit"><section class="graph-box"><header>星轨图<button data-open="graph-dialog" aria-label="打开全站星轨图"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M14 3h7v7m0-7-8 8M10 21H3v-7m0 7 8-8"></path></svg></button></header>
+    <div class="map" aria-label="知识关系"></div></section>
+      <section class="desktop-toc"><header>目录</header><nav class="outline" aria-label="正文目录"><a href="#%E4%B8%8E-i2c-%E7%9A%84%E5%AE%9A%E4%BD%8D%E5%B7%AE%E5%BC%82" data-depth="2">与 I2C 的定位差异</a><a href="#%E7%89%A9%E7%90%86%E5%B1%82%E4%B8%8E%E4%BA%8B%E5%8A%A1%E8%BE%B9%E7%95%8C" data-depth="2">物理层与事务边界</a><a href="#cpolcpha-%E4%B8%8E%E5%9B%9B%E7%A7%8D%E6%A8%A1%E5%BC%8F" data-depth="2">CPOL、CPHA 与四种模式</a><a href="#%E4%BD%8D%E5%BA%8F%E5%AD%97%E5%AE%BD%E4%B8%8E%E7%89%87%E9%80%89" data-depth="2">位序、字宽与片选</a><a href="#%E6%89%A9%E5%B1%95-spi" data-depth="2">扩展 SPI</a><a href="#linux-spidev-%E6%9C%80%E5%B0%8F%E8%B7%AF%E5%BE%84" data-depth="2">Linux spidev 最小路径</a><a href="#%E5%AD%A6%E4%B9%A0%E4%B8%8E%E9%AA%8C%E8%AF%81%E8%B7%AF%E5%BE%84" data-depth="2">学习与验证路径</a><a href="#%E8%B0%83%E8%AF%95%E6%B8%85%E5%8D%95" data-depth="2">调试清单</a><a href="#%E6%9D%A5%E6%BA%90%E4%B8%8E%E8%AF%81%E6%8D%AE%E8%BE%B9%E7%95%8C" data-depth="2">来源与证据边界</a><a href="#%E7%9B%B8%E5%85%B3%E7%AC%94%E8%AE%B0" data-depth="2">相关笔记</a></nav></section>
+      <section><header>反链</header><ul><li><a class="internal" href="/BlogSite/notes/i2c-protocol-basics/">I2C 协议基础</a></li></ul></section></aside></div></div><script src="/BlogSite/static/resource-after-b1b2a1d2.js" type="application/javascript" data-persist="true"></script><script src="/BlogSite/static/resource-after-839fec2f.js" type="application/javascript" data-persist="true"></script><script src="/BlogSite/static/katex/copy-tex.min.js" type="application/javascript" data-persist="true"></script><script src="/BlogSite/postscript-a80215bc.js" type="module" data-persist="true"></script><div id="reader-tools">
+    <dialog id="search-dialog" aria-label="搜索"><header><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"></path></svg><input type="search" placeholder="搜索些什么" aria-label="搜索些什么" autocomplete="off"><button type="button" data-close="" aria-label="关闭"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button></header>
+      <div class="search-body"><div id="results"></div><div id="excerpt"></div></div></dialog>
+    <dialog id="graph-dialog" aria-label="全站星轨图"><header>星轨图
+      <input type="search" placeholder="定位节点" aria-label="定位节点">
+      <label><input type="checkbox" checked=""> 标签</label><button type="button" data-close="" aria-label="关闭"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button></header><div class="map"></div></dialog>
+    <dialog id="picture" aria-label="查看图片"><button type="button" data-close="" aria-label="关闭"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button><img alt=""></dialog>
+    <button id="toc-button" data-open="toc-dialog" aria-label="打开正文目录"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"></path></svg></button>
+      <dialog id="toc-dialog"><header>目录<button type="button" data-close="" aria-label="关闭"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button></header><nav class="outline" aria-label="正文目录"><a href="#%E4%B8%8E-i2c-%E7%9A%84%E5%AE%9A%E4%BD%8D%E5%B7%AE%E5%BC%82" data-depth="2">与 I2C 的定位差异</a><a href="#%E7%89%A9%E7%90%86%E5%B1%82%E4%B8%8E%E4%BA%8B%E5%8A%A1%E8%BE%B9%E7%95%8C" data-depth="2">物理层与事务边界</a><a href="#cpolcpha-%E4%B8%8E%E5%9B%9B%E7%A7%8D%E6%A8%A1%E5%BC%8F" data-depth="2">CPOL、CPHA 与四种模式</a><a href="#%E4%BD%8D%E5%BA%8F%E5%AD%97%E5%AE%BD%E4%B8%8E%E7%89%87%E9%80%89" data-depth="2">位序、字宽与片选</a><a href="#%E6%89%A9%E5%B1%95-spi" data-depth="2">扩展 SPI</a><a href="#linux-spidev-%E6%9C%80%E5%B0%8F%E8%B7%AF%E5%BE%84" data-depth="2">Linux spidev 最小路径</a><a href="#%E5%AD%A6%E4%B9%A0%E4%B8%8E%E9%AA%8C%E8%AF%81%E8%B7%AF%E5%BE%84" data-depth="2">学习与验证路径</a><a href="#%E8%B0%83%E8%AF%95%E6%B8%85%E5%8D%95" data-depth="2">调试清单</a><a href="#%E6%9D%A5%E6%BA%90%E4%B8%8E%E8%AF%81%E6%8D%AE%E8%BE%B9%E7%95%8C" data-depth="2">来源与证据边界</a><a href="#%E7%9B%B8%E5%85%B3%E7%AC%94%E8%AE%B0" data-depth="2">相关笔记</a></nav></dialog>
+    <div id="progress"></div></div></body></html>

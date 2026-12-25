@@ -1,39 +1,58 @@
-<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><meta name="generator" content="Astro v6.4.8"><meta name="description" content="一套 Daily-first 的 Obsidian 任务工作流：任务留在上下文中，Tasks 负责解析，看板负责电脑端操作，Bases 负责项目状态，Weekly 负责复盘。"><meta name="giscus:backlink" content="https://soce1lo.github.io/BlogSite/blog/obsidian-task-management-workflow/"><link rel="icon" type="image/svg+xml" href="/BlogSite/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Soce1lo RSS" href="/BlogSite/rss.xml"><title>用 Obsidian 管理任务：Daily、看板与项目进度的职责分离 | Soce1lo</title><script>
-      (() => {
-        try {
-          const storedTheme = localStorage.getItem("blogsite-theme");
-          if (storedTheme === "light" || storedTheme === "dark") {
-            document.documentElement.dataset.theme = storedTheme;
-          }
-        } catch {}
-      })();
-    </script><link rel="stylesheet" href="/BlogSite/_astro/BaseLayout.DxX48w4_.css"></head> <body> <div class="reading-progress" data-reading-progress aria-hidden="true"></div> <a class="skip-link" href="#main-content">跳到正文</a> <header class="site-header"> <div class="site-header__inner"> <div class="site-brand"> <a class="site-title" href="/BlogSite/">Soce1lo</a> <span>个人实验室</span> </div> <div class="site-navigation"> <nav aria-label="主导航"> <a href="/BlogSite/explore/">探索</a> <a href="/BlogSite/blog/" aria-current="page">思考</a> <a href="/BlogSite/notes/">学习</a> <a href="/BlogSite/projects/">项目</a> <a href="/BlogSite/tags/">主题</a> <a href="/BlogSite/about/">关于</a> </nav> </div> <div class="site-actions"> <button class="control-button" type="button" data-search-open aria-label="打开站内搜索">
-搜索 <kbd class="search-shortcut" data-search-shortcut aria-hidden="true">Ctrl K</kbd> </button> <button class="control-button" type="button" data-theme-toggle aria-label="切换明暗主题"> <span data-theme-label>主题</span> </button> </div> </div> </header> <main id="main-content" class="page-shell">  <div class="content-detail-shell"> <article class="content-detail"> <a class="back-link" href="/BlogSite/blog/">返回思考</a> <header class="article-header"> <p class="eyebrow">思考 / Obsidian</p> <h1>用 Obsidian 管理任务：Daily、看板与项目进度的职责分离</h1> <p class="lead">一套 Daily-first 的 Obsidian 任务工作流：任务留在上下文中，Tasks 负责解析，看板负责电脑端操作，Bases 负责项目状态，Weekly 负责复盘。</p> <div class="content-detail__meta"> <time datetime="2026-07-28T00:00:00.000Z">
-发布于 2026/7/28 </time> <time datetime="2026-11-27T00:00:00.000Z">
-更新于 2026/11/27 </time> <span class="visitor-count" data-visitor-count="https://soce1lo.goatcounter.com/counter/%2FBlogSite%2Fblog%2Fobsidian-task-management-workflow%2F.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 访问 <span class="visitor-count__value" data-visitor-value></span>次
-</span> </div> <div class="reading-tools"> <span class="reading-tools__duration">约 8 分钟阅读</span> <div class="reading-tools__actions" data-reading-actions hidden> <button class="control-button" type="button" data-reading-focus aria-pressed="false">专注阅读</button> <button class="control-button" type="button" data-copy-link>复制链接</button> </div> <p class="reading-tools__status" data-reading-status role="status"></p> <label class="reading-tools__fallback" data-copy-fallback hidden>文章链接（已选中，可手动复制）<input type="text" readonly aria-label="文章链接"></label> </div> <script type="module">const c=document.querySelector("[data-reading-actions]"),a=document.querySelector("[data-reading-focus]"),i=document.querySelector("[data-copy-link]"),o=document.querySelector("[data-reading-status]"),t=document.querySelector("[data-copy-fallback]");c&&(c.hidden=!1);a?.addEventListener("click",()=>{const e=document.documentElement.toggleAttribute("data-reading-focus");a.setAttribute("aria-pressed",String(e)),window.dispatchEvent(new Event("resize"))});i?.addEventListener("click",async()=>{const e=new URL(window.location.pathname,window.location.origin).href;t&&(t.hidden=!0);try{await navigator.clipboard.writeText(e),o&&(o.textContent="链接已复制")}catch{const n=t?.querySelector("input");t&&n&&(t.hidden=!1,n.value=e,n.focus(),n.select()),o&&(o.textContent="请手动复制下方链接")}});</script> <details class="series-navigation"> <summary class="series-navigation__summary"> <span class="series-navigation__summary-label">专题</span> <strong class="series-navigation__summary-title">KnowledgeVault 实践</strong> <span class="series-navigation__count">
-第 5 / 共 9 篇
-</span> <span class="series-navigation__toggle"> <span class="series-navigation__expand">展开目录</span> <span class="series-navigation__collapse">收起目录</span> </span> </summary> <nav aria-label="KnowledgeVault 实践目录"> <ol class="series-navigation__list"> <li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/"> <span class="series-navigation__order">1</span> <span class="series-navigation__title">我的个人知识系统：从 Daily、项目到公开输出</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/logseq-to-obsidian-migration/"> <span class="series-navigation__order">2</span> <span class="series-navigation__title">从 Logseq 到 Obsidian：迁移回顾</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/obsidian-local-markdown-knowledge-vault/"> <span class="series-navigation__order">3</span> <span class="series-navigation__title">Obsidian 入门：本地 Markdown、链接网络与我的知识库实践</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/llm-wiki-derived-layer/"> <span class="series-navigation__order">4</span> <span class="series-navigation__title">在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视</span> </a> </li><li class="series-navigation__item is-current"> <span class="series-navigation__item-link" aria-current="page"> <span class="series-navigation__order">5</span> <span class="series-navigation__title">用 Obsidian 管理任务：Daily、看板与项目进度的职责分离</span> </span> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/daily-first-knowledge-system-refactor/"> <span class="series-navigation__order">6</span> <span class="series-navigation__title">把 Daily 还给思考：一次 Obsidian 知识系统重构</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/personal-note-classification-knowledge-graph/"> <span class="series-navigation__order">7</span> <span class="series-navigation__title">我的个人笔记如何分类：从个人信息管理研究到知识图谱</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/obsidian-project-boundary-refactor/"> <span class="series-navigation__order">8</span> <span class="series-navigation__title">让 Projects 回到真实项目：一次 Obsidian 项目边界重构</span> </a> </li><li class="series-navigation__item"> <a class="series-navigation__item-link" href="/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/"> <span class="series-navigation__order">9</span> <span class="series-navigation__title">我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作</span> </a> </li> </ol> </nav> </details> </header> <aside class="content-toc" aria-label="文章目录"> <details class="content-toc__details" open> <summary class="content-toc__summary">目录</summary> <nav> <a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#任务应该留在上下文中"> 任务应该留在上下文中 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#用四种状态表达任务生命周期"> 用四种状态表达任务生命周期 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#把计划日和截止日分开"> 把计划日和截止日分开 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#打开-obsidian-后先进入-daily"> 打开 Obsidian 后先进入 Daily </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#电脑端用看板做规划和改期"> 电脑端用看板做规划和改期 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#手机只承担轻操作"> 手机只承担轻操作 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#项目进度不要等同于任务百分比"> 项目进度不要等同于任务百分比 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#daily-负责收口weekly-负责选择"> Daily 负责收口，Weekly 负责选择 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#实施时最容易忽略的边界"> 实施时最容易忽略的边界 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#一条足够简单的日常路径"> 一条足够简单的日常路径 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#参考"> 参考 </a> </nav> </details> </aside> <div class="prose content-body"><p>我曾经把任务查询、日常入口、任务写法和复盘说明都堆在一个 Obsidian 工作台里。它最初很方便：打开一页，就能看到今天、本周、未排期和最近完成的任务。但任务一多，问题也开始集中出现。</p>
-<p>电脑右侧栏放不下长标题和日期，手机侧栏又不适合复杂操作；“计划开始”和“真实截止”混在同一个时间查询里，同一任务会进入多个区间；没有日期的任务则把项目 backlog、知识清单和真正待办混在一起。</p>
-<p>后来我没有继续给工作台叠查询，而是把任务系统拆成了几个职责明确的部分：</p>
-<ul>
-<li>Daily 是每天进入和收口的地方；</li>
-<li>Markdown task 是唯一任务真值；</li>
-<li>Tasks 负责解析、日期和跨笔记查询；</li>
-<li>Task List Kanban 负责电脑端规划、改期与状态切换；</li>
-<li>Bases 负责项目状态；</li>
-<li>Weekly 负责复盘和下一周期选择。</li>
-</ul>
-<p>这套方法的关键不是安装了哪些插件，而是让任务、视图和项目进度不再互相冒充。</p>
-<p>本文记录 2026 年 7 月下旬到 8 月初的任务工作流。当时我用置顶查询和固定栏目安排一天。现在打开 Daily 可以先写原文，行动反馈排在后面。日常入口见 <a href="../obsidian-knowledge-system-skill-operating-guide/">我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作</a>。</p>
-<p>专题总览见 <a href="../obsidian-personal-knowledge-management-skill/">我的个人知识系统</a>。</p>
-<h2 id="任务应该留在上下文中">任务应该留在上下文中</h2>
-<p>看板很容易让人产生一种冲动：把所有任务都搬进去，建立一份独立任务数据库。这样做的代价是，任务和产生它的上下文分开了。</p>
-<p>一个“验证通信异常恢复”的任务，可能来自某个项目的实验记录；一个“补充文章引用”的任务，可能来自某篇正在写的稿件。如果任务只剩一行标题，过几天再看时往往不知道为什么要做、做到什么程度。</p>
-<p>我会在 Daily 记下当天冒出来的一次性行动，在项目记录里写围绕交付物的行动，在 Area 记录持续职责产生的任务。任务写下后就留在原处，需要时用链接关联到项目。知识检查清单、参考目录和“以后可能做”的想法继续用普通列表。</p>
-<p>只有已经决定执行的行动才写成 <code>- [ ]</code>。看板从这些源笔记读取任务，也把状态和日期修改写回源笔记。</p>
-<h2 id="用四种状态表达任务生命周期">用四种状态表达任务生命周期</h2>
-<p>我只保留四种通用状态：</p>
+<!DOCTYPE html><html dir="ltr" lang="zh-CN"><head><title>用 Obsidian 管理任务：Daily、看板与项目进度的职责分离</title><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta property="og:site_name" content="Soce1lo 个人实验室"><meta property="og:title" content="用 Obsidian 管理任务：Daily、看板与项目进度的职责分离"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="用 Obsidian 管理任务：Daily、看板与项目进度的职责分离"><meta name="twitter:description" content="一套 Daily-first 的 Obsidian 任务工作流：任务留在上下文中，Tasks 负责解析，看板负责电脑端操作，Bases 负责项目状态，Weekly 负责复盘。"><meta property="og:description" content="一套 Daily-first 的 Obsidian 任务工作流：任务留在上下文中，Tasks 负责解析，看板负责电脑端操作，Bases 负责项目状态，Weekly 负责复盘。"><meta property="og:image:alt" content="一套 Daily-first 的 Obsidian 任务工作流：任务留在上下文中，Tasks 负责解析，看板负责电脑端操作，Bases 负责项目状态，Weekly 负责复盘。"><meta property="og:image" content="https://soce1lo.github.io/BlogSite/static/og-image.png"><meta property="og:image:url" content="https://soce1lo.github.io/BlogSite/static/og-image.png"><meta name="twitter:image" content="https://soce1lo.github.io/BlogSite/static/og-image.png"><meta property="og:image:type" content="image/.png"><meta property="twitter:domain" content="soce1lo.github.io/BlogSite"><meta property="og:url" content="https://soce1lo.github.io/BlogSite/blog/obsidian-task-management-workflow/"><meta property="twitter:url" content="https://soce1lo.github.io/BlogSite/blog/obsidian-task-management-workflow/"><link href="https://soce1lo.github.io/BlogSite/blog/obsidian-task-management-workflow/" rel="canonical"><link rel="icon" href="/BlogSite/static/icon.png"><meta name="description" content="一套 Daily-first 的 Obsidian 任务工作流：任务留在上下文中，Tasks 负责解析，看板负责电脑端操作，Bases 负责项目状态，Weekly 负责复盘。"><meta name="generator" content="Quartz"><link href="/BlogSite/index-56b47923.css" rel="stylesheet" type="text/css" data-persist="true"><link href="/BlogSite/static/resource-style-f58522a5.css" rel="stylesheet" type="text/css" data-persist="true"><link href="/BlogSite/static/resource-style-12ad65a1.css" rel="stylesheet" type="text/css" data-persist="true"><link href="/BlogSite/static/resource-style-2aa79ad5.css" rel="stylesheet" type="text/css" data-persist="true"><link href="/BlogSite/static/resource-style-d3a1a224.css" rel="stylesheet" type="text/css" data-persist="true"><script src="/BlogSite/prescript-e3b0c442.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../../static/contentIndex.json").then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json() }).catch(e => { console.warn("[Quartz] Could not load ../../static/contentIndex.json (" + e.message + "); is configuration.contentIndex disabled?"); return {} });window.quartzStaticUrl = new URL("../../static/", location.href).href</script><link rel="stylesheet" href="/BlogSite/static/katex/katex.min.css" data-persist="true"><meta name="giscus:backlink" content="https://soce1lo.github.io/BlogSite/blog/obsidian-task-management-workflow/"><link rel="alternate" type="application/rss+xml" href="/BlogSite/rss.xml" title="Soce1lo">
+    <link rel="stylesheet" href="/BlogSite/static/blogsite.css" data-persist="true">
+    <script src="/BlogSite/static/blogsite.js" data-persist="true"></script></head><body data-slug="blog/obsidian-task-management-workflow/index" data-basepath="/BlogSite" data-route="/blog/obsidian-task-management-workflow/" data-view="article" data-root="/BlogSite/"><div id="quartz-root" class="page" data-frame="default"><div id="quartz-body"><aside class="left sidebar" data-sidebar-mode="fit"><div class="rail-top">
+    <button type="button" id="menu" aria-label="知识目录" aria-expanded="false" aria-controls="directory"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"></path></svg></button>
+    <a href="/BlogSite/" class="logo" data-no-popover="true">
+      <img src="/BlogSite/static/icon.png" alt="" width="32" height="32">Soce1lo <span>个人实验室</span></a>
+    <div class="tools"><button id="search" aria-label="搜索" aria-haspopup="dialog"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"></path></svg><span>搜索</span><kbd>⌘ K</kbd></button>
+    <button id="theme" aria-label="切换明暗主题"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M21 14a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"></path></svg></button></div></div>
+    <nav id="directory" aria-label="知识库">
+    <details open=""><summary>星域</summary><div class="branch" data-active="false">
+        <div><button aria-label="展开或收起 笔记" aria-controls="dir-520dd606aa05" aria-expanded="false">›</button>
+        <a class="internal" href="/BlogSite/d/520dd606aa05/" data-no-popover="true">笔记</a></div>
+        <div id="dir-520dd606aa05" class="children" hidden="">
+          <div><div class="leaf"><a class="internal" href="/BlogSite/notes/c-programming-exam-templates/">C语言编程题常用代码模板</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/c-professional-programming-checklist/">C语言专业编程技巧清单</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/c-language-professional-foundations/">C语言专业级基础知识汇总</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/i2c-protocol-basics/">I2C 协议基础</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/mac-heat-clash-wechat-udp-investigation/">Mac 外接屏幕发热排查：一次微信 UDP 连接引发的 Clash 高占用</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/spi-protocol-basics/">SPI 协议基础</a></div></div>
+        </div></div><div class="branch" data-active="true">
+        <div><button aria-label="展开或收起 文章" aria-controls="dir-d530401d4d6a" aria-expanded="true">›</button>
+        <a class="internal" href="/BlogSite/d/d530401d4d6a/" data-no-popover="true">文章</a></div>
+        <div id="dir-d530401d4d6a" class="children">
+          <div><div class="leaf"><a class="internal" href="/BlogSite/blog/daily-first-knowledge-system-refactor/">把 Daily 还给思考：一次 Obsidian 知识系统重构</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/logseq-to-obsidian-migration-guide/">从 Logseq 到 Obsidian：具体迁移指导</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/logseq-to-obsidian-migration/">从 Logseq 到 Obsidian：迁移回顾</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/cortex-m4-mpu-fault-diagnosis/">从 MPU 配置到故障定位：一次 Cortex-M4 实践</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/pt-download-to-jellyfin-workflow/">从 PT 下载到 Jellyfin 入库：一套不破坏做种的动漫整理工作流</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/multi-device-home-network/">从远程访问 NAS 到多设备互联：我的家庭组网方案</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/lto-two-byte-call-argument/">多加了一次寄存器读取，为什么没改过的函数也变大了？</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/electric-toothbrush-value-first-buying/">买电动牙刷时，我如何把营销声量还原成实际价值</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-project-boundary-refactor/">让 Projects 回到真实项目：一次 Obsidian 项目边界重构</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/">我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/personal-note-classification-knowledge-graph/">我的个人笔记如何分类：从个人信息管理研究到知识图谱</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/">我的个人知识系统：从 Daily、项目到公开输出</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-task-management-workflow/" aria-current="page">用 Obsidian 管理任务：Daily、看板与项目进度的职责分离</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/llm-wiki-derived-layer/">在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/agent-framework-evolution-opencode-deepseek-harness/">DeepSeek Harness：编程工具之外</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-local-markdown-knowledge-vault/">Obsidian 入门：本地 Markdown、链接网络与我的知识库实践</a></div></div>
+        </div></div><div class="branch" data-active="false">
+        <div><button aria-label="展开或收起 项目" aria-controls="dir-faaea153c943" aria-expanded="false">›</button>
+        <a class="internal" href="/BlogSite/d/faaea153c943/" data-no-popover="true">项目</a></div>
+        <div id="dir-faaea153c943" class="children" hidden="">
+          <div><div class="leaf"><a class="internal" href="/BlogSite/projects/trading-basics-strategy-replay/">交易入门：从读图到策略回放</a></div><div class="leaf"><a class="internal" href="/BlogSite/projects/c-design-patterns-learning/">卡码网设计模式编程课学习计划</a></div><div class="leaf"><a class="internal" href="/BlogSite/projects/leetcode-c-language-training/">LeetCode C 语言训练</a></div><div class="leaf"><a class="internal" href="/BlogSite/projects/qemu-machine-device-lab/">QEMU 设备模型实验</a></div><div class="leaf"><a class="internal" href="/BlogSite/projects/stm32-embedded-components-survey/">STM32 嵌入式部件全景速通计划</a></div></div>
+        </div></div></details>
+    <details open=""><summary>星垣</summary>
+      <div class="portals"><a class="internal" href="/BlogSite/reading/" data-no-popover="true">视界</a><a class="internal" href="/BlogSite/tags/" data-no-popover="true">流光</a><a class="internal" href="/BlogSite/explore/" data-no-popover="true">专题</a><a class="internal" href="/BlogSite/about/" data-no-popover="true">关于</a></div>
+    </details>
+    <details id="output-heading" open=""><summary>流新</summary><ul class="latest"><li><a class="internal" href="/BlogSite/blog/lto-two-byte-call-argument/">多加了一次寄存器读取，为什么没改过的函数也变大了？</a><time>2026-11-27</time></li><li><a class="internal" href="/BlogSite/projects/qemu-machine-device-lab/">QEMU 设备模型实验</a><time>2026-11-27</time></li><li><a class="internal" href="/BlogSite/projects/stm32-embedded-components-survey/">STM32 嵌入式部件全景速通计划</a><time>2026-11-27</time></li><li><a class="internal" href="/BlogSite/projects/trading-basics-strategy-replay/">交易入门：从读图到策略回放</a><time>2026-11-27</time></li><li><a class="internal" href="/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/">我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作</a><time>2026-11-27</time></li></ul></details>
+    </nav></aside><main class="center" id="main-content"><div class="page-header"><div class="popover-hint"><nav class="crumbs" aria-label="当前位置"><a class="internal" href="/BlogSite/" data-no-popover="true">首页</a><span> / </span><a class="internal" href="/BlogSite/d/d530401d4d6a/" data-no-popover="true">文章</a></nav><h1>用 Obsidian 管理任务：Daily、看板与项目进度的职责分离</h1>
+    <div class="meta"><time datetime="2026-07-28">发布于 2026-07-28</time>
+    <time datetime="2026-11-27">更新于 2026-11-27</time>
+    <button id="focus" aria-pressed="false">专注阅读</button><button id="copy">复制链接</button><span class="visits" data-visitor-count="https://soce1lo.goatcounter.com/counter/%2FBlogSite%2Fblog%2Fobsidian-task-management-workflow%2F.json" hidden="">访问 <span data-visitor-value=""></span> 次</span></div>
+    <div class="chips"><a class="internal" href="/BlogSite/tags/#tag-obsidian" data-no-popover="true">#obsidian</a><a class="internal" href="/BlogSite/tags/#tag-knowledge-management" data-no-popover="true">#knowledge-management</a><a class="internal" href="/BlogSite/tags/#tag-task-management" data-no-popover="true">#task-management</a></div></div></div><article class="popover-hint" data-quartz-plugin="content-page" data-quartz-component="ContentPage"><div class="markdown-preview-view markdown-rendered"><div class="el-h1"><span id="用-obsidian-管理任务daily看板与项目进度的职责分离" data-heading="用 Obsidian 管理任务：Daily、看板与项目进度的职责分离"></span></div>
+<div class="el-p"><p>我曾经把任务查询、日常入口、任务写法和复盘说明都堆在一个 Obsidian 工作台里。它最初很方便：打开一页，就能看到今天、本周、未排期和最近完成的任务。但任务一多，问题也开始集中出现。</p></div>
+<div class="el-p"><p>电脑右侧栏放不下长标题和日期，手机侧栏又不适合复杂操作；“计划开始”和“真实截止”混在同一个时间查询里，同一任务会进入多个区间；没有日期的任务则把项目 backlog、知识清单和真正待办混在一起。</p></div>
+<div class="el-p"><p>后来我没有继续给工作台叠查询，而是把任务系统拆成了几个职责明确的部分：</p></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>Daily 是每天进入和收口的地方；</li>
+<li><span class="list-bullet"></span>Markdown task 是唯一任务真值；</li>
+<li><span class="list-bullet"></span>Tasks 负责解析、日期和跨笔记查询；</li>
+<li><span class="list-bullet"></span>Task List Kanban 负责电脑端规划、改期与状态切换；</li>
+<li><span class="list-bullet"></span>Bases 负责项目状态；</li>
+<li><span class="list-bullet"></span>Weekly 负责复盘和下一周期选择。</li>
+</ul></div>
+<div class="el-p"><p>这套方法的关键不是安装了哪些插件，而是让任务、视图和项目进度不再互相冒充。</p></div>
+<div class="el-p"><p>本文记录 2026 年 7 月下旬到 8 月初的任务工作流。当时我用置顶查询和固定栏目安排一天。现在打开 Daily 可以先写原文，行动反馈排在后面。日常入口见 <a href="/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/" class="internal internal-link alias" data-slug="blog/obsidian-knowledge-system-skill-operating-guide/index">我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作</a>。</p></div>
+<div class="el-p"><p>专题总览见 <a href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/" class="internal internal-link alias" data-slug="blog/obsidian-personal-knowledge-management-skill/index">我的个人知识系统</a>。</p></div>
+<div class="el-h2"><h2 id="任务应该留在上下文中" data-heading="任务应该留在上下文中"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>任务应该留在上下文中<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#任务应该留在上下文中" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>看板很容易让人产生一种冲动：把所有任务都搬进去，建立一份独立任务数据库。这样做的代价是，任务和产生它的上下文分开了。</p></div>
+<div class="el-p"><p>一个“验证通信异常恢复”的任务，可能来自某个项目的实验记录；一个“补充文章引用”的任务，可能来自某篇正在写的稿件。如果任务只剩一行标题，过几天再看时往往不知道为什么要做、做到什么程度。</p></div>
+<div class="el-p"><p>我会在 Daily 记下当天冒出来的一次性行动，在项目记录里写围绕交付物的行动，在 Area 记录持续职责产生的任务。任务写下后就留在原处，需要时用链接关联到项目。知识检查清单、参考目录和“以后可能做”的想法继续用普通列表。</p></div>
+<div class="el-p"><p>只有已经决定执行的行动才写成 <code>- [ ]</code>。看板从这些源笔记读取任务，也把状态和日期修改写回源笔记。</p></div>
+<div class="el-h2"><h2 id="用四种状态表达任务生命周期" data-heading="用四种状态表达任务生命周期"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>用四种状态表达任务生命周期<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#用四种状态表达任务生命周期" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>我只保留四种通用状态：</p></div>
 
 
 
@@ -64,302 +83,95 @@
 
 
 
-<table><thead><tr><th>状态</th><th>Markdown</th><th>含义</th></tr></thead><tbody><tr><td>Backlog</td><td><code>[ ]</code></td><td>已经确认要做，但尚未开始</td></tr><tr><td>Doing</td><td><code>[/]</code></td><td>当前正在推进</td></tr><tr><td>Done</td><td><code>[x]</code></td><td>已完成</td></tr><tr><td>Cancelled</td><td><code>[-]</code></td><td>已明确取消</td></tr></tbody></table>
-<p>状态不使用标签表达。标签适合描述主题，不适合承担任务生命周期。</p>
-<p>在电脑看板中，任务按照 Backlog → Doing → Done 推进。简单任务如果是在 Daily 或手机上直接完成，也可以从 <code>[ ]</code> 直接勾选为 <code>[x]</code>。两种方式都修改同一条 Markdown task。</p>
-<h2 id="把计划日和截止日分开">把计划日和截止日分开</h2>
-<p>任务系统里另一个常见问题，是把所有日期都当成 deadline。结果是每天为了“重新安排任务”不断修改截止日，最后真正的承诺日期失去了意义。</p>
-<p>我使用的日期语义是：</p>
-<ul>
-<li><code>⏳ scheduled</code>：计划实际处理的日期；</li>
-<li><code>📅 due</code>：真实截止日期；</li>
-<li><code>🛫 start</code>：在此之前不准备开始；</li>
-<li><code>✅ done</code>：实际完成日期。</li>
-</ul>
-<p>日常规划主要使用 scheduled。只有存在外部期限、明确承诺或真实后果时，才填写 due。</p>
-<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="md"><code><span class="line"><span style="color:#FFAB70">-</span><span style="color:#E1E4E8"> [ ] 整理实验结果 ⏳ 2026-07-28</span></span>
-<span class="line"><span style="color:#FFAB70">-</span><span style="color:#E1E4E8"> [ ] 提交项目报告 ⏳ 2026-07-29 📅 2026-07-31</span></span></code></pre>
-<p>计划变化时调整 <code>⏳</code>，不要为了让任务出现在今天而修改 <code>📅</code>。</p>
-<h2 id="打开-obsidian-后先进入-daily">打开 Obsidian 后先进入 Daily</h2>
-<p>那一版配置启动后直接打开当天 Daily，顶部放了两组任务查询：</p>
-<ol>
+<div class="el-table"><div class="table-container"><table><thead><tr><th>状态</th><th>Markdown</th><th>含义</th></tr></thead><tbody><tr><td>Backlog</td><td><code>[ ]</code></td><td>已经确认要做，但尚未开始</td></tr><tr><td>Doing</td><td><code>[/]</code></td><td>当前正在推进</td></tr><tr><td>Done</td><td><code>[x]</code></td><td>已完成</td></tr><tr><td>Cancelled</td><td><code>[-]</code></td><td>已明确取消</td></tr></tbody></table></div></div>
+<div class="el-p"><p>状态不使用标签表达。标签适合描述主题，不适合承担任务生命周期。</p></div>
+<div class="el-p"><p>在电脑看板中，任务按照 Backlog → Doing → Done 推进。简单任务如果是在 Daily 或手机上直接完成，也可以从 <code>[ ]</code> 直接勾选为 <code>[x]</code>。两种方式都修改同一条 Markdown task。</p></div>
+<div class="el-h2"><h2 id="把计划日和截止日分开" data-heading="把计划日和截止日分开"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>把计划日和截止日分开<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#把计划日和截止日分开" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>任务系统里另一个常见问题，是把所有日期都当成 deadline。结果是每天为了“重新安排任务”不断修改截止日，最后真正的承诺日期失去了意义。</p></div>
+<div class="el-p"><p>我使用的日期语义是：</p></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span><code>⏳ scheduled</code>：计划实际处理的日期；</li>
+<li><span class="list-bullet"></span><code>📅 due</code>：真实截止日期；</li>
+<li><span class="list-bullet"></span><code>🛫 start</code>：在此之前不准备开始；</li>
+<li><span class="list-bullet"></span><code>✅ done</code>：实际完成日期。</li>
+</ul></div>
+<div class="el-p"><p>日常规划主要使用 scheduled。只有存在外部期限、明确承诺或真实后果时，才填写 due。</p></div>
+<div class="el-pre"><figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="md" data-theme="github-light github-dark"><code data-language="md" data-theme="github-light github-dark" style="display:grid;"><span data-line=""><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70;" data-token-type="important">-</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="normal"> [ ] 整理实验结果 ⏳ 2026-07-28</span></span>
+<span data-line=""><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70;" data-token-type="important">-</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="normal"> [ ] 提交项目报告 ⏳ 2026-07-29 📅 2026-07-31</span></span></code></pre></figure></div>
+<div class="el-p"><p>计划变化时调整 <code>⏳</code>，不要为了让任务出现在今天而修改 <code>📅</code>。</p></div>
+<div class="el-h2"><h2 id="打开-obsidian-后先进入-daily" data-heading="打开 Obsidian 后先进入 Daily"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>打开 Obsidian 后先进入 Daily<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#打开-obsidian-后先进入-daily" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>那一版配置启动后直接打开当天 Daily，顶部放了两组任务查询：</p></div>
+<div class="el-ol"><ol>
 <li>今天需要处理或已经逾期的任务；</li>
 <li>未来七天有 scheduled 或 due 的任务。</li>
-</ol>
-<p>它们使用完整显示模式，日期直接可见，手机上也不需要依赖鼠标悬浮。</p>
-<p>当时我先浏览查询，再把想推进的 1～3 件事写进“今日重点”，把新产生的一次性行动写进“下一步”。这两个固定栏后来退出了模板。今天的重点、实际结果和可执行的下一步，仍可以在需要时直接写进原来的上下文。</p>
-<h2 id="电脑端用看板做规划和改期">电脑端用看板做规划和改期</h2>
-<p>那时我在电脑的主编辑区打开 Task List Kanban 做集中规划，长标题和日期在这里能完整显示。</p>
-<p>看板按源文件分组。每个 Daily 或项目笔记形成一个任务泳道，可以直接看出任务来自哪里。卡片展示 scheduled、due 和 priority，并保留打开源文件的入口。</p>
-<p>当时我通常先按计划日或截止日查看任务，确认逾期任务是否仍然有效，再把准备开始的任务从 Backlog 推进到 Doing。计划有变时修改计划日，确有新的截止约定时再改截止日。实际完成后推进到 Done。</p>
-<p>完成和取消的任务默认不显示。这样可以避免大量历史任务生成空泳道，也让看板保持为“当前行动面”，而不是完成记录档案。</p>
-<p>当时的看板同一时刻只使用一种排序。我保留默认优先级排序，同时保存“按计划日”和“按截止日”两个视图。需要多级排序时，我用的是 Daily 中的 Tasks 查询。</p>
-<h2 id="手机只承担轻操作">手机只承担轻操作</h2>
-<p>在那套配置中，手机上打开今日 Daily 就足以做几种轻操作：</p>
-<ul>
-<li>查看今天、逾期和未来七天；</li>
-<li>勾选完成；</li>
-<li>快速写下一条行动；</li>
-<li>打开来源笔记补充少量上下文。</li>
-</ul>
-<p>任务拆分、批量改期、状态拖拽、项目复盘继续在电脑完成。设备分工之后，手机界面更简单，也减少了为了适配移动端而牺牲电脑效率的情况。</p>
-<h2 id="项目进度不要等同于任务百分比">项目进度不要等同于任务百分比</h2>
-<p>任务状态和项目状态是两件事。</p>
-<p>我用 Obsidian Bases 建立项目总览，只显示 active 或 paused 项目，并展示最近更新时间。进入项目笔记后，再查看目标、行动、日志和交付结果。</p>
-<p>我没有给项目维护手工完成百分比。任务可以随时拆分、合并或取消，百分比很容易产生虚假精确感。判断项目是否真的前进，更可靠的依据是：</p>
-<ul>
-<li>项目状态有没有变化；</li>
-<li>最近是否更新；</li>
-<li>是否完成了真实行动；</li>
-<li>是否产生可核对的交付物。</li>
-</ul>
-<p>专项学习进度可以继续使用自己的状态模型，不必强行塞进通用项目百分比。</p>
-<h2 id="daily-负责收口weekly-负责选择">Daily 负责收口，Weekly 负责选择</h2>
-<p>当时我把写下当天结果、重排继续推进的任务和明确取消旧任务集中在晚上做。现在有实际结果或决定时，我就记在 Daily，需要调整任务时直接更新源 Markdown。Weekly 回看这一周实际推进了什么，再决定哪些项目或任务值得继续、调整或停下。</p>
-<h2 id="实施时最容易忽略的边界">实施时最容易忽略的边界</h2>
-<p>这套工作流落地后，有几条经验值得保留。</p>
-<p>第一，任务来源一定要收窄。正式知识笔记、资源、发布稿、模板和历史归档中的 checkbox 很可能只是示例或检查清单，不应该进入日常任务看板。</p>
-<p>第二，Markdown 中的数字 checkbox 形式有时会被插件识别为任务状态，例如参考文献里的 <code>[1]</code>。如果笔记中存在这类写法，需要在看板中明确忽略数字状态。</p>
-<p>第三，隐藏 Done 不一定足够。有些看板仍会因为历史完成任务创建空的源文件分组，需要同时排除完成状态，才能让界面真正收敛到当前行动。</p>
-<p>第四，任何插件操作都应该验证是否回写源文件。我分别测试了状态推进和日期修改，确认最终变化落在原 Markdown task 上，再把看板视为可靠操作入口。</p>
-<h2 id="一条足够简单的日常路径">一条足够简单的日常路径</h2>
-<p>需要做一条任务时，我从视图打开来源文件，在实验或写作记录里继续。手机上勾选完成、电脑上调整计划日，改动都写回同一条任务。这样几天后重开那份记录，我还能接着当时的上下文做下去。</p>
-<h2 id="参考">参考</h2>
-<ul>
-<li><a href="https://publish.obsidian.md/tasks/Introduction">Tasks：Introduction</a></li>
-<li><a href="https://publish.obsidian.md/tasks/Getting%20Started/Statuses/Status%20Settings">Tasks：Statuses</a></li>
-<li><a href="https://publish.obsidian.md/tasks/Queries/Filters">Tasks：Filters</a></li>
-<li><a href="https://publish.obsidian.md/tasks/Queries/Layout">Tasks：Layout</a></li>
-<li><a href="https://community.obsidian.md/plugins/task-list-kanban">Task List Kanban</a></li>
-<li><a href="https://help.obsidian.md/bases">Obsidian Bases</a></li>
-<li><a href="../obsidian-local-markdown-knowledge-vault/">Obsidian 入门：本地 Markdown、链接网络与我的知识库实践</a></li>
-</ul> </div> <nav class="series-navigation__pager series-pager" aria-label="专题文章切换"><a class="series-navigation__pager-link" href="/BlogSite/blog/llm-wiki-derived-layer/"><span class="series-navigation__pager-label">上一篇</span><strong>在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视</strong></a><a class="series-navigation__pager-link" href="/BlogSite/blog/daily-first-knowledge-system-refactor/"><span class="series-navigation__pager-label">下一篇</span><strong>把 Daily 还给思考：一次 Obsidian 知识系统重构</strong></a></nav> <section class="related-reading" aria-labelledby="related-reading-title"><div class="related-reading__header"><div><p class="eyebrow">继续探索</p><h2 id="related-reading-title">延伸阅读</h2></div><span class="related-reading__count">6 篇</span></div><ul class="related-reading__list"><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/"><span class="related-reading__meta">同系列 · 同主题</span><strong class="related-reading__title">我的个人知识系统：从 Daily、项目到公开输出</strong><span class="related-reading__description">我的个人知识系统构建实践：以 Daily 为输入、以项目为驱动、以多端口表达和反馈连接外部，记录知识沉淀与短内容输出并行的当前架构及待验证问题。</span></a></li><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/logseq-to-obsidian-migration/"><span class="related-reading__meta">同系列 · 同主题</span><strong class="related-reading__title">从 Logseq 到 Obsidian：迁移回顾</strong><span class="related-reading__description">回顾一次 Logseq 到 Obsidian 的真实知识库迁移：边界、批次、验证、踩坑和最终闭环。</span></a></li><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/obsidian-local-markdown-knowledge-vault/"><span class="related-reading__meta">同系列 · 同主题</span><strong class="related-reading__title">Obsidian 入门：本地 Markdown、链接网络与我的知识库实践</strong><span class="related-reading__description">从一个本地文件夹开始，用 Markdown、双向链接、属性和模板组织笔记。以这篇文章的形成过程为例，看资料怎样变成可以回访的理解。</span></a></li><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/llm-wiki-derived-layer/"><span class="related-reading__meta">同系列</span><strong class="related-reading__title">在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视</strong><span class="related-reading__description">一次把 LLM Wiki 落地到个人 Obsidian Vault 并持续重构的实践：分离原始输入、Agent 工作稿、人工审视与正式输出。</span></a></li><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/daily-first-knowledge-system-refactor/"><span class="related-reading__meta">同系列 · 同主题</span><strong class="related-reading__title">把 Daily 还给思考：一次 Obsidian 知识系统重构</strong><span class="related-reading__description">把 Daily 从固定栏目和任务 Dashboard 中解放出来：以原始思考为入口，让工作台、Weekly、QuickAdd 与知识整理各司其职。</span></a></li><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/blog/personal-note-classification-knowledge-graph/"><span class="related-reading__meta">同系列 · 同主题</span><strong class="related-reading__title">我的个人笔记如何分类：从个人信息管理研究到知识图谱</strong><span class="related-reading__description">从个人信息管理、分面分类、Zettelkasten、PARA、MOC 与个人知识图谱研究出发，说明我为什么选择目录、类型、状态、主题、对象、关系与导航相互分工的笔记分类方式。</span></a></li></ul></section> <section class="article-comments" aria-labelledby="comments-title" data-github-comments data-repo="Soce1lo/BlogSite" data-repo-id="R_kgDOTJx1xA" data-category="Announcements" data-category-id="DIC_kwDOTJx1xM4DEfsF" data-term="blog/obsidian-task-management-workflow" data-theme-light="https://soce1lo.github.io/BlogSite/giscus/light.css" data-theme-dark="https://soce1lo.github.io/BlogSite/giscus/dark.css"> <h2 id="comments-title">留言</h2> <p class="article-comments__description">
-使用 GitHub 账号参与交流。评论公开保存在
-<a href="https://github.com/Soce1lo/BlogSite/discussions" target="_blank" rel="noopener noreferrer">GitHub Discussions</a>。
-</p> <button class="control-button" type="button" data-comments-load aria-controls="article-discussion" hidden>
-加载评论
-</button> <p class="article-comments__status" data-comments-status role="status" hidden></p> <div class="giscus" id="article-discussion" data-comments-container></div> <noscript><p class="article-comments__description">启用 JavaScript 后可在此留言，也可以前往 GitHub Discussions。</p></noscript> </section> <script type="module" src="/BlogSite/_astro/GitHubComments.astro_astro_type_script_index_0_lang.wwZXPHFW.js"></script> </article> </div>  </main> <footer class="site-footer"> <div class="site-footer__identity"><strong>Soce1lo / PERSONAL LAB</strong><span>理解，构建，保持好奇。</span></div> <p><a href="/BlogSite/rss.xml">订阅 RSS</a></p> <span class="visitor-count visitor-count--site" data-visitor-count="https://soce1lo.goatcounter.com/counter/TOTAL.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 本站累计访问 <span class="visitor-count__value" data-visitor-value></span>次
-</span> </footer> <div hidden data-visitor-analytics data-endpoint="https://soce1lo.goatcounter.com/count" data-path="/BlogSite/blog/obsidian-task-management-workflow/" data-site="https://soce1lo.github.io/" data-production="true"></div> <script type="module" src="/BlogSite/_astro/VisitorAnalytics.astro_astro_type_script_index_0_lang.BlSdRgOw.js"></script> <div class="search-panel" data-search-panel hidden> <section class="search-dialog" role="dialog" aria-modal="true" aria-label="站内搜索"> <div class="search-dialog__header"> <label class="search-field"> <span>搜索</span> <input type="search" data-search-input autocomplete="off" placeholder="标题、摘要、主题"> </label> <button class="control-button" type="button" data-search-close aria-label="关闭搜索">
-关闭
-</button> </div> <ol class="search-results" data-search-results></ol> </section> </div> <script id="site-search-data" type="application/json">[{"title":"多加了一次寄存器读取，为什么没改过的函数也变大了？","description":"在 Cortex-R52 的一组 LTO 实验里，只改周期任务里的一处偏移，初始化函数就少了 2 字节。顺着反汇编，可以找到消失的那条指令。","section":"思考","category":"嵌入式系统","tags":["embedded","llvm","lto","cortex-r52"],"path":"blog/lto-two-byte-call-argument/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/blog/lto-two-byte-call-argument/"},{"title":"QEMU 设备模型实验","description":"在 Mac 上用 MPS2 AN385 跑裸机固件，从 QEMU 的机器模型和双终端串口实验入手，追踪一次寄存器写入如何到达模拟设备。","section":"项目","category":"嵌入式系统","tags":["qemu","virtualization"],"path":"projects/qemu-machine-device-lab/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/qemu-machine-device-lab/"},{"title":"STM32 嵌入式部件全景速通计划","description":"从连接 STM32F103、点亮 LED 的上板记录出发，用七次实验串起采样、数据搬运和串口发送，最后比较轮询与 DMA 的开销。","section":"项目","category":"Embedded Systems","tags":["stm32","embedded-development","performance-engineering"],"path":"projects/stm32-embedded-components-survey/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/stm32-embedded-components-survey/"},{"title":"交易入门：从读图到策略回放","description":"六次交易基础练习。从读懂一根日线和算清一笔模拟交易开始，用同一段历史数据比较买入持有与均线规则。","section":"项目","category":"投资学习","tags":[],"path":"projects/trading-basics-strategy-replay/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/trading-basics-strategy-replay/"},{"title":"从 MPU 配置到故障定位：一次 Cortex-M4 实践","description":"从代码与数据的访问权限开始，记录我怎样配置 Cortex-M4 MPU、尝试违规访问，并沿着异常现场理解一次空指针问题。","section":"思考","category":"嵌入式系统","tags":["embedded","cortex-m4","mpu","fault-debugging"],"path":"blog/cortex-m4-mpu-fault-diagnosis/","date":"2026-11-18T00:00:00.000Z","href":"/BlogSite/blog/cortex-m4-mpu-fault-diagnosis/"},{"title":"DeepSeek Harness：编程工具之外","description":"从执行轨迹出发，讨论可观测性、能力组合与跨角色复用，以及我为什么更看好这种演进方向。","section":"思考","category":"AI 工程实践","tags":["AI","Agent","软件工程"],"path":"blog/agent-framework-evolution-opencode-deepseek-harness/","date":"2026-11-17T00:00:00.000Z","href":"/BlogSite/blog/agent-framework-evolution-opencode-deepseek-harness/"},{"title":"Mac 外接屏幕发热排查：一次微信 UDP 连接引发的 Clash 高占用","description":"从电池、CPU 和网卡流量定位一条异常微信 UDP 连接，单连接重置后 Clash 占用显著下降，机身随后降温。","section":"学习","category":"系统与工具","tags":["macOS","网络排障","Clash"],"path":"notes/mac-heat-clash-wechat-udp-investigation/","date":"2026-10-14T00:00:00.000Z","href":"/BlogSite/notes/mac-heat-clash-wechat-udp-investigation/"},{"title":"我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作","description":"一份面向真实使用的操作地图：以 Daily-first 的内容流、Weekly 决策、研究缓存、行动与公开边界为主线，也说明短内容如何收稿、核验与反馈回流。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","agent","skill","workflow"],"path":"blog/obsidian-knowledge-system-skill-operating-guide/","date":"2026-08-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/"},{"title":"让 Projects 回到真实项目：一次 Obsidian 项目边界重构","description":"一次从项目边界出发的知识系统重构思考：保留 Daily 的自由输入，让项目约束行动，让知识与行动相互牵引。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","project-management","daily-first"],"path":"blog/obsidian-project-boundary-refactor/","date":"2026-08-27T00:00:00.000Z","href":"/BlogSite/blog/obsidian-project-boundary-refactor/"},{"title":"我的个人笔记如何分类：从个人信息管理研究到知识图谱","description":"从个人信息管理、分面分类、Zettelkasten、PARA、MOC 与个人知识图谱研究出发，说明我为什么选择目录、类型、状态、主题、对象、关系与导航相互分工的笔记分类方式。","section":"思考","category":"Knowledge Management","tags":["Obsidian","知识管理","个人知识系统"],"path":"blog/personal-note-classification-knowledge-graph/","date":"2026-08-24T00:00:00.000Z","href":"/BlogSite/blog/personal-note-classification-knowledge-graph/"},{"title":"把 Daily 还给思考：一次 Obsidian 知识系统重构","description":"把 Daily 从固定栏目和任务 Dashboard 中解放出来：以原始思考为入口，让工作台、Weekly、QuickAdd 与知识整理各司其职。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","knowledge-gardening"],"path":"blog/daily-first-knowledge-system-refactor/","date":"2026-08-20T00:00:00.000Z","href":"/BlogSite/blog/daily-first-knowledge-system-refactor/"},{"title":"从 PT 下载到 Jellyfin 入库：一套不破坏做种的动漫整理工作流","description":"以 qBittorrent、MoviePilot 和 Jellyfin 为主线，介绍如何在保留原种做种的前提下，自动完成动漫识别、硬链接整理、元数据刮削与媒体库入库。","section":"思考","category":"Home Lab","tags":["pt","nas","qbittorrent","moviepilot","jellyfin"],"path":"blog/pt-download-to-jellyfin-workflow/","date":"2026-08-13T00:00:00.000Z","href":"/BlogSite/blog/pt-download-to-jellyfin-workflow/"},{"title":"从远程访问 NAS 到多设备互联：我的家庭组网方案","description":"从一台 NAS 的远程访问需求出发，说明我如何把 Tailscale、家庭服务、代理分流和可选 VPS 组成一套低维护的多设备互联方案。","section":"思考","category":"Home Lab","tags":["家庭网络","多设备互联","tailscale","nas","homelab"],"path":"blog/multi-device-home-network/","date":"2026-08-10T00:00:00.000Z","href":"/BlogSite/blog/multi-device-home-network/"},{"title":"我的个人知识系统：从 Daily、项目到公开输出","description":"我的个人知识系统构建实践：以 Daily 为输入、以项目为驱动、以多端口表达和反馈连接外部，记录知识沉淀与短内容输出并行的当前架构及待验证问题。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","workflow","projects","llm-wiki"],"path":"blog/obsidian-personal-knowledge-management-skill/","date":"2026-08-08T00:00:00.000Z","href":"/BlogSite/blog/obsidian-personal-knowledge-management-skill/"},{"title":"用 Obsidian 管理任务：Daily、看板与项目进度的职责分离","description":"一套 Daily-first 的 Obsidian 任务工作流：任务留在上下文中，Tasks 负责解析，看板负责电脑端操作，Bases 负责项目状态，Weekly 负责复盘。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","task-management"],"path":"blog/obsidian-task-management-workflow/","date":"2026-07-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-task-management-workflow/"},{"title":"买电动牙刷时，我如何把营销声量还原成实际价值","description":"一次从冲动消费到主动判断的电动牙刷购买复盘：用真实作用、规模化成本、可靠性和总持有成本穿过品牌曝光与参数竞赛。","section":"思考","category":"Life","tags":["lifestyle","consumer-decisions","consumerism","electric-toothbrush"],"path":"blog/electric-toothbrush-value-first-buying/","date":"2026-07-27T00:00:00.000Z","href":"/BlogSite/blog/electric-toothbrush-value-first-buying/"},{"title":"I2C 协议基础","description":"面向嵌入式工程师的 I2C 物理层、事务格式、实现选择、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["i2c","embedded","protocol"],"path":"notes/i2c-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/i2c-protocol-basics/"},{"title":"SPI 协议基础","description":"面向嵌入式工程师的 SPI 物理层、CPOL/CPHA、Linux spidev、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["spi","embedded","protocol"],"path":"notes/spi-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/spi-protocol-basics/"},{"title":"卡码网设计模式编程课学习计划","description":"围绕 C 中的接口、生命周期与变化隔离，安排概念判断、重点实作和综合练习的一轮训练计划。","section":"项目","category":"Programming","tags":["c","设计模式","软件设计"],"path":"projects/c-design-patterns-learning/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/c-design-patterns-learning/"},{"title":"LeetCode C 语言训练","description":"分阶段用算法题练习 C11 的边界判断、内存所有权与独立实现，并用样例和 Sanitizer 验证。","section":"项目","category":"Programming","tags":["leetcode","c","算法","数据结构"],"path":"projects/leetcode-c-language-training/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/leetcode-c-language-training/"},{"title":"C语言专业级基础知识汇总","description":"面向有 C 工作经验者的考试复习笔记，聚焦类型系统、对象模型、未定义行为、内存、标准库和编译工具链。","section":"学习","category":"Programming","tags":["c","编程语言","编程考试"],"path":"notes/c-language-professional-foundations/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-language-professional-foundations/"},{"title":"C语言专业编程技巧清单","description":"从高质量 C 编程资料中提炼的专业编程技巧，面向考试复习和工程代码审查。","section":"学习","category":"Programming","tags":["c","编程技巧","编程考试"],"path":"notes/c-professional-programming-checklist/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-professional-programming-checklist/"},{"title":"C语言编程题常用代码模板","description":"面向专业级 C 编程考试的可复用代码骨架，覆盖输入输出、常用算法、数据结构、内存安全和边界约定。","section":"学习","category":"Programming","tags":["c","算法","编程考试"],"path":"notes/c-programming-exam-templates/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-programming-exam-templates/"},{"title":"在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视","description":"一次把 LLM Wiki 落地到个人 Obsidian Vault 并持续重构的实践：分离原始输入、Agent 工作稿、人工审视与正式输出。","section":"思考","category":"Knowledge Management","tags":["llm-wiki","obsidian","knowledge-management","agent"],"path":"blog/llm-wiki-derived-layer/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/llm-wiki-derived-layer/"},{"title":"Obsidian 入门：本地 Markdown、链接网络与我的知识库实践","description":"从一个本地文件夹开始，用 Markdown、双向链接、属性和模板组织笔记。以这篇文章的形成过程为例，看资料怎样变成可以回访的理解。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","markdown","llm-wiki"],"path":"blog/obsidian-local-markdown-knowledge-vault/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/obsidian-local-markdown-knowledge-vault/"},{"title":"从 Logseq 到 Obsidian：具体迁移指导","description":"把 Logseq graph 迁到 Obsidian 的可执行步骤、检查边界和完整脚本。迁移脚本只用于一次性迁移，不进入日常写作 gate。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration","guide"],"path":"blog/logseq-to-obsidian-migration-guide/","date":"2026-07-03T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration-guide/"},{"title":"从 Logseq 到 Obsidian：迁移回顾","description":"回顾一次 Logseq 到 Obsidian 的真实知识库迁移：边界、批次、验证、踩坑和最终闭环。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration"],"path":"blog/logseq-to-obsidian-migration/","date":"2026-07-01T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration/"}]</script> <script>
-      (() => {
-        const root = document.documentElement;
-        const searchShortcut = document.querySelector("[data-search-shortcut]");
-        if (searchShortcut && /Mac|iPhone|iPad|iPod/.test(navigator.platform)) {
-          searchShortcut.textContent = "⌘ K";
-        }
-        const themeButton = document.querySelector("[data-theme-toggle]");
-        const themeLabel = document.querySelector("[data-theme-label]");
-        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
-
-        const getCurrentTheme = () => {
-          if (root.dataset.theme === "light" || root.dataset.theme === "dark") {
-            return root.dataset.theme;
-          }
-          return prefersDark.matches ? "dark" : "light";
-        };
-
-        const updateThemeLabel = () => {
-          if (!themeLabel) return;
-          themeLabel.textContent = getCurrentTheme() === "dark" ? "亮色" : "暗色";
-        };
-
-        themeButton?.addEventListener("click", () => {
-          const nextTheme = getCurrentTheme() === "dark" ? "light" : "dark";
-          root.dataset.theme = nextTheme;
-          try {
-            localStorage.setItem("blogsite-theme", nextTheme);
-          } catch {}
-          updateThemeLabel();
-        });
-        prefersDark.addEventListener?.("change", updateThemeLabel);
-        updateThemeLabel();
-
-        const searchPanel = document.querySelector("[data-search-panel]");
-        const searchInput = document.querySelector("[data-search-input]");
-        const searchResults = document.querySelector("[data-search-results]");
-        const searchOpen = document.querySelector("[data-search-open]");
-        const searchClose = document.querySelector("[data-search-close]");
-        const dataNode = document.getElementById("site-search-data");
-        const searchFocusableSelector = [
-          "a[href]",
-          "button:not([disabled])",
-          "input:not([disabled])",
-          "select:not([disabled])",
-          "textarea:not([disabled])",
-          '[tabindex]:not([tabindex="-1"])',
-        ].join(",");
-        let searchItems = [];
-        let lastFocusedElement = null;
-
-        try {
-          searchItems = JSON.parse(dataNode?.textContent || "[]");
-        } catch {
-          searchItems = [];
-        }
-
-        const normalize = (value) => value.toLowerCase().trim();
-
-        const getSearchFocusableElements = () => {
-          if (!searchPanel || searchPanel.hidden) return [];
-          return Array.from(searchPanel.querySelectorAll(searchFocusableSelector)).filter(
-            (element) =>
-              element instanceof HTMLElement &&
-              !element.hidden &&
-              element.getClientRects().length > 0,
-          );
-        };
-
-        const renderResults = () => {
-          if (!searchResults || !searchInput) return;
-          const query = normalize(searchInput.value);
-          const matches = (query
-            ? searchItems.filter((item) =>
-                normalize(
-                  [
-                    item.title,
-                    item.description,
-                    item.section,
-                    item.category,
-                    ...(item.tags || []),
-                  ].join(" "),
-                ).includes(query),
-              )
-            : searchItems
-          ).slice(0, 8);
-
-          searchResults.textContent = "";
-          if (matches.length === 0) {
-            const empty = document.createElement("li");
-            empty.className = "search-empty";
-            empty.textContent = "没有匹配内容";
-            searchResults.append(empty);
-            return;
-          }
-
-          for (const item of matches) {
-            const row = document.createElement("li");
-            const link = document.createElement("a");
-            const meta = document.createElement("span");
-            const title = document.createElement("strong");
-            const description = document.createElement("span");
-
-            link.href = item.href;
-            meta.className = "search-results__meta";
-            title.className = "search-results__title";
-            description.className = "search-results__description";
-            meta.textContent = [item.section, item.category].filter(Boolean).join(" / ");
-            title.textContent = item.title;
-            description.textContent = item.description;
-            link.append(meta, title, description);
-            row.append(link);
-            searchResults.append(row);
-          }
-        };
-
-        const openSearch = () => {
-          if (!searchPanel || !searchInput) return;
-          if (searchPanel.hidden) {
-            lastFocusedElement = document.activeElement;
-            if (
-              !(lastFocusedElement instanceof HTMLElement) ||
-              lastFocusedElement === document.body
-            ) {
-              lastFocusedElement = searchOpen;
-            }
-          }
-          searchPanel.hidden = false;
-          document.body.classList.add("search-open");
-          renderResults();
-          requestAnimationFrame(() => searchInput.focus());
-        };
-
-        const closeSearch = () => {
-          if (!searchPanel) return;
-          searchPanel.hidden = true;
-          document.body.classList.remove("search-open");
-          lastFocusedElement?.focus();
-          lastFocusedElement = null;
-        };
-
-        searchOpen?.addEventListener("click", openSearch);
-        searchClose?.addEventListener("click", closeSearch);
-        searchInput?.addEventListener("input", renderResults);
-        searchPanel?.addEventListener("click", (event) => {
-          if (event.target === searchPanel) closeSearch();
-        });
-        document.addEventListener("keydown", (event) => {
-          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-            event.preventDefault();
-            openSearch();
-          }
-          if (event.key === "Tab" && searchPanel && !searchPanel.hidden) {
-            const focusableElements = getSearchFocusableElements();
-            const firstElement = focusableElements[0];
-            const lastElement = focusableElements.at(-1);
-            const activeElement = document.activeElement;
-            const focusIsOutside = !activeElement || !searchPanel.contains(activeElement);
-
-            if (
-              event.shiftKey &&
-              lastElement &&
-              (activeElement === firstElement || focusIsOutside)
-            ) {
-              event.preventDefault();
-              lastElement.focus();
-            } else if (
-              !event.shiftKey &&
-              firstElement &&
-              (activeElement === lastElement || focusIsOutside)
-            ) {
-              event.preventDefault();
-              firstElement.focus();
-            }
-          }
-          if (event.key === "Escape" && searchPanel && !searchPanel.hidden) {
-            closeSearch();
-          }
-        });
-
-        const readingProgress = document.querySelector("[data-reading-progress]");
-        const tocLinks = Array.from(document.querySelectorAll("[data-toc-link]"));
-        const tocTargets = tocLinks
-          .map((link) => {
-            const slug = link.getAttribute("href")?.slice(1);
-            return slug ? { link, target: document.getElementById(slug) } : null;
-          })
-          .filter((item) => item?.target);
-        let ticking = false;
-
-        const updateReadingState = () => {
-          const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-          const progress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
-          readingProgress?.style.setProperty("--reading-progress", String(progress));
-
-          let activeLink = tocTargets[0]?.link;
-          for (const item of tocTargets) {
-            if (item.target.offsetTop <= window.scrollY + 112) {
-              activeLink = item.link;
-            }
-          }
-          for (const link of tocLinks) {
-            const isActive = link === activeLink;
-            link.classList.toggle("is-active", isActive);
-            link.toggleAttribute("aria-current", isActive);
-          }
-          ticking = false;
-        };
-
-        const requestReadingStateUpdate = () => {
-          if (ticking) return;
-          ticking = true;
-          requestAnimationFrame(updateReadingState);
-        };
-
-        if (readingProgress || tocLinks.length > 0) {
-          window.addEventListener("scroll", requestReadingStateUpdate, { passive: true });
-          window.addEventListener("resize", requestReadingStateUpdate);
-          requestReadingStateUpdate();
-        }
-      })();
-    </script> </body> </html> <script type="module">const c=document.querySelector(".content-toc__details");if(c instanceof HTMLDetailsElement){const t=window.matchMedia("(max-width: 48rem)"),e=()=>{c.open=!t.matches};e(),t.addEventListener("change",e)}</script>
+</ol></div>
+<div class="el-p"><p>它们使用完整显示模式，日期直接可见，手机上也不需要依赖鼠标悬浮。</p></div>
+<div class="el-p"><p>当时我先浏览查询，再把想推进的 1～3 件事写进“今日重点”，把新产生的一次性行动写进“下一步”。这两个固定栏后来退出了模板。今天的重点、实际结果和可执行的下一步，仍可以在需要时直接写进原来的上下文。</p></div>
+<div class="el-h2"><h2 id="电脑端用看板做规划和改期" data-heading="电脑端用看板做规划和改期"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>电脑端用看板做规划和改期<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#电脑端用看板做规划和改期" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>那时我在电脑的主编辑区打开 Task List Kanban 做集中规划，长标题和日期在这里能完整显示。</p></div>
+<div class="el-p"><p>看板按源文件分组。每个 Daily 或项目笔记形成一个任务泳道，可以直接看出任务来自哪里。卡片展示 scheduled、due 和 priority，并保留打开源文件的入口。</p></div>
+<div class="el-p"><p>当时我通常先按计划日或截止日查看任务，确认逾期任务是否仍然有效，再把准备开始的任务从 Backlog 推进到 Doing。计划有变时修改计划日，确有新的截止约定时再改截止日。实际完成后推进到 Done。</p></div>
+<div class="el-p"><p>完成和取消的任务默认不显示。这样可以避免大量历史任务生成空泳道，也让看板保持为“当前行动面”，而不是完成记录档案。</p></div>
+<div class="el-p"><p>当时的看板同一时刻只使用一种排序。我保留默认优先级排序，同时保存“按计划日”和“按截止日”两个视图。需要多级排序时，我用的是 Daily 中的 Tasks 查询。</p></div>
+<div class="el-h2"><h2 id="手机只承担轻操作" data-heading="手机只承担轻操作"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>手机只承担轻操作<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#手机只承担轻操作" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>在那套配置中，手机上打开今日 Daily 就足以做几种轻操作：</p></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>查看今天、逾期和未来七天；</li>
+<li><span class="list-bullet"></span>勾选完成；</li>
+<li><span class="list-bullet"></span>快速写下一条行动；</li>
+<li><span class="list-bullet"></span>打开来源笔记补充少量上下文。</li>
+</ul></div>
+<div class="el-p"><p>任务拆分、批量改期、状态拖拽、项目复盘继续在电脑完成。设备分工之后，手机界面更简单，也减少了为了适配移动端而牺牲电脑效率的情况。</p></div>
+<div class="el-h2"><h2 id="项目进度不要等同于任务百分比" data-heading="项目进度不要等同于任务百分比"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>项目进度不要等同于任务百分比<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#项目进度不要等同于任务百分比" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>任务状态和项目状态是两件事。</p></div>
+<div class="el-p"><p>我用 Obsidian Bases 建立项目总览，只显示 active 或 paused 项目，并展示最近更新时间。进入项目笔记后，再查看目标、行动、日志和交付结果。</p></div>
+<div class="el-p"><p>我没有给项目维护手工完成百分比。任务可以随时拆分、合并或取消，百分比很容易产生虚假精确感。判断项目是否真的前进，更可靠的依据是：</p></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>项目状态有没有变化；</li>
+<li><span class="list-bullet"></span>最近是否更新；</li>
+<li><span class="list-bullet"></span>是否完成了真实行动；</li>
+<li><span class="list-bullet"></span>是否产生可核对的交付物。</li>
+</ul></div>
+<div class="el-p"><p>专项学习进度可以继续使用自己的状态模型，不必强行塞进通用项目百分比。</p></div>
+<div class="el-h2"><h2 id="daily-负责收口weekly-负责选择" data-heading="Daily 负责收口，Weekly 负责选择"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>Daily 负责收口，Weekly 负责选择<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#daily-负责收口weekly-负责选择" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>当时我把写下当天结果、重排继续推进的任务和明确取消旧任务集中在晚上做。现在有实际结果或决定时，我就记在 Daily，需要调整任务时直接更新源 Markdown。Weekly 回看这一周实际推进了什么，再决定哪些项目或任务值得继续、调整或停下。</p></div>
+<div class="el-h2"><h2 id="实施时最容易忽略的边界" data-heading="实施时最容易忽略的边界"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>实施时最容易忽略的边界<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#实施时最容易忽略的边界" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>这套工作流落地后，有几条经验值得保留。</p></div>
+<div class="el-p"><p>第一，任务来源一定要收窄。正式知识笔记、资源、发布稿、模板和历史归档中的 checkbox 很可能只是示例或检查清单，不应该进入日常任务看板。</p></div>
+<div class="el-p"><p>第二，Markdown 中的数字 checkbox 形式有时会被插件识别为任务状态，例如参考文献里的 <code>[1]</code>。如果笔记中存在这类写法，需要在看板中明确忽略数字状态。</p></div>
+<div class="el-p"><p>第三，隐藏 Done 不一定足够。有些看板仍会因为历史完成任务创建空的源文件分组，需要同时排除完成状态，才能让界面真正收敛到当前行动。</p></div>
+<div class="el-p"><p>第四，任何插件操作都应该验证是否回写源文件。我分别测试了状态推进和日期修改，确认最终变化落在原 Markdown task 上，再把看板视为可靠操作入口。</p></div>
+<div class="el-h2"><h2 id="一条足够简单的日常路径" data-heading="一条足够简单的日常路径"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>一条足够简单的日常路径<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#一条足够简单的日常路径" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>需要做一条任务时，我从视图打开来源文件，在实验或写作记录里继续。手机上勾选完成、电脑上调整计划日，改动都写回同一条任务。这样几天后重开那份记录，我还能接着当时的上下文做下去。</p></div>
+<div class="el-h2"><h2 id="参考" data-heading="参考"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>参考<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#参考" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span><a href="https://publish.obsidian.md/tasks/Introduction" class="external external-link alias">Tasks：Introduction</a></li>
+<li><span class="list-bullet"></span><a href="https://publish.obsidian.md/tasks/Getting%20Started/Statuses/Status%20Settings" class="external external-link alias">Tasks：Statuses</a></li>
+<li><span class="list-bullet"></span><a href="https://publish.obsidian.md/tasks/Queries/Filters" class="external external-link alias">Tasks：Filters</a></li>
+<li><span class="list-bullet"></span><a href="https://publish.obsidian.md/tasks/Queries/Layout" class="external external-link alias">Tasks：Layout</a></li>
+<li><span class="list-bullet"></span><a href="https://community.obsidian.md/plugins/task-list-kanban" class="external external-link alias">Task List Kanban</a></li>
+<li><span class="list-bullet"></span><a href="https://help.obsidian.md/bases" class="external external-link alias">Obsidian Bases</a></li>
+<li><span class="list-bullet"></span><a href="/BlogSite/blog/obsidian-local-markdown-knowledge-vault/" class="internal internal-link alias" data-slug="blog/obsidian-local-markdown-knowledge-vault/index">Obsidian 入门：本地 Markdown、链接网络与我的知识库实践</a></li>
+</ul></div></div></article><hr><div class="page-footer"><h3>KnowledgeVault 实践</h3><div class="pager">
+    ← <a class="internal" href="/BlogSite/blog/llm-wiki-derived-layer/">在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视</a>
+    <a class="internal" href="/BlogSite/blog/daily-first-knowledge-system-refactor/">把 Daily 还给思考：一次 Obsidian 知识系统重构</a> →</div>
+    <h2 id="related-reading-title">延伸阅读</h2><ul><li><a class="internal" href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/">我的个人知识系统：从 Daily、项目到公开输出</a></li><li><a class="internal" href="/BlogSite/blog/logseq-to-obsidian-migration/">从 Logseq 到 Obsidian：迁移回顾</a></li><li><a class="internal" href="/BlogSite/blog/obsidian-local-markdown-knowledge-vault/">Obsidian 入门：本地 Markdown、链接网络与我的知识库实践</a></li><li><a class="internal" href="/BlogSite/blog/llm-wiki-derived-layer/">在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视</a></li><li><a class="internal" href="/BlogSite/blog/daily-first-knowledge-system-refactor/">把 Daily 还给思考：一次 Obsidian 知识系统重构</a></li><li><a class="internal" href="/BlogSite/blog/personal-note-classification-knowledge-graph/">我的个人笔记如何分类：从个人信息管理研究到知识图谱</a></li></ul><section class="feedback" data-github-comments="" hidden="" data-repo="Soce1lo/BlogSite" data-repo-id="R_kgDOTJx1xA" data-category="Announcements" data-category-id="DIC_kwDOTJx1xM4DEfsF" data-term="blog/obsidian-task-management-workflow" data-theme-light="https://soce1lo.github.io/BlogSite/giscus/light.css" data-theme-dark="https://soce1lo.github.io/BlogSite/giscus/dark.css">
+    <h2 id="comments-title">留言</h2>
+    <p>使用 GitHub 账号参与交流。留言公开保存在
+      <a href="https://github.com/Soce1lo/BlogSite/discussions" target="_blank" rel="noopener noreferrer">GitHub Discussions</a>。</p>
+    <button data-comments-load="" aria-controls="article-discussion" hidden="">加载评论</button>
+    <p data-comments-status="" role="status" hidden=""></p>
+    <div class="giscus" id="article-discussion" data-comments-container=""></div>
+  </section><span class="visits" data-visitor-count="https://soce1lo.goatcounter.com/counter/TOTAL.json" hidden="">本站累计访问 <span data-visitor-value=""></span> 次</span><div hidden="" data-site-context="" data-visitor-analytics="" data-endpoint="https://soce1lo.goatcounter.com/count" data-path="/BlogSite/blog/obsidian-task-management-workflow/" data-site="https://soce1lo.github.io/BlogSite/" data-production="true"></div></div></main><aside class="right sidebar" data-sidebar-mode="fit"><section class="graph-box"><header>星轨图<button data-open="graph-dialog" aria-label="打开全站星轨图"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M14 3h7v7m0-7-8 8M10 21H3v-7m0 7 8-8"></path></svg></button></header>
+    <div class="map" aria-label="知识关系"></div></section>
+      <section class="desktop-toc"><header>目录</header><nav class="outline" aria-label="正文目录"><a href="#%E4%BB%BB%E5%8A%A1%E5%BA%94%E8%AF%A5%E7%95%99%E5%9C%A8%E4%B8%8A%E4%B8%8B%E6%96%87%E4%B8%AD" data-depth="2">任务应该留在上下文中</a><a href="#%E7%94%A8%E5%9B%9B%E7%A7%8D%E7%8A%B6%E6%80%81%E8%A1%A8%E8%BE%BE%E4%BB%BB%E5%8A%A1%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F" data-depth="2">用四种状态表达任务生命周期</a><a href="#%E6%8A%8A%E8%AE%A1%E5%88%92%E6%97%A5%E5%92%8C%E6%88%AA%E6%AD%A2%E6%97%A5%E5%88%86%E5%BC%80" data-depth="2">把计划日和截止日分开</a><a href="#%E6%89%93%E5%BC%80-obsidian-%E5%90%8E%E5%85%88%E8%BF%9B%E5%85%A5-daily" data-depth="2">打开 Obsidian 后先进入 Daily</a><a href="#%E7%94%B5%E8%84%91%E7%AB%AF%E7%94%A8%E7%9C%8B%E6%9D%BF%E5%81%9A%E8%A7%84%E5%88%92%E5%92%8C%E6%94%B9%E6%9C%9F" data-depth="2">电脑端用看板做规划和改期</a><a href="#%E6%89%8B%E6%9C%BA%E5%8F%AA%E6%89%BF%E6%8B%85%E8%BD%BB%E6%93%8D%E4%BD%9C" data-depth="2">手机只承担轻操作</a><a href="#%E9%A1%B9%E7%9B%AE%E8%BF%9B%E5%BA%A6%E4%B8%8D%E8%A6%81%E7%AD%89%E5%90%8C%E4%BA%8E%E4%BB%BB%E5%8A%A1%E7%99%BE%E5%88%86%E6%AF%94" data-depth="2">项目进度不要等同于任务百分比</a><a href="#daily-%E8%B4%9F%E8%B4%A3%E6%94%B6%E5%8F%A3weekly-%E8%B4%9F%E8%B4%A3%E9%80%89%E6%8B%A9" data-depth="2">Daily 负责收口，Weekly 负责选择</a><a href="#%E5%AE%9E%E6%96%BD%E6%97%B6%E6%9C%80%E5%AE%B9%E6%98%93%E5%BF%BD%E7%95%A5%E7%9A%84%E8%BE%B9%E7%95%8C" data-depth="2">实施时最容易忽略的边界</a><a href="#%E4%B8%80%E6%9D%A1%E8%B6%B3%E5%A4%9F%E7%AE%80%E5%8D%95%E7%9A%84%E6%97%A5%E5%B8%B8%E8%B7%AF%E5%BE%84" data-depth="2">一条足够简单的日常路径</a><a href="#%E5%8F%82%E8%80%83" data-depth="2">参考</a></nav></section>
+      <section><header>反链</header><ul><li><a class="internal" href="/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/">我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作</a></li><li><a class="internal" href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/">我的个人知识系统：从 Daily、项目到公开输出</a></li></ul></section></aside></div></div><script src="/BlogSite/static/resource-after-b1b2a1d2.js" type="application/javascript" data-persist="true"></script><script src="/BlogSite/static/resource-after-839fec2f.js" type="application/javascript" data-persist="true"></script><script src="/BlogSite/static/katex/copy-tex.min.js" type="application/javascript" data-persist="true"></script><script src="/BlogSite/postscript-a80215bc.js" type="module" data-persist="true"></script><div id="reader-tools">
+    <dialog id="search-dialog" aria-label="搜索"><header><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"></path></svg><input type="search" placeholder="搜索些什么" aria-label="搜索些什么" autocomplete="off"><button type="button" data-close="" aria-label="关闭"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button></header>
+      <div class="search-body"><div id="results"></div><div id="excerpt"></div></div></dialog>
+    <dialog id="graph-dialog" aria-label="全站星轨图"><header>星轨图
+      <input type="search" placeholder="定位节点" aria-label="定位节点">
+      <label><input type="checkbox" checked=""> 标签</label><button type="button" data-close="" aria-label="关闭"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button></header><div class="map"></div></dialog>
+    <dialog id="picture" aria-label="查看图片"><button type="button" data-close="" aria-label="关闭"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button><img alt=""></dialog>
+    <button id="toc-button" data-open="toc-dialog" aria-label="打开正文目录"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"></path></svg></button>
+      <dialog id="toc-dialog"><header>目录<button type="button" data-close="" aria-label="关闭"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button></header><nav class="outline" aria-label="正文目录"><a href="#%E4%BB%BB%E5%8A%A1%E5%BA%94%E8%AF%A5%E7%95%99%E5%9C%A8%E4%B8%8A%E4%B8%8B%E6%96%87%E4%B8%AD" data-depth="2">任务应该留在上下文中</a><a href="#%E7%94%A8%E5%9B%9B%E7%A7%8D%E7%8A%B6%E6%80%81%E8%A1%A8%E8%BE%BE%E4%BB%BB%E5%8A%A1%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F" data-depth="2">用四种状态表达任务生命周期</a><a href="#%E6%8A%8A%E8%AE%A1%E5%88%92%E6%97%A5%E5%92%8C%E6%88%AA%E6%AD%A2%E6%97%A5%E5%88%86%E5%BC%80" data-depth="2">把计划日和截止日分开</a><a href="#%E6%89%93%E5%BC%80-obsidian-%E5%90%8E%E5%85%88%E8%BF%9B%E5%85%A5-daily" data-depth="2">打开 Obsidian 后先进入 Daily</a><a href="#%E7%94%B5%E8%84%91%E7%AB%AF%E7%94%A8%E7%9C%8B%E6%9D%BF%E5%81%9A%E8%A7%84%E5%88%92%E5%92%8C%E6%94%B9%E6%9C%9F" data-depth="2">电脑端用看板做规划和改期</a><a href="#%E6%89%8B%E6%9C%BA%E5%8F%AA%E6%89%BF%E6%8B%85%E8%BD%BB%E6%93%8D%E4%BD%9C" data-depth="2">手机只承担轻操作</a><a href="#%E9%A1%B9%E7%9B%AE%E8%BF%9B%E5%BA%A6%E4%B8%8D%E8%A6%81%E7%AD%89%E5%90%8C%E4%BA%8E%E4%BB%BB%E5%8A%A1%E7%99%BE%E5%88%86%E6%AF%94" data-depth="2">项目进度不要等同于任务百分比</a><a href="#daily-%E8%B4%9F%E8%B4%A3%E6%94%B6%E5%8F%A3weekly-%E8%B4%9F%E8%B4%A3%E9%80%89%E6%8B%A9" data-depth="2">Daily 负责收口，Weekly 负责选择</a><a href="#%E5%AE%9E%E6%96%BD%E6%97%B6%E6%9C%80%E5%AE%B9%E6%98%93%E5%BF%BD%E7%95%A5%E7%9A%84%E8%BE%B9%E7%95%8C" data-depth="2">实施时最容易忽略的边界</a><a href="#%E4%B8%80%E6%9D%A1%E8%B6%B3%E5%A4%9F%E7%AE%80%E5%8D%95%E7%9A%84%E6%97%A5%E5%B8%B8%E8%B7%AF%E5%BE%84" data-depth="2">一条足够简单的日常路径</a><a href="#%E5%8F%82%E8%80%83" data-depth="2">参考</a></nav></dialog>
+    <div id="progress"></div></div></body></html>

@@ -1,452 +1,264 @@
-<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><meta name="generator" content="Astro v6.4.8"><meta name="description" content="从高质量 C 编程资料中提炼的专业编程技巧，面向考试复习和工程代码审查。"><meta name="giscus:backlink" content="https://soce1lo.github.io/BlogSite/notes/c-professional-programming-checklist/"><link rel="icon" type="image/svg+xml" href="/BlogSite/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Soce1lo RSS" href="/BlogSite/rss.xml"><title>C语言专业编程技巧清单 | Soce1lo</title><script>
-      (() => {
-        try {
-          const storedTheme = localStorage.getItem("blogsite-theme");
-          if (storedTheme === "light" || storedTheme === "dark") {
-            document.documentElement.dataset.theme = storedTheme;
-          }
-        } catch {}
-      })();
-    </script><link rel="stylesheet" href="/BlogSite/_astro/BaseLayout.DxX48w4_.css"></head> <body> <div class="reading-progress" data-reading-progress aria-hidden="true"></div> <a class="skip-link" href="#main-content">跳到正文</a> <header class="site-header"> <div class="site-header__inner"> <div class="site-brand"> <a class="site-title" href="/BlogSite/">Soce1lo</a> <span>个人实验室</span> </div> <div class="site-navigation"> <nav aria-label="主导航"> <a href="/BlogSite/explore/">探索</a> <a href="/BlogSite/blog/">思考</a> <a href="/BlogSite/notes/" aria-current="page">学习</a> <a href="/BlogSite/projects/">项目</a> <a href="/BlogSite/tags/">主题</a> <a href="/BlogSite/about/">关于</a> </nav> </div> <div class="site-actions"> <button class="control-button" type="button" data-search-open aria-label="打开站内搜索">
-搜索 <kbd class="search-shortcut" data-search-shortcut aria-hidden="true">Ctrl K</kbd> </button> <button class="control-button" type="button" data-theme-toggle aria-label="切换明暗主题"> <span data-theme-label>主题</span> </button> </div> </div> </header> <main id="main-content" class="page-shell">  <div class="content-detail-shell"> <article class="content-detail"> <a class="back-link" href="/BlogSite/notes/">返回学习</a> <header class="article-header"> <p class="eyebrow">学习 / C</p> <h1>C语言专业编程技巧清单</h1> <p class="lead">从高质量 C 编程资料中提炼的专业编程技巧，面向考试复习和工程代码审查。</p> <div class="content-detail__meta"> <time datetime="2026-07-12T00:00:00.000Z">
-发布于 2026/7/12 </time> <time datetime="2026-07-26T00:00:00.000Z">
-更新于 2026/7/26 </time> <span class="visitor-count" data-visitor-count="https://soce1lo.goatcounter.com/counter/%2FBlogSite%2Fnotes%2Fc-professional-programming-checklist%2F.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 访问 <span class="visitor-count__value" data-visitor-value></span>次
-</span> </div> <div class="reading-tools"> <span class="reading-tools__duration">约 8 分钟阅读</span> <div class="reading-tools__actions" data-reading-actions hidden> <button class="control-button" type="button" data-reading-focus aria-pressed="false">专注阅读</button> <button class="control-button" type="button" data-copy-link>复制链接</button> </div> <p class="reading-tools__status" data-reading-status role="status"></p> <label class="reading-tools__fallback" data-copy-fallback hidden>文章链接（已选中，可手动复制）<input type="text" readonly aria-label="文章链接"></label> </div> <script type="module">const c=document.querySelector("[data-reading-actions]"),a=document.querySelector("[data-reading-focus]"),i=document.querySelector("[data-copy-link]"),o=document.querySelector("[data-reading-status]"),t=document.querySelector("[data-copy-fallback]");c&&(c.hidden=!1);a?.addEventListener("click",()=>{const e=document.documentElement.toggleAttribute("data-reading-focus");a.setAttribute("aria-pressed",String(e)),window.dispatchEvent(new Event("resize"))});i?.addEventListener("click",async()=>{const e=new URL(window.location.pathname,window.location.origin).href;t&&(t.hidden=!0);try{await navigator.clipboard.writeText(e),o&&(o.textContent="链接已复制")}catch{const n=t?.querySelector("input");t&&n&&(t.hidden=!1,n.value=e,n.focus(),n.select()),o&&(o.textContent="请手动复制下方链接")}});</script>  </header> <aside class="content-toc" aria-label="文章目录"> <details class="content-toc__details" open> <summary class="content-toc__summary">目录</summary> <nav> <a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#使用场景"> 使用场景 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#先让代码可机械检查"> 先让代码可机械检查 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#技巧"> 技巧 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#考试落地"> 考试落地 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#控制流要简单"> 控制流要简单 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#技巧-1"> 技巧 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#考试落地-1"> 考试落地 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#函数保持小而有明确目的"> 函数保持小而有明确目的 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#技巧-2"> 技巧 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#考试落地-2"> 考试落地 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#命名服务于作用域"> 命名服务于作用域 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#技巧-3"> 技巧 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#考试落地-3"> 考试落地 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#资源在哪层申请就在哪层释放"> 资源在哪层申请，就在哪层释放 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#技巧-4"> 技巧 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#考试落地-4"> 考试落地 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#动态内存遵守一次分配一次释放"> 动态内存遵守一次分配、一次释放 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#技巧-5"> 技巧 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#考试落地-5"> 考试落地 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#宏要少且必须像语法单元"> 宏要少，且必须像语法单元 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#技巧-6"> 技巧 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#考试落地-6"> 考试落地 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#用语言计算大小不手写魔法数字"> 用语言计算大小，不手写魔法数字 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#技巧-7"> 技巧 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#考试落地-7"> 考试落地 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#接口要小而正交"> 接口要小而正交 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#技巧-8"> 技巧 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#考试落地-8"> 考试落地 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#注释解释不变量不重复代码"> 注释解释不变量，不重复代码 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#技巧-9"> 技巧 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#考试落地-9"> 考试落地 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#指针层级要克制"> 指针层级要克制 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#技巧-10"> 技巧 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#考试落地-10"> 考试落地 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#不要把平台风格误当-iso-c-规则"> 不要把平台风格误当 ISO C 规则 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#技巧-11"> 技巧 </a><a class="content-toc__link content-toc__link--depth-3" data-toc-link href="#考试落地-11"> 考试落地 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#复盘时按缺陷类型归档"> 复盘时按缺陷类型归档 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#资料映射"> 资料映射 </a><a class="content-toc__link content-toc__link--depth-2" data-toc-link href="#相关笔记"> 相关笔记 </a> </nav> </details> </aside> <div class="prose content-body"><h2 id="使用场景">使用场景</h2>
-<p>这份清单不是“C 语法小抄”，而是从高质量资料里提炼出的写 C 代码的工作习惯。考试时重点看“可以减少失误、便于验证、容易被阅卷或代码审查理解”的技巧；工程中再按项目约束选择更严格的安全规则。</p>
-<p>参考资料包括 C语言专业级考试参考资料 中的 Princeton COS217 风格规则、NASA C Style Guide、Power of Ten、Modern C、comp.lang.c FAQ、Harvard CS61 内存材料和 Linux kernel coding style。</p>
-<h2 id="先让代码可机械检查">先让代码可机械检查</h2>
-<h3 id="技巧">技巧</h3>
-<ul>
-<li>从第一天就启用足够严格的警告，并把新增警告当成错误处理。</li>
-<li>把“容易写错”的约束写成断言、边界检查或小工具函数，而不是留在脑子里。</li>
-<li>对内存和未定义行为使用 ASan/UBSan；对复杂项目再加静态分析。</li>
-</ul>
-<h3 id="考试落地">考试落地</h3>
-<ul>
-<li>本地练习默认用 <code>-Wall -Wextra -Wpedantic -Wconversion -Wshadow</code>。</li>
-<li>最后提交前至少跑一次最大输入、空输入和退化输入。</li>
-<li>不能把 sanitizer 无报错当作正确性证明；它只证明这次运行没触发它能检测到的错误。</li>
-</ul>
-<h2 id="控制流要简单">控制流要简单</h2>
-<h3 id="技巧-1">技巧</h3>
-<ul>
-<li>一个表达式只做一件有副作用的事。</li>
-<li>避免把多个赋值、递增和函数调用压到一行里。</li>
-<li>循环边界写成容易审查的形式，能用半开区间就保持一致。</li>
-<li>安全关键代码会进一步要求限制递归、限制无界循环和限制复杂控制流；考试代码不必完全照搬，但要理解其目标是“让人和工具都能证明它会停、会释放资源、不会走隐藏路径”。</li>
-</ul>
-<h3 id="考试落地-1">考试落地</h3>
-<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#6A737D">/* 好：边界和副作用分开 */</span></span>
-<span class="line"><span style="color:#F97583">while</span><span style="color:#E1E4E8"> (left </span><span style="color:#F97583">&#x3C;</span><span style="color:#E1E4E8"> right) {</span></span>
-<span class="line"><span style="color:#F97583">    size_t</span><span style="color:#E1E4E8"> mid </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> left </span><span style="color:#F97583">+</span><span style="color:#E1E4E8"> (right </span><span style="color:#F97583">-</span><span style="color:#E1E4E8"> left) </span><span style="color:#F97583">/</span><span style="color:#79B8FF"> 2</span><span style="color:#E1E4E8">;</span></span>
-<span class="line"><span style="color:#F97583">    if</span><span style="color:#E1E4E8"> (</span><span style="color:#FFAB70">a</span><span style="color:#E1E4E8">[mid] </span><span style="color:#F97583">&#x3C;</span><span style="color:#E1E4E8"> target) {</span></span>
-<span class="line"><span style="color:#E1E4E8">        left </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> mid </span><span style="color:#F97583">+</span><span style="color:#79B8FF"> 1</span><span style="color:#E1E4E8">;</span></span>
-<span class="line"><span style="color:#E1E4E8">    } </span><span style="color:#F97583">else</span><span style="color:#E1E4E8"> {</span></span>
-<span class="line"><span style="color:#E1E4E8">        right </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> mid;</span></span>
-<span class="line"><span style="color:#E1E4E8">    }</span></span>
-<span class="line"><span style="color:#E1E4E8">}</span></span></code></pre>
-<p>不要写成：</p>
-<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#6A737D">/* 坏：把边界、更新和副作用揉在一起，不利于审查 */</span></span>
-<span class="line"><span style="color:#F97583">while</span><span style="color:#E1E4E8"> (l </span><span style="color:#F97583">&#x3C;</span><span style="color:#E1E4E8"> r </span><span style="color:#F97583">&#x26;&#x26;</span><span style="color:#FFAB70"> a</span><span style="color:#E1E4E8">[m </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> (l </span><span style="color:#F97583">+</span><span style="color:#E1E4E8"> r) </span><span style="color:#F97583">/</span><span style="color:#79B8FF"> 2</span><span style="color:#E1E4E8">] </span><span style="color:#F97583">&#x3C;</span><span style="color:#E1E4E8"> x) l </span><span style="color:#F97583">=</span><span style="color:#F97583"> ++</span><span style="color:#E1E4E8">m;</span></span></code></pre>
-<h2 id="函数保持小而有明确目的">函数保持小而有明确目的</h2>
-<h3 id="技巧-2">技巧</h3>
-<ul>
-<li>函数只做一件事，并让名字描述动作。</li>
-<li>局部变量越多，通常越说明函数边界不清晰。</li>
-<li>需要注释解释一大段控制流时，先考虑拆函数或改结构。</li>
-</ul>
-<h3 id="考试落地-2">考试落地</h3>
-<ul>
-<li>把 <code>lower_bound</code>、堆操作、并查集、解析函数写成独立小函数。</li>
-<li>主函数只做读入、调度和输出。</li>
-<li>复杂 DP 可以把“初始化”“转移”“答案提取”分成三个清晰块。</li>
-</ul>
-<h2 id="命名服务于作用域">命名服务于作用域</h2>
-<h3 id="技巧-3">技巧</h3>
-<ul>
-<li>全局对象和跨模块函数必须用描述性名字。</li>
-<li>局部短循环变量可以短，但作用域要小。</li>
-<li>名字必须准确，不要用 <code>count</code> 表示容量、用 <code>size</code> 表示最后下标。</li>
-</ul>
-<h3 id="考试落地-3">考试落地</h3>
-<ul>
-<li><code>n</code>、<code>i</code>、<code>j</code> 可以用于短循环。</li>
-<li>图题里区分 <code>vertex_count</code>、<code>edge_count</code>、<code>capacity</code>。</li>
-<li>动态数组里区分 <code>size</code> 和 <code>capacity</code>，不要用同一个变量承担两种语义。</li>
-</ul>
-<h2 id="资源在哪层申请就在哪层释放">资源在哪层申请，就在哪层释放</h2>
-<h3 id="技巧-4">技巧</h3>
-<ul>
-<li>分配者和释放者必须在接口上说清楚。</li>
-<li>同一函数内有多个失败出口时，用统一清理路径减少遗漏。</li>
-<li>清理标签命名要说明清理动作，不要只写 <code>err1</code>、<code>err2</code>。</li>
-</ul>
-<h3 id="考试落地-4">考试落地</h3>
-<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">int</span><span style="color:#E1E4E8"> rc </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> EXIT_FAILURE;</span></span>
-<span class="line"><span style="color:#F97583">int</span><span style="color:#F97583"> *</span><span style="color:#E1E4E8">a </span><span style="color:#F97583">=</span><span style="color:#79B8FF"> NULL</span><span style="color:#E1E4E8">;</span></span>
-<span class="line"><span style="color:#F97583">long</span><span style="color:#F97583"> long</span><span style="color:#F97583"> *</span><span style="color:#E1E4E8">prefix </span><span style="color:#F97583">=</span><span style="color:#79B8FF"> NULL</span><span style="color:#E1E4E8">;</span></span>
-<span class="line"></span>
-<span class="line"><span style="color:#E1E4E8">a </span><span style="color:#F97583">=</span><span style="color:#B392F0"> malloc</span><span style="color:#E1E4E8">(n </span><span style="color:#F97583">*</span><span style="color:#F97583"> sizeof</span><span style="color:#F97583"> *</span><span style="color:#FFAB70">a</span><span style="color:#E1E4E8">);</span></span>
-<span class="line"><span style="color:#F97583">if</span><span style="color:#E1E4E8"> (a </span><span style="color:#F97583">==</span><span style="color:#79B8FF"> NULL</span><span style="color:#F97583"> &#x26;&#x26;</span><span style="color:#E1E4E8"> n </span><span style="color:#F97583">!=</span><span style="color:#79B8FF"> 0</span><span style="color:#E1E4E8">) {</span></span>
-<span class="line"><span style="color:#F97583">    goto</span><span style="color:#E1E4E8"> cleanup;</span></span>
-<span class="line"><span style="color:#E1E4E8">}</span></span>
-<span class="line"></span>
-<span class="line"><span style="color:#E1E4E8">prefix </span><span style="color:#F97583">=</span><span style="color:#B392F0"> calloc</span><span style="color:#E1E4E8">(n </span><span style="color:#F97583">+</span><span style="color:#79B8FF"> 1</span><span style="color:#E1E4E8">, </span><span style="color:#F97583">sizeof</span><span style="color:#F97583"> *</span><span style="color:#FFAB70">prefix</span><span style="color:#E1E4E8">);</span></span>
-<span class="line"><span style="color:#F97583">if</span><span style="color:#E1E4E8"> (prefix </span><span style="color:#F97583">==</span><span style="color:#79B8FF"> NULL</span><span style="color:#E1E4E8">) {</span></span>
-<span class="line"><span style="color:#F97583">    goto</span><span style="color:#E1E4E8"> cleanup;</span></span>
-<span class="line"><span style="color:#E1E4E8">}</span></span>
-<span class="line"></span>
-<span class="line"><span style="color:#E1E4E8">rc </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> EXIT_SUCCESS;</span></span>
-<span class="line"></span>
-<span class="line"><span style="color:#E1E4E8">cleanup:</span></span>
-<span class="line"><span style="color:#B392F0">free</span><span style="color:#E1E4E8">(prefix);</span></span>
-<span class="line"><span style="color:#B392F0">free</span><span style="color:#E1E4E8">(a);</span></span>
-<span class="line"><span style="color:#F97583">return</span><span style="color:#E1E4E8"> rc;</span></span></code></pre>
-<p>如果后续新增资源，先补清理路径，再写中间逻辑。</p>
-<h2 id="动态内存遵守一次分配一次释放">动态内存遵守一次分配、一次释放</h2>
-<h3 id="技巧-5">技巧</h3>
-<ul>
-<li><code>malloc</code> 返回的存储未初始化。</li>
-<li><code>free</code> 的参数必须是空指针或仍然活跃的动态分配块起始地址。</li>
-<li><code>calloc(count, size)</code> 也要考虑元素数和元素大小是否来自可信范围。</li>
-<li><code>realloc</code> 成功后只使用新指针；失败时原对象仍有效。</li>
-</ul>
-<h3 id="考试落地-5">考试落地</h3>
-<ul>
-<li>保存 <code>realloc</code> 返回值到临时指针。</li>
-<li>数组分配前检查 <code>count > SIZE_MAX / sizeof *p</code>。</li>
-<li>结构体内含指针时，先定义清楚深拷贝、浅拷贝和销毁责任。</li>
-</ul>
-<h2 id="宏要少且必须像语法单元">宏要少，且必须像语法单元</h2>
-<h3 id="技巧-6">技巧</h3>
-<ul>
-<li>能用 <code>static inline</code> 函数就不用函数式宏。</li>
-<li>宏参数和宏整体都加括号。</li>
-<li>多语句宏使用 <code>do { ... } while (0)</code>。</li>
-<li>宏不要隐藏指针解引用、控制流跳转或多次求值。</li>
-</ul>
-<h3 id="考试落地-6">考试落地</h3>
-<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">#define</span><span style="color:#B392F0"> ARRAY_LEN</span><span style="color:#E1E4E8">(</span><span style="color:#FFAB70">a</span><span style="color:#E1E4E8">) (</span><span style="color:#F97583">sizeof</span><span style="color:#E1E4E8">(a) </span><span style="color:#F97583">/</span><span style="color:#F97583"> sizeof</span><span style="color:#E1E4E8">((a)[</span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">]))</span></span></code></pre>
-<p>这个宏只能用于真实数组对象，不能用于指针形参。把它用于函数参数中的“数组”通常是错误。</p>
-<h2 id="用语言计算大小不手写魔法数字">用语言计算大小，不手写魔法数字</h2>
-<h3 id="技巧-7">技巧</h3>
-<ul>
-<li>分配和拷贝时用 <code>sizeof *ptr</code>，避免类型改了但大小没改。</li>
-<li>常量要有名字，并尽量靠近它服务的约束。</li>
-<li>字符串缓冲区要明确容量是否包含终止符。</li>
-</ul>
-<h3 id="考试落地-7">考试落地</h3>
-<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#F97583">int</span><span style="color:#F97583"> *</span><span style="color:#E1E4E8">values </span><span style="color:#F97583">=</span><span style="color:#B392F0"> malloc</span><span style="color:#E1E4E8">(count </span><span style="color:#F97583">*</span><span style="color:#F97583"> sizeof</span><span style="color:#F97583"> *</span><span style="color:#FFAB70">values</span><span style="color:#E1E4E8">);</span></span>
-<span class="line"><span style="color:#F97583">char</span><span style="color:#FFAB70"> word</span><span style="color:#E1E4E8">[</span><span style="color:#79B8FF">32</span><span style="color:#E1E4E8">];</span></span>
-<span class="line"><span style="color:#B392F0">scanf</span><span style="color:#E1E4E8">(</span><span style="color:#9ECBFF">"</span><span style="color:#79B8FF">%31s</span><span style="color:#9ECBFF">"</span><span style="color:#E1E4E8">, word);</span></span></code></pre>
-<p><code>31</code> 的来源是 <code>sizeof word - 1</code>。如果不是固定格式输入，优先用 <code>fgets</code> 后解析。</p>
-<h2 id="接口要小而正交">接口要小而正交</h2>
-<h3 id="技巧-8">技巧</h3>
-<ul>
-<li>一个模块暴露少量互相独立的基本操作，比暴露大量交叉接口更可靠。</li>
-<li>不要让调用者绕过接口直接改内部状态。</li>
-<li>函数参数要表达前置条件，非空、容量、长度、所有权都要能从名字或注释看出来。</li>
-</ul>
-<h3 id="考试落地-8">考试落地</h3>
-<ul>
-<li>堆只暴露 <code>push</code>、<code>pop</code>、<code>free</code> 这类基本操作。</li>
-<li>并查集只暴露 <code>find</code>、<code>union</code>，外部不要直接改 <code>parent</code>。</li>
-<li>字符串处理函数总是带上容量或长度。</li>
-</ul>
-<h2 id="注释解释不变量不重复代码">注释解释不变量，不重复代码</h2>
-<h3 id="技巧-9">技巧</h3>
-<ul>
-<li>不要把显然的赋值翻译成中文注释。</li>
-<li>注释应该说明区间约定、所有权、复杂度、错误处理和为什么这样写。</li>
-<li>如果注释在替代码道歉，先重写代码。</li>
-</ul>
-<h3 id="考试落地-9">考试落地</h3>
-<p>好注释：</p>
-<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#6A737D">/* prefix[i] is the sum of a[0..i). */</span></span></code></pre>
-<p>坏注释：</p>
-<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="color:#6A737D">/* i 加一 */</span></span>
-<span class="line"><span style="color:#F97583">++</span><span style="color:#E1E4E8">i;</span></span></code></pre>
-<h2 id="指针层级要克制">指针层级要克制</h2>
-<h3 id="技巧-10">技巧</h3>
-<ul>
-<li>指针本身已经很难审查，不要用 typedef 或宏把指针隐藏起来。</li>
-<li>能用数组下标表达的线性访问，不必强行写成复杂指针算术。</li>
-<li>对外接口尽量避免多级指针，除非它明确表示“函数要修改调用方指针”。</li>
-</ul>
-<h3 id="考试落地-10">考试落地</h3>
-<ul>
-<li><code>struct Node *next</code> 比 <code>NodePtr next</code> 更容易看出对象关系。</li>
-<li><code>int **matrix</code> 与平坦数组 <code>int *data</code> 的内存模型完全不同，不要混用。</li>
-<li>修改动态数组容量时用 <code>int **out</code> 或返回新指针，并明确失败时原指针是否仍有效。</li>
-</ul>
-<h2 id="不要把平台风格误当-iso-c-规则">不要把平台风格误当 ISO C 规则</h2>
-<h3 id="技巧-11">技巧</h3>
-<ul>
-<li>Linux kernel coding style 很适合学习可维护系统 C 的经验，但其中很多规则服务于内核生态，不是 ISO C 标准。</li>
-<li>NASA/Power of Ten 面向安全关键场景，约束比普通考试严格。</li>
-<li>Modern C 会覆盖 C23，考试环境未说明时不要默认可用。</li>
-</ul>
-<h3 id="考试落地-11">考试落地</h3>
-<ul>
-<li>资料中学“为什么要降低复杂度、减少隐藏状态、强化检查”，不要盲目照搬所有缩进、命名或禁止项。</li>
-<li>答题默认使用题目声明的 C 标准和编译器，不因资料新就使用新语法。</li>
-</ul>
-<h2 id="复盘时按缺陷类型归档">复盘时按缺陷类型归档</h2>
-<p>每次练习后把错误归到固定类别：</p>
-<ul>
-<li>类型和转换。</li>
-<li>下标和区间。</li>
-<li>输入解析。</li>
-<li>所有权和释放。</li>
-<li>算法复杂度。</li>
-<li>初始化和哨兵。</li>
-<li>格式化输出。</li>
-<li>题意误读。</li>
-</ul>
-<p>这样比简单记录“这题错了”更有复用价值。</p>
-<h2 id="资料映射">资料映射</h2>
-<ul>
-<li>Princeton COS217 / The Practice of Programming：命名、表达式、宏、资源层次、接口和注释。</li>
-<li>NASA C Style Guide：C 工程风格、推荐实践和常见 C 问题处理。</li>
-<li>Power of Ten：可验证性、简单控制流、断言、静态分析和警告零容忍。</li>
-<li>Modern C：现代 C 标准、C23 边界和更系统的语言模型。</li>
-<li>comp.lang.c FAQ：常见 C 误解、数组指针、预处理器、内存和字符串问题。</li>
-<li>Harvard CS61：动态内存分配、活跃对象、非法释放和边界场景。</li>
-<li>Linux kernel coding style：可维护 C 的函数拆分、命名、错误清理路径和避免隐藏复杂度。</li>
-</ul>
-<h2 id="相关笔记">相关笔记</h2>
-<ul>
-<li>C语言专业级编程考试复习</li>
-<li><a href="../c-programming-exam-templates/">C语言编程题常用代码模板</a></li>
-<li><a href="../c-language-professional-foundations/">C语言专业级基础知识汇总</a></li>
-<li>C语言专业级考试参考资料</li>
-</ul> </div>  <section class="related-reading" aria-labelledby="related-reading-title"><div class="related-reading__header"><div><p class="eyebrow">继续探索</p><h2 id="related-reading-title">延伸阅读</h2></div><span class="related-reading__count">2 篇</span></div><ul class="related-reading__list"><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/notes/c-language-professional-foundations/"><span class="related-reading__meta">同主题</span><strong class="related-reading__title">C语言专业级基础知识汇总</strong><span class="related-reading__description">面向有 C 工作经验者的考试复习笔记，聚焦类型系统、对象模型、未定义行为、内存、标准库和编译工具链。</span></a></li><li class="related-reading__item"><a class="related-reading__link" href="/BlogSite/notes/c-programming-exam-templates/"><span class="related-reading__meta">同主题</span><strong class="related-reading__title">C语言编程题常用代码模板</strong><span class="related-reading__description">面向专业级 C 编程考试的可复用代码骨架，覆盖输入输出、常用算法、数据结构、内存安全和边界约定。</span></a></li></ul></section> <section class="article-comments" aria-labelledby="comments-title" data-github-comments data-repo="Soce1lo/BlogSite" data-repo-id="R_kgDOTJx1xA" data-category="Announcements" data-category-id="DIC_kwDOTJx1xM4DEfsF" data-term="notes/c-professional-programming-checklist" data-theme-light="https://soce1lo.github.io/BlogSite/giscus/light.css" data-theme-dark="https://soce1lo.github.io/BlogSite/giscus/dark.css"> <h2 id="comments-title">留言</h2> <p class="article-comments__description">
-使用 GitHub 账号参与交流。评论公开保存在
-<a href="https://github.com/Soce1lo/BlogSite/discussions" target="_blank" rel="noopener noreferrer">GitHub Discussions</a>。
-</p> <button class="control-button" type="button" data-comments-load aria-controls="article-discussion" hidden>
-加载评论
-</button> <p class="article-comments__status" data-comments-status role="status" hidden></p> <div class="giscus" id="article-discussion" data-comments-container></div> <noscript><p class="article-comments__description">启用 JavaScript 后可在此留言，也可以前往 GitHub Discussions。</p></noscript> </section> <script type="module" src="/BlogSite/_astro/GitHubComments.astro_astro_type_script_index_0_lang.wwZXPHFW.js"></script> </article> </div>  </main> <footer class="site-footer"> <div class="site-footer__identity"><strong>Soce1lo / PERSONAL LAB</strong><span>理解，构建，保持好奇。</span></div> <p><a href="/BlogSite/rss.xml">订阅 RSS</a></p> <span class="visitor-count visitor-count--site" data-visitor-count="https://soce1lo.goatcounter.com/counter/TOTAL.json" hidden title="按 GoatCounter 的去重访问口径统计，数据可能延迟最多四小时。"> 本站累计访问 <span class="visitor-count__value" data-visitor-value></span>次
-</span> </footer> <div hidden data-visitor-analytics data-endpoint="https://soce1lo.goatcounter.com/count" data-path="/BlogSite/notes/c-professional-programming-checklist/" data-site="https://soce1lo.github.io/" data-production="true"></div> <script type="module" src="/BlogSite/_astro/VisitorAnalytics.astro_astro_type_script_index_0_lang.BlSdRgOw.js"></script> <div class="search-panel" data-search-panel hidden> <section class="search-dialog" role="dialog" aria-modal="true" aria-label="站内搜索"> <div class="search-dialog__header"> <label class="search-field"> <span>搜索</span> <input type="search" data-search-input autocomplete="off" placeholder="标题、摘要、主题"> </label> <button class="control-button" type="button" data-search-close aria-label="关闭搜索">
-关闭
-</button> </div> <ol class="search-results" data-search-results></ol> </section> </div> <script id="site-search-data" type="application/json">[{"title":"多加了一次寄存器读取，为什么没改过的函数也变大了？","description":"在 Cortex-R52 的一组 LTO 实验里，只改周期任务里的一处偏移，初始化函数就少了 2 字节。顺着反汇编，可以找到消失的那条指令。","section":"思考","category":"嵌入式系统","tags":["embedded","llvm","lto","cortex-r52"],"path":"blog/lto-two-byte-call-argument/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/blog/lto-two-byte-call-argument/"},{"title":"QEMU 设备模型实验","description":"在 Mac 上用 MPS2 AN385 跑裸机固件，从 QEMU 的机器模型和双终端串口实验入手，追踪一次寄存器写入如何到达模拟设备。","section":"项目","category":"嵌入式系统","tags":["qemu","virtualization"],"path":"projects/qemu-machine-device-lab/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/qemu-machine-device-lab/"},{"title":"STM32 嵌入式部件全景速通计划","description":"从连接 STM32F103、点亮 LED 的上板记录出发，用七次实验串起采样、数据搬运和串口发送，最后比较轮询与 DMA 的开销。","section":"项目","category":"Embedded Systems","tags":["stm32","embedded-development","performance-engineering"],"path":"projects/stm32-embedded-components-survey/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/stm32-embedded-components-survey/"},{"title":"交易入门：从读图到策略回放","description":"六次交易基础练习。从读懂一根日线和算清一笔模拟交易开始，用同一段历史数据比较买入持有与均线规则。","section":"项目","category":"投资学习","tags":[],"path":"projects/trading-basics-strategy-replay/","date":"2026-11-27T00:00:00.000Z","href":"/BlogSite/projects/trading-basics-strategy-replay/"},{"title":"从 MPU 配置到故障定位：一次 Cortex-M4 实践","description":"从代码与数据的访问权限开始，记录我怎样配置 Cortex-M4 MPU、尝试违规访问，并沿着异常现场理解一次空指针问题。","section":"思考","category":"嵌入式系统","tags":["embedded","cortex-m4","mpu","fault-debugging"],"path":"blog/cortex-m4-mpu-fault-diagnosis/","date":"2026-11-18T00:00:00.000Z","href":"/BlogSite/blog/cortex-m4-mpu-fault-diagnosis/"},{"title":"DeepSeek Harness：编程工具之外","description":"从执行轨迹出发，讨论可观测性、能力组合与跨角色复用，以及我为什么更看好这种演进方向。","section":"思考","category":"AI 工程实践","tags":["AI","Agent","软件工程"],"path":"blog/agent-framework-evolution-opencode-deepseek-harness/","date":"2026-11-17T00:00:00.000Z","href":"/BlogSite/blog/agent-framework-evolution-opencode-deepseek-harness/"},{"title":"Mac 外接屏幕发热排查：一次微信 UDP 连接引发的 Clash 高占用","description":"从电池、CPU 和网卡流量定位一条异常微信 UDP 连接，单连接重置后 Clash 占用显著下降，机身随后降温。","section":"学习","category":"系统与工具","tags":["macOS","网络排障","Clash"],"path":"notes/mac-heat-clash-wechat-udp-investigation/","date":"2026-10-14T00:00:00.000Z","href":"/BlogSite/notes/mac-heat-clash-wechat-udp-investigation/"},{"title":"我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作","description":"一份面向真实使用的操作地图：以 Daily-first 的内容流、Weekly 决策、研究缓存、行动与公开边界为主线，也说明短内容如何收稿、核验与反馈回流。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","agent","skill","workflow"],"path":"blog/obsidian-knowledge-system-skill-operating-guide/","date":"2026-08-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/"},{"title":"让 Projects 回到真实项目：一次 Obsidian 项目边界重构","description":"一次从项目边界出发的知识系统重构思考：保留 Daily 的自由输入，让项目约束行动，让知识与行动相互牵引。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","project-management","daily-first"],"path":"blog/obsidian-project-boundary-refactor/","date":"2026-08-27T00:00:00.000Z","href":"/BlogSite/blog/obsidian-project-boundary-refactor/"},{"title":"我的个人笔记如何分类：从个人信息管理研究到知识图谱","description":"从个人信息管理、分面分类、Zettelkasten、PARA、MOC 与个人知识图谱研究出发，说明我为什么选择目录、类型、状态、主题、对象、关系与导航相互分工的笔记分类方式。","section":"思考","category":"Knowledge Management","tags":["Obsidian","知识管理","个人知识系统"],"path":"blog/personal-note-classification-knowledge-graph/","date":"2026-08-24T00:00:00.000Z","href":"/BlogSite/blog/personal-note-classification-knowledge-graph/"},{"title":"把 Daily 还给思考：一次 Obsidian 知识系统重构","description":"把 Daily 从固定栏目和任务 Dashboard 中解放出来：以原始思考为入口，让工作台、Weekly、QuickAdd 与知识整理各司其职。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","knowledge-gardening"],"path":"blog/daily-first-knowledge-system-refactor/","date":"2026-08-20T00:00:00.000Z","href":"/BlogSite/blog/daily-first-knowledge-system-refactor/"},{"title":"从 PT 下载到 Jellyfin 入库：一套不破坏做种的动漫整理工作流","description":"以 qBittorrent、MoviePilot 和 Jellyfin 为主线，介绍如何在保留原种做种的前提下，自动完成动漫识别、硬链接整理、元数据刮削与媒体库入库。","section":"思考","category":"Home Lab","tags":["pt","nas","qbittorrent","moviepilot","jellyfin"],"path":"blog/pt-download-to-jellyfin-workflow/","date":"2026-08-13T00:00:00.000Z","href":"/BlogSite/blog/pt-download-to-jellyfin-workflow/"},{"title":"从远程访问 NAS 到多设备互联：我的家庭组网方案","description":"从一台 NAS 的远程访问需求出发，说明我如何把 Tailscale、家庭服务、代理分流和可选 VPS 组成一套低维护的多设备互联方案。","section":"思考","category":"Home Lab","tags":["家庭网络","多设备互联","tailscale","nas","homelab"],"path":"blog/multi-device-home-network/","date":"2026-08-10T00:00:00.000Z","href":"/BlogSite/blog/multi-device-home-network/"},{"title":"我的个人知识系统：从 Daily、项目到公开输出","description":"我的个人知识系统构建实践：以 Daily 为输入、以项目为驱动、以多端口表达和反馈连接外部，记录知识沉淀与短内容输出并行的当前架构及待验证问题。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","daily-first","workflow","projects","llm-wiki"],"path":"blog/obsidian-personal-knowledge-management-skill/","date":"2026-08-08T00:00:00.000Z","href":"/BlogSite/blog/obsidian-personal-knowledge-management-skill/"},{"title":"用 Obsidian 管理任务：Daily、看板与项目进度的职责分离","description":"一套 Daily-first 的 Obsidian 任务工作流：任务留在上下文中，Tasks 负责解析，看板负责电脑端操作，Bases 负责项目状态，Weekly 负责复盘。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","task-management"],"path":"blog/obsidian-task-management-workflow/","date":"2026-07-28T00:00:00.000Z","href":"/BlogSite/blog/obsidian-task-management-workflow/"},{"title":"买电动牙刷时，我如何把营销声量还原成实际价值","description":"一次从冲动消费到主动判断的电动牙刷购买复盘：用真实作用、规模化成本、可靠性和总持有成本穿过品牌曝光与参数竞赛。","section":"思考","category":"Life","tags":["lifestyle","consumer-decisions","consumerism","electric-toothbrush"],"path":"blog/electric-toothbrush-value-first-buying/","date":"2026-07-27T00:00:00.000Z","href":"/BlogSite/blog/electric-toothbrush-value-first-buying/"},{"title":"I2C 协议基础","description":"面向嵌入式工程师的 I2C 物理层、事务格式、实现选择、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["i2c","embedded","protocol"],"path":"notes/i2c-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/i2c-protocol-basics/"},{"title":"SPI 协议基础","description":"面向嵌入式工程师的 SPI 物理层、CPOL/CPHA、Linux spidev、学习路径与调试方法。","section":"学习","category":"Embedded Systems","tags":["spi","embedded","protocol"],"path":"notes/spi-protocol-basics/","date":"2026-07-23T00:00:00.000Z","href":"/BlogSite/notes/spi-protocol-basics/"},{"title":"卡码网设计模式编程课学习计划","description":"围绕 C 中的接口、生命周期与变化隔离，安排概念判断、重点实作和综合练习的一轮训练计划。","section":"项目","category":"Programming","tags":["c","设计模式","软件设计"],"path":"projects/c-design-patterns-learning/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/c-design-patterns-learning/"},{"title":"LeetCode C 语言训练","description":"分阶段用算法题练习 C11 的边界判断、内存所有权与独立实现，并用样例和 Sanitizer 验证。","section":"项目","category":"Programming","tags":["leetcode","c","算法","数据结构"],"path":"projects/leetcode-c-language-training/","date":"2026-07-21T00:00:00.000Z","href":"/BlogSite/projects/leetcode-c-language-training/"},{"title":"C语言专业级基础知识汇总","description":"面向有 C 工作经验者的考试复习笔记，聚焦类型系统、对象模型、未定义行为、内存、标准库和编译工具链。","section":"学习","category":"Programming","tags":["c","编程语言","编程考试"],"path":"notes/c-language-professional-foundations/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-language-professional-foundations/"},{"title":"C语言专业编程技巧清单","description":"从高质量 C 编程资料中提炼的专业编程技巧，面向考试复习和工程代码审查。","section":"学习","category":"Programming","tags":["c","编程技巧","编程考试"],"path":"notes/c-professional-programming-checklist/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-professional-programming-checklist/"},{"title":"C语言编程题常用代码模板","description":"面向专业级 C 编程考试的可复用代码骨架，覆盖输入输出、常用算法、数据结构、内存安全和边界约定。","section":"学习","category":"Programming","tags":["c","算法","编程考试"],"path":"notes/c-programming-exam-templates/","date":"2026-07-12T00:00:00.000Z","href":"/BlogSite/notes/c-programming-exam-templates/"},{"title":"在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视","description":"一次把 LLM Wiki 落地到个人 Obsidian Vault 并持续重构的实践：分离原始输入、Agent 工作稿、人工审视与正式输出。","section":"思考","category":"Knowledge Management","tags":["llm-wiki","obsidian","knowledge-management","agent"],"path":"blog/llm-wiki-derived-layer/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/llm-wiki-derived-layer/"},{"title":"Obsidian 入门：本地 Markdown、链接网络与我的知识库实践","description":"从一个本地文件夹开始，用 Markdown、双向链接、属性和模板组织笔记。以这篇文章的形成过程为例，看资料怎样变成可以回访的理解。","section":"思考","category":"Knowledge Management","tags":["obsidian","knowledge-management","markdown","llm-wiki"],"path":"blog/obsidian-local-markdown-knowledge-vault/","date":"2026-07-07T00:00:00.000Z","href":"/BlogSite/blog/obsidian-local-markdown-knowledge-vault/"},{"title":"从 Logseq 到 Obsidian：具体迁移指导","description":"把 Logseq graph 迁到 Obsidian 的可执行步骤、检查边界和完整脚本。迁移脚本只用于一次性迁移，不进入日常写作 gate。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration","guide"],"path":"blog/logseq-to-obsidian-migration-guide/","date":"2026-07-03T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration-guide/"},{"title":"从 Logseq 到 Obsidian：迁移回顾","description":"回顾一次 Logseq 到 Obsidian 的真实知识库迁移：边界、批次、验证、踩坑和最终闭环。","section":"思考","category":"Knowledge Management","tags":["obsidian","logseq","knowledge-management","migration"],"path":"blog/logseq-to-obsidian-migration/","date":"2026-07-01T00:00:00.000Z","href":"/BlogSite/blog/logseq-to-obsidian-migration/"}]</script> <script>
-      (() => {
-        const root = document.documentElement;
-        const searchShortcut = document.querySelector("[data-search-shortcut]");
-        if (searchShortcut && /Mac|iPhone|iPad|iPod/.test(navigator.platform)) {
-          searchShortcut.textContent = "⌘ K";
-        }
-        const themeButton = document.querySelector("[data-theme-toggle]");
-        const themeLabel = document.querySelector("[data-theme-label]");
-        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
-
-        const getCurrentTheme = () => {
-          if (root.dataset.theme === "light" || root.dataset.theme === "dark") {
-            return root.dataset.theme;
-          }
-          return prefersDark.matches ? "dark" : "light";
-        };
-
-        const updateThemeLabel = () => {
-          if (!themeLabel) return;
-          themeLabel.textContent = getCurrentTheme() === "dark" ? "亮色" : "暗色";
-        };
-
-        themeButton?.addEventListener("click", () => {
-          const nextTheme = getCurrentTheme() === "dark" ? "light" : "dark";
-          root.dataset.theme = nextTheme;
-          try {
-            localStorage.setItem("blogsite-theme", nextTheme);
-          } catch {}
-          updateThemeLabel();
-        });
-        prefersDark.addEventListener?.("change", updateThemeLabel);
-        updateThemeLabel();
-
-        const searchPanel = document.querySelector("[data-search-panel]");
-        const searchInput = document.querySelector("[data-search-input]");
-        const searchResults = document.querySelector("[data-search-results]");
-        const searchOpen = document.querySelector("[data-search-open]");
-        const searchClose = document.querySelector("[data-search-close]");
-        const dataNode = document.getElementById("site-search-data");
-        const searchFocusableSelector = [
-          "a[href]",
-          "button:not([disabled])",
-          "input:not([disabled])",
-          "select:not([disabled])",
-          "textarea:not([disabled])",
-          '[tabindex]:not([tabindex="-1"])',
-        ].join(",");
-        let searchItems = [];
-        let lastFocusedElement = null;
-
-        try {
-          searchItems = JSON.parse(dataNode?.textContent || "[]");
-        } catch {
-          searchItems = [];
-        }
-
-        const normalize = (value) => value.toLowerCase().trim();
-
-        const getSearchFocusableElements = () => {
-          if (!searchPanel || searchPanel.hidden) return [];
-          return Array.from(searchPanel.querySelectorAll(searchFocusableSelector)).filter(
-            (element) =>
-              element instanceof HTMLElement &&
-              !element.hidden &&
-              element.getClientRects().length > 0,
-          );
-        };
-
-        const renderResults = () => {
-          if (!searchResults || !searchInput) return;
-          const query = normalize(searchInput.value);
-          const matches = (query
-            ? searchItems.filter((item) =>
-                normalize(
-                  [
-                    item.title,
-                    item.description,
-                    item.section,
-                    item.category,
-                    ...(item.tags || []),
-                  ].join(" "),
-                ).includes(query),
-              )
-            : searchItems
-          ).slice(0, 8);
-
-          searchResults.textContent = "";
-          if (matches.length === 0) {
-            const empty = document.createElement("li");
-            empty.className = "search-empty";
-            empty.textContent = "没有匹配内容";
-            searchResults.append(empty);
-            return;
-          }
-
-          for (const item of matches) {
-            const row = document.createElement("li");
-            const link = document.createElement("a");
-            const meta = document.createElement("span");
-            const title = document.createElement("strong");
-            const description = document.createElement("span");
-
-            link.href = item.href;
-            meta.className = "search-results__meta";
-            title.className = "search-results__title";
-            description.className = "search-results__description";
-            meta.textContent = [item.section, item.category].filter(Boolean).join(" / ");
-            title.textContent = item.title;
-            description.textContent = item.description;
-            link.append(meta, title, description);
-            row.append(link);
-            searchResults.append(row);
-          }
-        };
-
-        const openSearch = () => {
-          if (!searchPanel || !searchInput) return;
-          if (searchPanel.hidden) {
-            lastFocusedElement = document.activeElement;
-            if (
-              !(lastFocusedElement instanceof HTMLElement) ||
-              lastFocusedElement === document.body
-            ) {
-              lastFocusedElement = searchOpen;
-            }
-          }
-          searchPanel.hidden = false;
-          document.body.classList.add("search-open");
-          renderResults();
-          requestAnimationFrame(() => searchInput.focus());
-        };
-
-        const closeSearch = () => {
-          if (!searchPanel) return;
-          searchPanel.hidden = true;
-          document.body.classList.remove("search-open");
-          lastFocusedElement?.focus();
-          lastFocusedElement = null;
-        };
-
-        searchOpen?.addEventListener("click", openSearch);
-        searchClose?.addEventListener("click", closeSearch);
-        searchInput?.addEventListener("input", renderResults);
-        searchPanel?.addEventListener("click", (event) => {
-          if (event.target === searchPanel) closeSearch();
-        });
-        document.addEventListener("keydown", (event) => {
-          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-            event.preventDefault();
-            openSearch();
-          }
-          if (event.key === "Tab" && searchPanel && !searchPanel.hidden) {
-            const focusableElements = getSearchFocusableElements();
-            const firstElement = focusableElements[0];
-            const lastElement = focusableElements.at(-1);
-            const activeElement = document.activeElement;
-            const focusIsOutside = !activeElement || !searchPanel.contains(activeElement);
-
-            if (
-              event.shiftKey &&
-              lastElement &&
-              (activeElement === firstElement || focusIsOutside)
-            ) {
-              event.preventDefault();
-              lastElement.focus();
-            } else if (
-              !event.shiftKey &&
-              firstElement &&
-              (activeElement === lastElement || focusIsOutside)
-            ) {
-              event.preventDefault();
-              firstElement.focus();
-            }
-          }
-          if (event.key === "Escape" && searchPanel && !searchPanel.hidden) {
-            closeSearch();
-          }
-        });
-
-        const readingProgress = document.querySelector("[data-reading-progress]");
-        const tocLinks = Array.from(document.querySelectorAll("[data-toc-link]"));
-        const tocTargets = tocLinks
-          .map((link) => {
-            const slug = link.getAttribute("href")?.slice(1);
-            return slug ? { link, target: document.getElementById(slug) } : null;
-          })
-          .filter((item) => item?.target);
-        let ticking = false;
-
-        const updateReadingState = () => {
-          const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-          const progress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
-          readingProgress?.style.setProperty("--reading-progress", String(progress));
-
-          let activeLink = tocTargets[0]?.link;
-          for (const item of tocTargets) {
-            if (item.target.offsetTop <= window.scrollY + 112) {
-              activeLink = item.link;
-            }
-          }
-          for (const link of tocLinks) {
-            const isActive = link === activeLink;
-            link.classList.toggle("is-active", isActive);
-            link.toggleAttribute("aria-current", isActive);
-          }
-          ticking = false;
-        };
-
-        const requestReadingStateUpdate = () => {
-          if (ticking) return;
-          ticking = true;
-          requestAnimationFrame(updateReadingState);
-        };
-
-        if (readingProgress || tocLinks.length > 0) {
-          window.addEventListener("scroll", requestReadingStateUpdate, { passive: true });
-          window.addEventListener("resize", requestReadingStateUpdate);
-          requestReadingStateUpdate();
-        }
-      })();
-    </script> </body> </html> <script type="module">const c=document.querySelector(".content-toc__details");if(c instanceof HTMLDetailsElement){const t=window.matchMedia("(max-width: 48rem)"),e=()=>{c.open=!t.matches};e(),t.addEventListener("change",e)}</script>
+<!DOCTYPE html><html dir="ltr" lang="zh-CN"><head><title>C语言专业编程技巧清单</title><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta property="og:site_name" content="Soce1lo 个人实验室"><meta property="og:title" content="C语言专业编程技巧清单"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="C语言专业编程技巧清单"><meta name="twitter:description" content="从高质量 C 编程资料中提炼的专业编程技巧，面向考试复习和工程代码审查。"><meta property="og:description" content="从高质量 C 编程资料中提炼的专业编程技巧，面向考试复习和工程代码审查。"><meta property="og:image:alt" content="从高质量 C 编程资料中提炼的专业编程技巧，面向考试复习和工程代码审查。"><meta property="og:image" content="https://soce1lo.github.io/BlogSite/static/og-image.png"><meta property="og:image:url" content="https://soce1lo.github.io/BlogSite/static/og-image.png"><meta name="twitter:image" content="https://soce1lo.github.io/BlogSite/static/og-image.png"><meta property="og:image:type" content="image/.png"><meta property="twitter:domain" content="soce1lo.github.io/BlogSite"><meta property="og:url" content="https://soce1lo.github.io/BlogSite/notes/c-professional-programming-checklist/"><meta property="twitter:url" content="https://soce1lo.github.io/BlogSite/notes/c-professional-programming-checklist/"><link href="https://soce1lo.github.io/BlogSite/notes/c-professional-programming-checklist/" rel="canonical"><link rel="icon" href="/BlogSite/static/icon.png"><meta name="description" content="从高质量 C 编程资料中提炼的专业编程技巧，面向考试复习和工程代码审查。"><meta name="generator" content="Quartz"><link href="/BlogSite/index-56b47923.css" rel="stylesheet" type="text/css" data-persist="true"><link href="/BlogSite/static/resource-style-f58522a5.css" rel="stylesheet" type="text/css" data-persist="true"><link href="/BlogSite/static/resource-style-12ad65a1.css" rel="stylesheet" type="text/css" data-persist="true"><link href="/BlogSite/static/resource-style-2aa79ad5.css" rel="stylesheet" type="text/css" data-persist="true"><link href="/BlogSite/static/resource-style-d3a1a224.css" rel="stylesheet" type="text/css" data-persist="true"><script src="/BlogSite/prescript-e3b0c442.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../../static/contentIndex.json").then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json() }).catch(e => { console.warn("[Quartz] Could not load ../../static/contentIndex.json (" + e.message + "); is configuration.contentIndex disabled?"); return {} });window.quartzStaticUrl = new URL("../../static/", location.href).href</script><link rel="stylesheet" href="/BlogSite/static/katex/katex.min.css" data-persist="true"><meta name="giscus:backlink" content="https://soce1lo.github.io/BlogSite/notes/c-professional-programming-checklist/"><link rel="alternate" type="application/rss+xml" href="/BlogSite/rss.xml" title="Soce1lo">
+    <link rel="stylesheet" href="/BlogSite/static/blogsite.css" data-persist="true">
+    <script src="/BlogSite/static/blogsite.js" data-persist="true"></script></head><body data-slug="notes/c-professional-programming-checklist/index" data-basepath="/BlogSite" data-route="/notes/c-professional-programming-checklist/" data-view="article" data-root="/BlogSite/"><div id="quartz-root" class="page" data-frame="default"><div id="quartz-body"><aside class="left sidebar" data-sidebar-mode="fit"><div class="rail-top">
+    <button type="button" id="menu" aria-label="知识目录" aria-expanded="false" aria-controls="directory"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"></path></svg></button>
+    <a href="/BlogSite/" class="logo" data-no-popover="true">
+      <img src="/BlogSite/static/icon.png" alt="" width="32" height="32">Soce1lo <span>个人实验室</span></a>
+    <div class="tools"><button id="search" aria-label="搜索" aria-haspopup="dialog"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"></path></svg><span>搜索</span><kbd>⌘ K</kbd></button>
+    <button id="theme" aria-label="切换明暗主题"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M21 14a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"></path></svg></button></div></div>
+    <nav id="directory" aria-label="知识库">
+    <details open=""><summary>星域</summary><div class="branch" data-active="true">
+        <div><button aria-label="展开或收起 笔记" aria-controls="dir-520dd606aa05" aria-expanded="true">›</button>
+        <a class="internal" href="/BlogSite/d/520dd606aa05/" data-no-popover="true">笔记</a></div>
+        <div id="dir-520dd606aa05" class="children">
+          <div><div class="leaf"><a class="internal" href="/BlogSite/notes/c-programming-exam-templates/">C语言编程题常用代码模板</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/c-professional-programming-checklist/" aria-current="page">C语言专业编程技巧清单</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/c-language-professional-foundations/">C语言专业级基础知识汇总</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/i2c-protocol-basics/">I2C 协议基础</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/mac-heat-clash-wechat-udp-investigation/">Mac 外接屏幕发热排查：一次微信 UDP 连接引发的 Clash 高占用</a></div><div class="leaf"><a class="internal" href="/BlogSite/notes/spi-protocol-basics/">SPI 协议基础</a></div></div>
+        </div></div><div class="branch" data-active="false">
+        <div><button aria-label="展开或收起 文章" aria-controls="dir-d530401d4d6a" aria-expanded="false">›</button>
+        <a class="internal" href="/BlogSite/d/d530401d4d6a/" data-no-popover="true">文章</a></div>
+        <div id="dir-d530401d4d6a" class="children" hidden="">
+          <div><div class="leaf"><a class="internal" href="/BlogSite/blog/daily-first-knowledge-system-refactor/">把 Daily 还给思考：一次 Obsidian 知识系统重构</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/logseq-to-obsidian-migration-guide/">从 Logseq 到 Obsidian：具体迁移指导</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/logseq-to-obsidian-migration/">从 Logseq 到 Obsidian：迁移回顾</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/cortex-m4-mpu-fault-diagnosis/">从 MPU 配置到故障定位：一次 Cortex-M4 实践</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/pt-download-to-jellyfin-workflow/">从 PT 下载到 Jellyfin 入库：一套不破坏做种的动漫整理工作流</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/multi-device-home-network/">从远程访问 NAS 到多设备互联：我的家庭组网方案</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/lto-two-byte-call-argument/">多加了一次寄存器读取，为什么没改过的函数也变大了？</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/electric-toothbrush-value-first-buying/">买电动牙刷时，我如何把营销声量还原成实际价值</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-project-boundary-refactor/">让 Projects 回到真实项目：一次 Obsidian 项目边界重构</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/">我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/personal-note-classification-knowledge-graph/">我的个人笔记如何分类：从个人信息管理研究到知识图谱</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-personal-knowledge-management-skill/">我的个人知识系统：从 Daily、项目到公开输出</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-task-management-workflow/">用 Obsidian 管理任务：Daily、看板与项目进度的职责分离</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/llm-wiki-derived-layer/">在 Obsidian Vault 中引入 LLM Wiki：从独立派生层到人工审视</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/agent-framework-evolution-opencode-deepseek-harness/">DeepSeek Harness：编程工具之外</a></div><div class="leaf"><a class="internal" href="/BlogSite/blog/obsidian-local-markdown-knowledge-vault/">Obsidian 入门：本地 Markdown、链接网络与我的知识库实践</a></div></div>
+        </div></div><div class="branch" data-active="false">
+        <div><button aria-label="展开或收起 项目" aria-controls="dir-faaea153c943" aria-expanded="false">›</button>
+        <a class="internal" href="/BlogSite/d/faaea153c943/" data-no-popover="true">项目</a></div>
+        <div id="dir-faaea153c943" class="children" hidden="">
+          <div><div class="leaf"><a class="internal" href="/BlogSite/projects/trading-basics-strategy-replay/">交易入门：从读图到策略回放</a></div><div class="leaf"><a class="internal" href="/BlogSite/projects/c-design-patterns-learning/">卡码网设计模式编程课学习计划</a></div><div class="leaf"><a class="internal" href="/BlogSite/projects/leetcode-c-language-training/">LeetCode C 语言训练</a></div><div class="leaf"><a class="internal" href="/BlogSite/projects/qemu-machine-device-lab/">QEMU 设备模型实验</a></div><div class="leaf"><a class="internal" href="/BlogSite/projects/stm32-embedded-components-survey/">STM32 嵌入式部件全景速通计划</a></div></div>
+        </div></div></details>
+    <details open=""><summary>星垣</summary>
+      <div class="portals"><a class="internal" href="/BlogSite/reading/" data-no-popover="true">视界</a><a class="internal" href="/BlogSite/tags/" data-no-popover="true">流光</a><a class="internal" href="/BlogSite/explore/" data-no-popover="true">专题</a><a class="internal" href="/BlogSite/about/" data-no-popover="true">关于</a></div>
+    </details>
+    <details id="output-heading" open=""><summary>流新</summary><ul class="latest"><li><a class="internal" href="/BlogSite/blog/lto-two-byte-call-argument/">多加了一次寄存器读取，为什么没改过的函数也变大了？</a><time>2026-11-27</time></li><li><a class="internal" href="/BlogSite/projects/qemu-machine-device-lab/">QEMU 设备模型实验</a><time>2026-11-27</time></li><li><a class="internal" href="/BlogSite/projects/stm32-embedded-components-survey/">STM32 嵌入式部件全景速通计划</a><time>2026-11-27</time></li><li><a class="internal" href="/BlogSite/projects/trading-basics-strategy-replay/">交易入门：从读图到策略回放</a><time>2026-11-27</time></li><li><a class="internal" href="/BlogSite/blog/obsidian-knowledge-system-skill-operating-guide/">我的 Obsidian 知识系统如何运行：从 Daily 到 Skill 协作</a><time>2026-11-27</time></li></ul></details>
+    </nav></aside><main class="center" id="main-content"><div class="page-header"><div class="popover-hint"><nav class="crumbs" aria-label="当前位置"><a class="internal" href="/BlogSite/" data-no-popover="true">首页</a><span> / </span><a class="internal" href="/BlogSite/d/520dd606aa05/" data-no-popover="true">笔记</a></nav><h1>C语言专业编程技巧清单</h1>
+    <div class="meta"><time datetime="2026-07-12">发布于 2026-07-12</time>
+    <time datetime="2026-07-26">更新于 2026-07-26</time>
+    <button id="focus" aria-pressed="false">专注阅读</button><button id="copy">复制链接</button><span class="visits" data-visitor-count="https://soce1lo.goatcounter.com/counter/%2FBlogSite%2Fnotes%2Fc-professional-programming-checklist%2F.json" hidden="">访问 <span data-visitor-value=""></span> 次</span></div>
+    <div class="chips"><a class="internal" href="/BlogSite/tags/#tag-c" data-no-popover="true">#c</a><a class="internal" href="/BlogSite/tags/#tag-%E7%BC%96%E7%A8%8B%E6%8A%80%E5%B7%A7" data-no-popover="true">#编程技巧</a><a class="internal" href="/BlogSite/tags/#tag-%E7%BC%96%E7%A8%8B%E8%80%83%E8%AF%95" data-no-popover="true">#编程考试</a></div></div></div><article class="popover-hint" data-quartz-plugin="content-page" data-quartz-component="ContentPage"><div class="markdown-preview-view markdown-rendered"><div class="el-h1"><span id="c语言专业编程技巧清单" data-heading="C语言专业编程技巧清单"></span></div>
+<div class="el-h2"><h2 id="使用场景" data-heading="使用场景"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>使用场景<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#使用场景" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>这份清单不是“C 语法小抄”，而是从高质量资料里提炼出的写 C 代码的工作习惯。考试时重点看“可以减少失误、便于验证、容易被阅卷或代码审查理解”的技巧；工程中再按项目约束选择更严格的安全规则。</p></div>
+<div class="el-p"><p>参考资料包括 C语言专业级考试参考资料 中的 Princeton COS217 风格规则、NASA C Style Guide、Power of Ten、Modern C、comp.lang.c FAQ、Harvard CS61 内存材料和 Linux kernel coding style。</p></div>
+<div class="el-h2"><h2 id="先让代码可机械检查" data-heading="先让代码可机械检查"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>先让代码可机械检查<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#先让代码可机械检查" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-h3"><h3 id="技巧" data-heading="技巧"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>技巧<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#技巧" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>从第一天就启用足够严格的警告，并把新增警告当成错误处理。</li>
+<li><span class="list-bullet"></span>把“容易写错”的约束写成断言、边界检查或小工具函数，而不是留在脑子里。</li>
+<li><span class="list-bullet"></span>对内存和未定义行为使用 ASan/UBSan；对复杂项目再加静态分析。</li>
+</ul></div>
+<div class="el-h3"><h3 id="考试落地" data-heading="考试落地"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>考试落地<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#考试落地" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>本地练习默认用 <code>-Wall -Wextra -Wpedantic -Wconversion -Wshadow</code>。</li>
+<li><span class="list-bullet"></span>最后提交前至少跑一次最大输入、空输入和退化输入。</li>
+<li><span class="list-bullet"></span>不能把 sanitizer 无报错当作正确性证明；它只证明这次运行没触发它能检测到的错误。</li>
+</ul></div>
+<div class="el-h2"><h2 id="控制流要简单" data-heading="控制流要简单"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>控制流要简单<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#控制流要简单" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-h3"><h3 id="技巧-1" data-heading="技巧"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>技巧<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#技巧-1" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>一个表达式只做一件有副作用的事。</li>
+<li><span class="list-bullet"></span>避免把多个赋值、递增和函数调用压到一行里。</li>
+<li><span class="list-bullet"></span>循环边界写成容易审查的形式，能用半开区间就保持一致。</li>
+<li><span class="list-bullet"></span>安全关键代码会进一步要求限制递归、限制无界循环和限制复杂控制流；考试代码不必完全照搬，但要理解其目标是“让人和工具都能证明它会停、会释放资源、不会走隐藏路径”。</li>
+</ul></div>
+<div class="el-h3"><h3 id="考试落地-1" data-heading="考试落地"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>考试落地<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#考试落地-1" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-pre"><figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="c" data-theme="github-light github-dark"><code data-language="c" data-theme="github-light github-dark" style="display:grid;"><span data-line=""><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;" data-token-type="comment">/* 好：边界和副作用分开 */</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">while</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> (left </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">&lt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> right) {</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">    size_t</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> mid </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> left </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">+</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> (right </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">-</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> left) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">/</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;" data-token-type="value"> 2</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">;</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">    if</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> (</span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70;" data-token-type="normal">a</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">[mid] </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">&lt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> target) {</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">        left </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> mid </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">+</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;" data-token-type="value"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">;</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">    } </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">else</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> {</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">        right </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> mid;</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">    }</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">}</span></span></code></pre></figure></div>
+<div class="el-p"><p>不要写成：</p></div>
+<div class="el-pre"><figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="c" data-theme="github-light github-dark"><code data-language="c" data-theme="github-light github-dark" style="display:grid;"><span data-line=""><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;" data-token-type="comment">/* 坏：把边界、更新和副作用揉在一起，不利于审查 */</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">while</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> (l </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">&lt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> r </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">&amp;&amp;</span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70;" data-token-type="normal"> a</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">[m </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> (l </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">+</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> r) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">/</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;" data-token-type="value"> 2</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">] </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">&lt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> x) l </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator"> ++</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">m;</span></span></code></pre></figure></div>
+<div class="el-h2"><h2 id="函数保持小而有明确目的" data-heading="函数保持小而有明确目的"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>函数保持小而有明确目的<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#函数保持小而有明确目的" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-h3"><h3 id="技巧-2" data-heading="技巧"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>技巧<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#技巧-2" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>函数只做一件事，并让名字描述动作。</li>
+<li><span class="list-bullet"></span>局部变量越多，通常越说明函数边界不清晰。</li>
+<li><span class="list-bullet"></span>需要注释解释一大段控制流时，先考虑拆函数或改结构。</li>
+</ul></div>
+<div class="el-h3"><h3 id="考试落地-2" data-heading="考试落地"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>考试落地<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#考试落地-2" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>把 <code>lower_bound</code>、堆操作、并查集、解析函数写成独立小函数。</li>
+<li><span class="list-bullet"></span>主函数只做读入、调度和输出。</li>
+<li><span class="list-bullet"></span>复杂 DP 可以把“初始化”“转移”“答案提取”分成三个清晰块。</li>
+</ul></div>
+<div class="el-h2"><h2 id="命名服务于作用域" data-heading="命名服务于作用域"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>命名服务于作用域<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#命名服务于作用域" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-h3"><h3 id="技巧-3" data-heading="技巧"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>技巧<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#技巧-3" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>全局对象和跨模块函数必须用描述性名字。</li>
+<li><span class="list-bullet"></span>局部短循环变量可以短，但作用域要小。</li>
+<li><span class="list-bullet"></span>名字必须准确，不要用 <code>count</code> 表示容量、用 <code>size</code> 表示最后下标。</li>
+</ul></div>
+<div class="el-h3"><h3 id="考试落地-3" data-heading="考试落地"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>考试落地<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#考试落地-3" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span><code>n</code>、<code>i</code>、<code>j</code> 可以用于短循环。</li>
+<li><span class="list-bullet"></span>图题里区分 <code>vertex_count</code>、<code>edge_count</code>、<code>capacity</code>。</li>
+<li><span class="list-bullet"></span>动态数组里区分 <code>size</code> 和 <code>capacity</code>，不要用同一个变量承担两种语义。</li>
+</ul></div>
+<div class="el-h2"><h2 id="资源在哪层申请就在哪层释放" data-heading="资源在哪层申请，就在哪层释放"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>资源在哪层申请，就在哪层释放<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#资源在哪层申请就在哪层释放" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-h3"><h3 id="技巧-4" data-heading="技巧"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>技巧<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#技巧-4" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>分配者和释放者必须在接口上说清楚。</li>
+<li><span class="list-bullet"></span>同一函数内有多个失败出口时，用统一清理路径减少遗漏。</li>
+<li><span class="list-bullet"></span>清理标签命名要说明清理动作，不要只写 <code>err1</code>、<code>err2</code>。</li>
+</ul></div>
+<div class="el-h3"><h3 id="考试落地-4" data-heading="考试落地"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>考试落地<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#考试落地-4" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-pre"><figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="c" data-theme="github-light github-dark"><code data-language="c" data-theme="github-light github-dark" style="display:grid;"><span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">int</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> rc </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> EXIT_FAILURE;</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">int</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator"> *</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">a </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;" data-token-type="value"> NULL</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">;</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">long</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword"> long</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator"> *</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">prefix </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;" data-token-type="value"> NULL</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">;</span></span>
+<span data-line=""></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">a </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;" data-token-type="function"> malloc</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">(n </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">*</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator"> sizeof</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator"> *</span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70;" data-token-type="important">a</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">);</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">if</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> (a </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">==</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;" data-token-type="value"> NULL</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator"> &amp;&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> n </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">!=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;" data-token-type="value"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">) {</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">    goto</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> cleanup;</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">}</span></span>
+<span data-line=""></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">prefix </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;" data-token-type="function"> calloc</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">(n </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">+</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;" data-token-type="value"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">sizeof</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator"> *</span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70;" data-token-type="important">prefix</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">);</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">if</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> (prefix </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">==</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;" data-token-type="value"> NULL</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">) {</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">    goto</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> cleanup;</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">}</span></span>
+<span data-line=""></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">rc </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> EXIT_SUCCESS;</span></span>
+<span data-line=""></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">cleanup:</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;" data-token-type="function">free</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">(prefix);</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;" data-token-type="function">free</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">(a);</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">return</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation"> rc;</span></span></code></pre></figure></div>
+<div class="el-p"><p>如果后续新增资源，先补清理路径，再写中间逻辑。</p></div>
+<div class="el-h2"><h2 id="动态内存遵守一次分配一次释放" data-heading="动态内存遵守一次分配、一次释放"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>动态内存遵守一次分配、一次释放<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#动态内存遵守一次分配一次释放" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-h3"><h3 id="技巧-5" data-heading="技巧"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>技巧<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#技巧-5" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span><code>malloc</code> 返回的存储未初始化。</li>
+<li><span class="list-bullet"></span><code>free</code> 的参数必须是空指针或仍然活跃的动态分配块起始地址。</li>
+<li><span class="list-bullet"></span><code>calloc(count, size)</code> 也要考虑元素数和元素大小是否来自可信范围。</li>
+<li><span class="list-bullet"></span><code>realloc</code> 成功后只使用新指针；失败时原对象仍有效。</li>
+</ul></div>
+<div class="el-h3"><h3 id="考试落地-5" data-heading="考试落地"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>考试落地<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#考试落地-5" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>保存 <code>realloc</code> 返回值到临时指针。</li>
+<li><span class="list-bullet"></span>数组分配前检查 <code>count &gt; SIZE_MAX / sizeof *p</code>。</li>
+<li><span class="list-bullet"></span>结构体内含指针时，先定义清楚深拷贝、浅拷贝和销毁责任。</li>
+</ul></div>
+<div class="el-h2"><h2 id="宏要少且必须像语法单元" data-heading="宏要少，且必须像语法单元"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>宏要少，且必须像语法单元<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#宏要少且必须像语法单元" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-h3"><h3 id="技巧-6" data-heading="技巧"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>技巧<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#技巧-6" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>能用 <code>static inline</code> 函数就不用函数式宏。</li>
+<li><span class="list-bullet"></span>宏参数和宏整体都加括号。</li>
+<li><span class="list-bullet"></span>多语句宏使用 <code>do { ... } while (0)</code>。</li>
+<li><span class="list-bullet"></span>宏不要隐藏指针解引用、控制流跳转或多次求值。</li>
+</ul></div>
+<div class="el-h3"><h3 id="考试落地-6" data-heading="考试落地"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>考试落地<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#考试落地-6" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-pre"><figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="c" data-theme="github-light github-dark"><code data-language="c" data-theme="github-light github-dark" style="display:grid;"><span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="punctuation">#define</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;" data-token-type="function"> ARRAY_LEN</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">(</span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70;" data-token-type="important">a</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">) (</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">sizeof</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">(a) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">/</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator"> sizeof</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">((a)[</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;" data-token-type="value">0</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">]))</span></span></code></pre></figure></div>
+<div class="el-p"><p>这个宏只能用于真实数组对象，不能用于指针形参。把它用于函数参数中的“数组”通常是错误。</p></div>
+<div class="el-h2"><h2 id="用语言计算大小不手写魔法数字" data-heading="用语言计算大小，不手写魔法数字"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>用语言计算大小，不手写魔法数字<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#用语言计算大小不手写魔法数字" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-h3"><h3 id="技巧-7" data-heading="技巧"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>技巧<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#技巧-7" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>分配和拷贝时用 <code>sizeof *ptr</code>，避免类型改了但大小没改。</li>
+<li><span class="list-bullet"></span>常量要有名字，并尽量靠近它服务的约束。</li>
+<li><span class="list-bullet"></span>字符串缓冲区要明确容量是否包含终止符。</li>
+</ul></div>
+<div class="el-h3"><h3 id="考试落地-7" data-heading="考试落地"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>考试落地<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#考试落地-7" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-pre"><figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="c" data-theme="github-light github-dark"><code data-language="c" data-theme="github-light github-dark" style="display:grid;"><span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">int</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator"> *</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">values </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;" data-token-type="function"> malloc</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">(count </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">*</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator"> sizeof</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator"> *</span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70;" data-token-type="important">values</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">);</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="keyword">char</span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70;" data-token-type="normal"> word</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">[</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;" data-token-type="value">32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">];</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;" data-token-type="function">scanf</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;" data-token-type="string">"</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;" data-token-type="value">%31s</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;" data-token-type="string">"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">, word);</span></span></code></pre></figure></div>
+<div class="el-p"><p><code>31</code> 的来源是 <code>sizeof word - 1</code>。如果不是固定格式输入，优先用 <code>fgets</code> 后解析。</p></div>
+<div class="el-h2"><h2 id="接口要小而正交" data-heading="接口要小而正交"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>接口要小而正交<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#接口要小而正交" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-h3"><h3 id="技巧-8" data-heading="技巧"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>技巧<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#技巧-8" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>一个模块暴露少量互相独立的基本操作，比暴露大量交叉接口更可靠。</li>
+<li><span class="list-bullet"></span>不要让调用者绕过接口直接改内部状态。</li>
+<li><span class="list-bullet"></span>函数参数要表达前置条件，非空、容量、长度、所有权都要能从名字或注释看出来。</li>
+</ul></div>
+<div class="el-h3"><h3 id="考试落地-8" data-heading="考试落地"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>考试落地<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#考试落地-8" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>堆只暴露 <code>push</code>、<code>pop</code>、<code>free</code> 这类基本操作。</li>
+<li><span class="list-bullet"></span>并查集只暴露 <code>find</code>、<code>union</code>，外部不要直接改 <code>parent</code>。</li>
+<li><span class="list-bullet"></span>字符串处理函数总是带上容量或长度。</li>
+</ul></div>
+<div class="el-h2"><h2 id="注释解释不变量不重复代码" data-heading="注释解释不变量，不重复代码"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>注释解释不变量，不重复代码<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#注释解释不变量不重复代码" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-h3"><h3 id="技巧-9" data-heading="技巧"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>技巧<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#技巧-9" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>不要把显然的赋值翻译成中文注释。</li>
+<li><span class="list-bullet"></span>注释应该说明区间约定、所有权、复杂度、错误处理和为什么这样写。</li>
+<li><span class="list-bullet"></span>如果注释在替代码道歉，先重写代码。</li>
+</ul></div>
+<div class="el-h3"><h3 id="考试落地-9" data-heading="考试落地"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>考试落地<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#考试落地-9" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-p"><p>好注释：</p></div>
+<div class="el-pre"><figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="c" data-theme="github-light github-dark"><code data-language="c" data-theme="github-light github-dark" style="display:grid;"><span data-line=""><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;" data-token-type="comment">/* prefix[i] is the sum of a[0..i). */</span></span></code></pre></figure></div>
+<div class="el-p"><p>坏注释：</p></div>
+<div class="el-pre"><figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="c" data-theme="github-light github-dark"><code data-language="c" data-theme="github-light github-dark" style="display:grid;"><span data-line=""><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;" data-token-type="comment">/* i 加一 */</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;" data-token-type="operator">++</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;" data-token-type="punctuation">i;</span></span></code></pre></figure></div>
+<div class="el-h2"><h2 id="指针层级要克制" data-heading="指针层级要克制"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>指针层级要克制<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#指针层级要克制" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-h3"><h3 id="技巧-10" data-heading="技巧"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>技巧<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#技巧-10" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>指针本身已经很难审查，不要用 typedef 或宏把指针隐藏起来。</li>
+<li><span class="list-bullet"></span>能用数组下标表达的线性访问，不必强行写成复杂指针算术。</li>
+<li><span class="list-bullet"></span>对外接口尽量避免多级指针，除非它明确表示“函数要修改调用方指针”。</li>
+</ul></div>
+<div class="el-h3"><h3 id="考试落地-10" data-heading="考试落地"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>考试落地<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#考试落地-10" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span><code>struct Node *next</code> 比 <code>NodePtr next</code> 更容易看出对象关系。</li>
+<li><span class="list-bullet"></span><code>int **matrix</code> 与平坦数组 <code>int *data</code> 的内存模型完全不同，不要混用。</li>
+<li><span class="list-bullet"></span>修改动态数组容量时用 <code>int **out</code> 或返回新指针，并明确失败时原指针是否仍有效。</li>
+</ul></div>
+<div class="el-h2"><h2 id="不要把平台风格误当-iso-c-规则" data-heading="不要把平台风格误当 ISO C 规则"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>不要把平台风格误当 ISO C 规则<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#不要把平台风格误当-iso-c-规则" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-h3"><h3 id="技巧-11" data-heading="技巧"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>技巧<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#技巧-11" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>Linux kernel coding style 很适合学习可维护系统 C 的经验，但其中很多规则服务于内核生态，不是 ISO C 标准。</li>
+<li><span class="list-bullet"></span>NASA/Power of Ten 面向安全关键场景，约束比普通考试严格。</li>
+<li><span class="list-bullet"></span>Modern C 会覆盖 C23，考试环境未说明时不要默认可用。</li>
+</ul></div>
+<div class="el-h3"><h3 id="考试落地-11" data-heading="考试落地"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>考试落地<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#考试落地-11" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>资料中学“为什么要降低复杂度、减少隐藏状态、强化检查”，不要盲目照搬所有缩进、命名或禁止项。</li>
+<li><span class="list-bullet"></span>答题默认使用题目声明的 C 标准和编译器，不因资料新就使用新语法。</li>
+</ul></div>
+<div class="el-h2"><h2 id="复盘时按缺陷类型归档" data-heading="复盘时按缺陷类型归档"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>复盘时按缺陷类型归档<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#复盘时按缺陷类型归档" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-p"><p>每次练习后把错误归到固定类别：</p></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>类型和转换。</li>
+<li><span class="list-bullet"></span>下标和区间。</li>
+<li><span class="list-bullet"></span>输入解析。</li>
+<li><span class="list-bullet"></span>所有权和释放。</li>
+<li><span class="list-bullet"></span>算法复杂度。</li>
+<li><span class="list-bullet"></span>初始化和哨兵。</li>
+<li><span class="list-bullet"></span>格式化输出。</li>
+<li><span class="list-bullet"></span>题意误读。</li>
+</ul></div>
+<div class="el-p"><p>这样比简单记录“这题错了”更有复用价值。</p></div>
+<div class="el-h2"><h2 id="资料映射" data-heading="资料映射"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>资料映射<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#资料映射" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>Princeton COS217 / The Practice of Programming：命名、表达式、宏、资源层次、接口和注释。</li>
+<li><span class="list-bullet"></span>NASA C Style Guide：C 工程风格、推荐实践和常见 C 问题处理。</li>
+<li><span class="list-bullet"></span>Power of Ten：可验证性、简单控制流、断言、静态分析和警告零容忍。</li>
+<li><span class="list-bullet"></span>Modern C：现代 C 标准、C23 边界和更系统的语言模型。</li>
+<li><span class="list-bullet"></span>comp.lang.c FAQ：常见 C 误解、数组指针、预处理器、内存和字符串问题。</li>
+<li><span class="list-bullet"></span>Harvard CS61：动态内存分配、活跃对象、非法释放和边界场景。</li>
+<li><span class="list-bullet"></span>Linux kernel coding style：可维护 C 的函数拆分、命名、错误清理路径和避免隐藏复杂度。</li>
+</ul></div>
+<div class="el-h2"><h2 id="相关笔记" data-heading="相关笔记"><span class="heading-collapse-indicator collapse-indicator collapse-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon right-triangle"><path d="M3 8L12 17L21 8"></path></svg></span>相关笔记<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="" href="#相关笔记" class="internal internal-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2></div>
+<div class="el-ul"><ul class="has-list-bullet">
+<li><span class="list-bullet"></span>C语言专业级编程考试复习</li>
+<li><span class="list-bullet"></span><a href="/BlogSite/notes/c-programming-exam-templates/" class="internal internal-link alias" data-slug="notes/c-programming-exam-templates/index">C语言编程题常用代码模板</a></li>
+<li><span class="list-bullet"></span><a href="/BlogSite/notes/c-language-professional-foundations/" class="internal internal-link alias" data-slug="notes/c-language-professional-foundations/index">C语言专业级基础知识汇总</a></li>
+<li><span class="list-bullet"></span>C语言专业级考试参考资料</li>
+</ul></div></div></article><hr><div class="page-footer">
+    <h2 id="related-reading-title">延伸阅读</h2><ul><li><a class="internal" href="/BlogSite/notes/c-language-professional-foundations/">C语言专业级基础知识汇总</a></li><li><a class="internal" href="/BlogSite/notes/c-programming-exam-templates/">C语言编程题常用代码模板</a></li></ul><section class="feedback" data-github-comments="" hidden="" data-repo="Soce1lo/BlogSite" data-repo-id="R_kgDOTJx1xA" data-category="Announcements" data-category-id="DIC_kwDOTJx1xM4DEfsF" data-term="notes/c-professional-programming-checklist" data-theme-light="https://soce1lo.github.io/BlogSite/giscus/light.css" data-theme-dark="https://soce1lo.github.io/BlogSite/giscus/dark.css">
+    <h2 id="comments-title">留言</h2>
+    <p>使用 GitHub 账号参与交流。留言公开保存在
+      <a href="https://github.com/Soce1lo/BlogSite/discussions" target="_blank" rel="noopener noreferrer">GitHub Discussions</a>。</p>
+    <button data-comments-load="" aria-controls="article-discussion" hidden="">加载评论</button>
+    <p data-comments-status="" role="status" hidden=""></p>
+    <div class="giscus" id="article-discussion" data-comments-container=""></div>
+  </section><span class="visits" data-visitor-count="https://soce1lo.goatcounter.com/counter/TOTAL.json" hidden="">本站累计访问 <span data-visitor-value=""></span> 次</span><div hidden="" data-site-context="" data-visitor-analytics="" data-endpoint="https://soce1lo.goatcounter.com/count" data-path="/BlogSite/notes/c-professional-programming-checklist/" data-site="https://soce1lo.github.io/BlogSite/" data-production="true"></div></div></main><aside class="right sidebar" data-sidebar-mode="fit"><section class="graph-box"><header>星轨图<button data-open="graph-dialog" aria-label="打开全站星轨图"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M14 3h7v7m0-7-8 8M10 21H3v-7m0 7 8-8"></path></svg></button></header>
+    <div class="map" aria-label="知识关系"></div></section>
+      <section class="desktop-toc"><header>目录</header><nav class="outline" aria-label="正文目录"><a href="#%E4%BD%BF%E7%94%A8%E5%9C%BA%E6%99%AF" data-depth="2">使用场景</a><a href="#%E5%85%88%E8%AE%A9%E4%BB%A3%E7%A0%81%E5%8F%AF%E6%9C%BA%E6%A2%B0%E6%A3%80%E6%9F%A5" data-depth="2">先让代码可机械检查</a><a href="#%E6%8A%80%E5%B7%A7" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0" data-depth="3">考试落地</a><a href="#%E6%8E%A7%E5%88%B6%E6%B5%81%E8%A6%81%E7%AE%80%E5%8D%95" data-depth="2">控制流要简单</a><a href="#%E6%8A%80%E5%B7%A7-1" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-1" data-depth="3">考试落地</a><a href="#%E5%87%BD%E6%95%B0%E4%BF%9D%E6%8C%81%E5%B0%8F%E8%80%8C%E6%9C%89%E6%98%8E%E7%A1%AE%E7%9B%AE%E7%9A%84" data-depth="2">函数保持小而有明确目的</a><a href="#%E6%8A%80%E5%B7%A7-2" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-2" data-depth="3">考试落地</a><a href="#%E5%91%BD%E5%90%8D%E6%9C%8D%E5%8A%A1%E4%BA%8E%E4%BD%9C%E7%94%A8%E5%9F%9F" data-depth="2">命名服务于作用域</a><a href="#%E6%8A%80%E5%B7%A7-3" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-3" data-depth="3">考试落地</a><a href="#%E8%B5%84%E6%BA%90%E5%9C%A8%E5%93%AA%E5%B1%82%E7%94%B3%E8%AF%B7%E5%B0%B1%E5%9C%A8%E5%93%AA%E5%B1%82%E9%87%8A%E6%94%BE" data-depth="2">资源在哪层申请，就在哪层释放</a><a href="#%E6%8A%80%E5%B7%A7-4" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-4" data-depth="3">考试落地</a><a href="#%E5%8A%A8%E6%80%81%E5%86%85%E5%AD%98%E9%81%B5%E5%AE%88%E4%B8%80%E6%AC%A1%E5%88%86%E9%85%8D%E4%B8%80%E6%AC%A1%E9%87%8A%E6%94%BE" data-depth="2">动态内存遵守一次分配、一次释放</a><a href="#%E6%8A%80%E5%B7%A7-5" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-5" data-depth="3">考试落地</a><a href="#%E5%AE%8F%E8%A6%81%E5%B0%91%E4%B8%94%E5%BF%85%E9%A1%BB%E5%83%8F%E8%AF%AD%E6%B3%95%E5%8D%95%E5%85%83" data-depth="2">宏要少，且必须像语法单元</a><a href="#%E6%8A%80%E5%B7%A7-6" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-6" data-depth="3">考试落地</a><a href="#%E7%94%A8%E8%AF%AD%E8%A8%80%E8%AE%A1%E7%AE%97%E5%A4%A7%E5%B0%8F%E4%B8%8D%E6%89%8B%E5%86%99%E9%AD%94%E6%B3%95%E6%95%B0%E5%AD%97" data-depth="2">用语言计算大小，不手写魔法数字</a><a href="#%E6%8A%80%E5%B7%A7-7" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-7" data-depth="3">考试落地</a><a href="#%E6%8E%A5%E5%8F%A3%E8%A6%81%E5%B0%8F%E8%80%8C%E6%AD%A3%E4%BA%A4" data-depth="2">接口要小而正交</a><a href="#%E6%8A%80%E5%B7%A7-8" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-8" data-depth="3">考试落地</a><a href="#%E6%B3%A8%E9%87%8A%E8%A7%A3%E9%87%8A%E4%B8%8D%E5%8F%98%E9%87%8F%E4%B8%8D%E9%87%8D%E5%A4%8D%E4%BB%A3%E7%A0%81" data-depth="2">注释解释不变量，不重复代码</a><a href="#%E6%8A%80%E5%B7%A7-9" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-9" data-depth="3">考试落地</a><a href="#%E6%8C%87%E9%92%88%E5%B1%82%E7%BA%A7%E8%A6%81%E5%85%8B%E5%88%B6" data-depth="2">指针层级要克制</a><a href="#%E6%8A%80%E5%B7%A7-10" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-10" data-depth="3">考试落地</a><a href="#%E4%B8%8D%E8%A6%81%E6%8A%8A%E5%B9%B3%E5%8F%B0%E9%A3%8E%E6%A0%BC%E8%AF%AF%E5%BD%93-iso-c-%E8%A7%84%E5%88%99" data-depth="2">不要把平台风格误当 ISO C 规则</a><a href="#%E6%8A%80%E5%B7%A7-11" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-11" data-depth="3">考试落地</a><a href="#%E5%A4%8D%E7%9B%98%E6%97%B6%E6%8C%89%E7%BC%BA%E9%99%B7%E7%B1%BB%E5%9E%8B%E5%BD%92%E6%A1%A3" data-depth="2">复盘时按缺陷类型归档</a><a href="#%E8%B5%84%E6%96%99%E6%98%A0%E5%B0%84" data-depth="2">资料映射</a><a href="#%E7%9B%B8%E5%85%B3%E7%AC%94%E8%AE%B0" data-depth="2">相关笔记</a></nav></section>
+      <section><header>反链</header><ul><li><a class="internal" href="/BlogSite/notes/c-language-professional-foundations/">C语言专业级基础知识汇总</a></li><li><a class="internal" href="/BlogSite/notes/c-programming-exam-templates/">C语言编程题常用代码模板</a></li></ul></section></aside></div></div><script src="/BlogSite/static/resource-after-b1b2a1d2.js" type="application/javascript" data-persist="true"></script><script src="/BlogSite/static/resource-after-839fec2f.js" type="application/javascript" data-persist="true"></script><script src="/BlogSite/static/katex/copy-tex.min.js" type="application/javascript" data-persist="true"></script><script src="/BlogSite/postscript-a80215bc.js" type="module" data-persist="true"></script><div id="reader-tools">
+    <dialog id="search-dialog" aria-label="搜索"><header><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"></path></svg><input type="search" placeholder="搜索些什么" aria-label="搜索些什么" autocomplete="off"><button type="button" data-close="" aria-label="关闭"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button></header>
+      <div class="search-body"><div id="results"></div><div id="excerpt"></div></div></dialog>
+    <dialog id="graph-dialog" aria-label="全站星轨图"><header>星轨图
+      <input type="search" placeholder="定位节点" aria-label="定位节点">
+      <label><input type="checkbox" checked=""> 标签</label><button type="button" data-close="" aria-label="关闭"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button></header><div class="map"></div></dialog>
+    <dialog id="picture" aria-label="查看图片"><button type="button" data-close="" aria-label="关闭"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button><img alt=""></dialog>
+    <button id="toc-button" data-open="toc-dialog" aria-label="打开正文目录"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"></path></svg></button>
+      <dialog id="toc-dialog"><header>目录<button type="button" data-close="" aria-label="关闭"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button></header><nav class="outline" aria-label="正文目录"><a href="#%E4%BD%BF%E7%94%A8%E5%9C%BA%E6%99%AF" data-depth="2">使用场景</a><a href="#%E5%85%88%E8%AE%A9%E4%BB%A3%E7%A0%81%E5%8F%AF%E6%9C%BA%E6%A2%B0%E6%A3%80%E6%9F%A5" data-depth="2">先让代码可机械检查</a><a href="#%E6%8A%80%E5%B7%A7" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0" data-depth="3">考试落地</a><a href="#%E6%8E%A7%E5%88%B6%E6%B5%81%E8%A6%81%E7%AE%80%E5%8D%95" data-depth="2">控制流要简单</a><a href="#%E6%8A%80%E5%B7%A7-1" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-1" data-depth="3">考试落地</a><a href="#%E5%87%BD%E6%95%B0%E4%BF%9D%E6%8C%81%E5%B0%8F%E8%80%8C%E6%9C%89%E6%98%8E%E7%A1%AE%E7%9B%AE%E7%9A%84" data-depth="2">函数保持小而有明确目的</a><a href="#%E6%8A%80%E5%B7%A7-2" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-2" data-depth="3">考试落地</a><a href="#%E5%91%BD%E5%90%8D%E6%9C%8D%E5%8A%A1%E4%BA%8E%E4%BD%9C%E7%94%A8%E5%9F%9F" data-depth="2">命名服务于作用域</a><a href="#%E6%8A%80%E5%B7%A7-3" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-3" data-depth="3">考试落地</a><a href="#%E8%B5%84%E6%BA%90%E5%9C%A8%E5%93%AA%E5%B1%82%E7%94%B3%E8%AF%B7%E5%B0%B1%E5%9C%A8%E5%93%AA%E5%B1%82%E9%87%8A%E6%94%BE" data-depth="2">资源在哪层申请，就在哪层释放</a><a href="#%E6%8A%80%E5%B7%A7-4" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-4" data-depth="3">考试落地</a><a href="#%E5%8A%A8%E6%80%81%E5%86%85%E5%AD%98%E9%81%B5%E5%AE%88%E4%B8%80%E6%AC%A1%E5%88%86%E9%85%8D%E4%B8%80%E6%AC%A1%E9%87%8A%E6%94%BE" data-depth="2">动态内存遵守一次分配、一次释放</a><a href="#%E6%8A%80%E5%B7%A7-5" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-5" data-depth="3">考试落地</a><a href="#%E5%AE%8F%E8%A6%81%E5%B0%91%E4%B8%94%E5%BF%85%E9%A1%BB%E5%83%8F%E8%AF%AD%E6%B3%95%E5%8D%95%E5%85%83" data-depth="2">宏要少，且必须像语法单元</a><a href="#%E6%8A%80%E5%B7%A7-6" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-6" data-depth="3">考试落地</a><a href="#%E7%94%A8%E8%AF%AD%E8%A8%80%E8%AE%A1%E7%AE%97%E5%A4%A7%E5%B0%8F%E4%B8%8D%E6%89%8B%E5%86%99%E9%AD%94%E6%B3%95%E6%95%B0%E5%AD%97" data-depth="2">用语言计算大小，不手写魔法数字</a><a href="#%E6%8A%80%E5%B7%A7-7" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-7" data-depth="3">考试落地</a><a href="#%E6%8E%A5%E5%8F%A3%E8%A6%81%E5%B0%8F%E8%80%8C%E6%AD%A3%E4%BA%A4" data-depth="2">接口要小而正交</a><a href="#%E6%8A%80%E5%B7%A7-8" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-8" data-depth="3">考试落地</a><a href="#%E6%B3%A8%E9%87%8A%E8%A7%A3%E9%87%8A%E4%B8%8D%E5%8F%98%E9%87%8F%E4%B8%8D%E9%87%8D%E5%A4%8D%E4%BB%A3%E7%A0%81" data-depth="2">注释解释不变量，不重复代码</a><a href="#%E6%8A%80%E5%B7%A7-9" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-9" data-depth="3">考试落地</a><a href="#%E6%8C%87%E9%92%88%E5%B1%82%E7%BA%A7%E8%A6%81%E5%85%8B%E5%88%B6" data-depth="2">指针层级要克制</a><a href="#%E6%8A%80%E5%B7%A7-10" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-10" data-depth="3">考试落地</a><a href="#%E4%B8%8D%E8%A6%81%E6%8A%8A%E5%B9%B3%E5%8F%B0%E9%A3%8E%E6%A0%BC%E8%AF%AF%E5%BD%93-iso-c-%E8%A7%84%E5%88%99" data-depth="2">不要把平台风格误当 ISO C 规则</a><a href="#%E6%8A%80%E5%B7%A7-11" data-depth="3">技巧</a><a href="#%E8%80%83%E8%AF%95%E8%90%BD%E5%9C%B0-11" data-depth="3">考试落地</a><a href="#%E5%A4%8D%E7%9B%98%E6%97%B6%E6%8C%89%E7%BC%BA%E9%99%B7%E7%B1%BB%E5%9E%8B%E5%BD%92%E6%A1%A3" data-depth="2">复盘时按缺陷类型归档</a><a href="#%E8%B5%84%E6%96%99%E6%98%A0%E5%B0%84" data-depth="2">资料映射</a><a href="#%E7%9B%B8%E5%85%B3%E7%AC%94%E8%AE%B0" data-depth="2">相关笔记</a></nav></dialog>
+    <div id="progress"></div></div></body></html>
