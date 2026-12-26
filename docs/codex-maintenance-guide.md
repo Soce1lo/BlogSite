@@ -1,41 +1,41 @@
-# Codex 维护指南
+# BlogSite 维护指南
 
-## 当前维护边界
+源码在 `main` 维护，站点程序和文章分开交付。Quartz 5 生成正式网站。GitHub Pages 仅读取 `gh-pages` 根目录。开发构建使用仓库中已有公开副本，正式稿件由 KnowledgeVault V2 经[发布协议 v2](../contracts/publishing/protocol/v2/contract.md)交接。日常操作见[正式发布指南](publishing-guide.md)。
 
-正式站点是 **Soce1lo 个人实验室**。Quartz 5 从公开快照构建，Pages 读取 `gh-pages` 根目录。`main` 的工作流只验证。Astro 6 进入日落期，保留兼容检查。仓库内已有真实 Vault 公开副本，但完整 Vault、私有附件和本机配置仍不属于本仓库。同步实现位于 `scripts/`，必须保持 Vault 只读、输出路径与 Vault 分离，并使用合成 fixture 测试。CI 只能检查和构建仓库内已有公开副本，不得读取真实 Vault。
+## 按修改范围验证
 
-## 常用命令
+| 修改范围 | 验证 |
+| --- | --- |
+| 普通说明、排版、历史记录 | 核对命令、相对链接及 `git diff --check` |
+| 发布操作、权限和恢复文档 | 另对照协议、实现与相关测试，检查状态判断、命令副作用和授权范围。不要为验证说明而执行真实操作 |
+| 代码、配置、依赖和契约 | 运行下方完整检查。新增回归使用合成材料 |
+| 安装程序、设备和交接 | 完整检查后，按[安装手册](publisher-install.md)和[联调入口](publisher-v2.md#验收入口)验证对应平台及两仓接口 |
+| 布局、主题或交互 | 完整检查后核对桌面、移动视口和 Pages 子路径。使用受管浏览器前查[桌面规则](desktop-acceptance.md) |
 
-```bash
-pnpm install --frozen-lockfile
+跨范围改动合并所需检查。代码验证与真实发布分别授权。不可用的实机检查要标明原因和范围。
+
+## 完整检查
+
+在已安装锁定依赖的仓库根目录按顺序运行。首次安装依赖用 `pnpm install --frozen-lockfile`。
+
+```sh
 pnpm publisher:setup
+pnpm exec astro sync
+pnpm exec tsc --noEmit
 pnpm test
 pnpm check:publish
 pnpm build
 pnpm test:quartz
 pnpm build:astro
-pnpm exec tsc --noEmit
-pnpm preview
+git diff --check
 ```
 
-## 修改检查
+`pnpm preview` 可查看最近一次仓库构建。`pnpm build:astro` 仅检查旧页面兼容性。两种构建都不更新正式站点。工作流只授予源码读取权限，升级 action 时核对 [Quartz 工作流](../.github/workflows/publisher.yml) 和 [Astro 工作流](../.github/workflows/deploy.yml) 的实际触发条件、运行版本、日志及结果。只有独立的正式交付需要核对 Pages 部署和访客响应。
 
-1. 修改同步逻辑时先运行 `tests/vault-sync.test.ts` 的合成 Vault 测试。
-2. Quartz 链接通过 `sitePath()`、Astro 兼容页面通过 `withBase()` 生成，以兼容 GitHub Pages 子路径。
-3. 公开列表和 RSS 必须继续过滤草稿与 unlisted 内容。
-4. workflow 不得添加 `sync:vault` 或任何私人路径访问。
-5. 报告和 manifest 只记录公开产物的元数据。可提交的双链告警仅包含公开副本文件、原文正文行号和原因，完整链接目标保留在本机预演的 `local-diagnostics.json`。
-6. 提交前运行全部测试、正式发布检查、Astro 类型检查和生产构建。
-7. UI 或主题变更要同时核对桌面和移动视口，不得引入横向溢出、重复标题或 GitHub Pages 子路径错误。
-8. 首页 Profile、长期主题和精选引用只在 `src/data/site-profile.ts` 中人工维护，不得从 Daily、任务列表或 git 状态自动生成。Quartz 使用 `listed` 过滤自动发现集合，目录还要检查 `navigable`。Astro 兼容页面保留 `isPublicEntry`。
-9. 维护 `publish_kind` 的同步或展示行为时，以 `contracts/publishing/v1/` 为执行依据，并同步更新合成 Vault 测试、Astro schema 和 manifest。
-10. 发布字段、枚举或默认值变更必须先更新 `contracts/publishing/` 和 `tests/publishing-contract.test.ts`，再修改同步器、Astro schema、操作文档或 Vault 局部约定。
-11. GitHub Actions 只能使用 Node 24 运行时兼容的 action 版本；当前基线是 `actions/checkout@v5`、`pnpm/action-setup@v6`、`actions/setup-node@v5`。升级或新增 action 后，必须用 `gh run view <run-id> --log | grep "Node 20 is being deprecated"` 确认无输出，并核对 build、deploy 和 live URL；设计依据见 `docs/superpowers/specs/2026-09-12-github-actions-node24-runtime-design.md`。
+## 内容与实现边界
 
-## 真实内容接入
-
-真实 Obsidian 内容接入必须按[发布指南](publishing-guide.md)的 Agent 发布 Runbook 执行；本指南不重复发布操作序列。维护时继续遵守其中的 preview、授权和报告审阅要求。遇到源文 `publish_status: draft` 必须先得到明确授权，不要替用户改为 `published`。
-
-## 站点体验维护
-
-主站验证覆盖知识目录、视界、标签、搜索、文章目录、反链与图谱。按[本机预演](publisher-preview.md)复核静态产物。以下内容适用于日落期 Astro 的兼容测试。继续维护时应保留现有内容集合、Vault 发布边界、`withBase()` 和 `check:publish`。结构测试在 `tests/theme-render.test.ts`，已覆盖首页成长输出、轻量搜索、明暗主题、阅读进度、文章目录、目录高亮、重复 H1 隐藏和搜索 JSON 安全序列化；探索筛选与 URL 状态由 `tests/explore.test.ts` 覆盖，合成构建在 `tests/engagement.test.ts` 验证探索页公开边界与 Pages 路径。新增主题详情、全文搜索、代码块复制、图片 lightbox 或 OG 图片等功能时，应由真实内容需求触发并补充相应验证。
+- `scripts/check-publish-content.ts` 校验仓库的 `src/content/` 和公开资源。本机图片仅允许位于内容和公开资源目录。越界或经过符号链接会报错，普通缺图产生告警。保留既有副本的来源安全检查。`sourceVaultPath` 只用于识别风险，禁止按它打开来源文件或将它带入网站。不得从私人笔记库补全链接、标题、关系或附件。
+- 公开集合按页面可见性过滤。未列出页允许显式链接，不进入自动发现。Quartz 目录还要检查 `navigable`。首页介绍和精选在 `src/data/` 人工维护。Quartz 链接用 `sitePath()`，Astro 兼容页面用 `withBase()`。
+- 字段、枚举、默认值、摘要和格式版本先查 `contracts/publishing/protocol/`。变更先更新对应契约与 `tests/publishing-contract.test.ts`，再更新消费端、合成用例和文档。不得把私有登记或部署凭据带入交接包。
+- 站点体验覆盖知识目录、视界、标签、搜索、文章目录、阅读进度、反链、图谱、明暗切换和窄屏。检查重复标题、横向溢出及未列出页。详见[本机预演](publisher-preview.md)和[评论与统计](visitor-comments-guide.md)。
+- GitHub 操作使用已授权连接器或可确认凭据隔离的入口。禁止使用 macOS 钥匙串、隐式登录及旧设备凭据。Publisher 的专仓凭据仅用于站点交付。

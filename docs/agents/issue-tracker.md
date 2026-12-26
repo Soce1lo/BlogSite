@@ -1,6 +1,6 @@
 # GitHub Issues
 
-BlogSite 的工单和规格都放在 `Soce1lo/BlogSite` 的 GitHub Issues。使用 `gh` 操作。每次会话首次创建工单前，用 `gh repo view --json nameWithOwner` 核对目标。目标有出入时，先向用户确认。
+BlogSite 的工单和规格放在 `Soce1lo/BlogSite` 的 GitHub Issues。优先用已授权的 GitHub 连接器，首次写入前核对仓库全名和操作范围。下方 CLI 示例仅适用于已经获准且能确认凭据隔离的环境。不得调用系统钥匙串或借用 Publisher 的专仓令牌。只读任务不写入。
 
 ## 工单操作
 
@@ -18,9 +18,11 @@ BlogSite 的工单和规格都放在 `Soce1lo/BlogSite` 的 GitHub Issues。使�
 - 若 A 必须等 B 完成，在 A 上执行 `gh issue edit <A> --add-blocked-by <B>`。若无法使用原生依赖，在 A 的正文首行写 `Blocked by: #<B>`。
 - 用 `gh api repos/Soce1lo/BlogSite/issues/<编号> --jq .issue_dependencies_summary.blocked_by` 查询仍开放的原生阻塞项数量。使用正文记录依赖时，逐项检查引用工单的状态。
 
-**PRs as a request surface: no.**
+需求和规格由 Issue 跟踪。PR 用于审阅实现。
 
 ## Wayfinding operations
+
+本节仅在任务包含导航图维护时适用。创建标签或工单、认领、评论、关闭和更新均按本次授权执行。只读调研不执行这些写入。
 
 `wayfinder` 用带 `wayfinder:map` 标签的工单保存地图，用子工单记录待解决的问题。子工单按类型使用 `wayfinder:research`、`wayfinder:prototype`、`wayfinder:grilling` 或 `wayfinder:task`。
 

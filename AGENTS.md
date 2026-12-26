@@ -2,7 +2,7 @@
 
 ## 项目结构与模块组织
 
-正式站点采用 Quartz 5，本地发布工具与网页实现位于 `publisher/` 和 `publisher/site/`。GitHub Pages 仅从 `gh-pages` 根目录发布静态产物。`main` 的检查不会部署。Astro 6 已进入日落期，兼容页面入口在 `src/pages/`，共享布局在 `src/layouts/`，组件在 `src/components/`，站点工具函数在 `src/lib/`，全局样式在 `src/styles/global.css`。内容集合位于 `src/content/{blog,notes,projects}/`，schema 定义在 `src/content.config.ts`。Vault 同步、发布检查、资源复制和 Markdown 归一化脚本在 `scripts/`；测试在 `tests/`，合成 Vault fixture 在 `tests/fixtures/`；发布报告在 `reports/`，维护说明和执行设计在 `docs/`。
+正式站点采用 Quartz 5。`publisher/` 实现发布工具，`publisher/site/` 维护页面。GitHub Pages 仅从 `gh-pages` 根目录发布静态产物，`main` 的检查不会部署。`src/content/{blog,notes,projects}/` 保存已有公开副本，`public/` 保存公开资源，`scripts/check-publish-content.ts` 校验公开边界。Astro 6 在 `src/` 保留兼容页面和检查。测试在 `tests/`，协议在 `contracts/publishing/protocol/`，维护和设计说明在 `docs/`。
 
 ## 构建、测试与本地开发命令
 
@@ -15,21 +15,21 @@
 
 ## 代码风格与命名约定
 
-使用 TypeScript strict 配置与 ESM。保持现有两空格缩进、双引号、分号和 `camelCase` 函数/变量命名；类型、接口使用 `PascalCase`。Astro 页面和组件优先复用 `BaseLayout`、`ContentLayout`、`withBase()` 等本地抽象，确保 GitHub Pages 子路径可用。内容文件 slug 使用小写短横线，如 `welcome-to-blogsite.md`；BlogSite 公开副本保持扁平 slug 输出，Vault 侧可用 `publish_series`、`publish_series_order` 和 `publish_topic` 映射为 `series`、`seriesOrder`、`topic`。
+使用 TypeScript strict 配置与 ESM。保持现有两空格缩进、双引号、分号和 `camelCase` 函数及变量命名，类型、接口使用 `PascalCase`。站内链接使用 Quartz 的 `sitePath()` 或 Astro 兼容页面的 `withBase()`，保留 Pages 子路径。正式页面按永久地址定位，公开目录变动不改变地址。
 
 ## 测试指南
 
-测试基于 `node:test`、`node:assert` 和 `tsx`。新增同步、manifest、组织字段或发布检查逻辑时，优先补充 `tests/vault-sync.test.ts` 或相邻 `*.test.mjs`/`*.test.ts`，并使用合成 fixture，不读取真实 Vault。路径检查要同时覆盖安全相对路径和真实本机/私有路径泄露。提交前至少运行 `pnpm test`、`pnpm check:publish` 和 `pnpm build`。
+测试基于 `node:test`、`node:assert` 和 `tsx`。使用合成材料和隔离目录，不读取真实 Vault。路径检查同时覆盖安全相对说明路径和真实本机、私有路径泄露。普通文档核对命令、链接和差异。发布操作文档另核对契约及副作用。代码和配置按[维护指南](docs/codex-maintenance-guide.md)运行完整检查。真实交付按[发布指南](docs/publishing-guide.md)验收。
 
-发布字段模型以 `contracts/publishing/` 为唯一权威来源。调整字段、枚举、默认值或 manifest 版本时，必须先更新契约和 `tests/publishing-contract.test.ts`；其他指南、同步器和 Astro schema 只消费该契约。
+[发布协议 v2](contracts/publishing/protocol/v2/contract.md) 及其引用的数据定义是正式契约。调整字段、枚举、默认值或格式版本时先更新契约和 `tests/publishing-contract.test.ts`。既有公开副本的来源标记仍需校验，不能据此读取来源。
 
 ## 提交与 Pull Request 规范
 
-当前历史使用简短英文动宾式提交，如 `Initialize BlogSite V1`；后续保持单一主题、清楚说明结果。PR 应包含变更摘要、验证命令结果、影响的页面或脚本；涉及 UI 时附截图，涉及同步或发布边界时说明隐私影响和回滚方式。
+提交使用简短英文动宾式标题，保持单一主题。PR 说明变更摘要、验证结果、受影响的页面或脚本。涉及 UI 时附截图，涉及交接或发布边界时说明隐私影响和回滚方式。
 
 ## 安全与配置边界
 
-不要提交 `.env`、本机绝对路径、真实 Vault 正文、私有附件或完整 Obsidian 数据。真实内容接入、同步和线上发布的唯一操作序列见 [`docs/publishing-guide.md`](docs/publishing-guide.md)；本文件只保留路由和边界。`sync:vault` 必须保持源 Vault 只读，输出目录不得位于 Vault 内；遇到源文 `publish_status: draft` 必须先确认，不要代替用户改成 `published`。GitHub Actions 只能构建仓库内已有公开副本，不应加入真实 Vault 同步步骤。
+作者在 KnowledgeVault V2 中选择并授权公开内容，BlogSite 工具不得扫描私人 Vault。只有经作者确认的 `release` 可发起新交付。不得手工推送产物。CI 只检查源码、已有公开副本和合成样例。不要提交 `.env`、私人原文、来源映射、私有附件、凭据、本机路径或恢复包。真实 Obsidian 宿主继续暂停，禁止调用 macOS 钥匙串。操作前核对[正式发布指南](docs/publishing-guide.md)与[桌面停止规则](docs/desktop-acceptance.md)。
 
 涉及页面视觉设计或改版时，若 `.agents/references/frontend-design/SKILL.md` 存在，则按需读取并遵循该参考，同时沿用本项目已有的视觉系统。
 
@@ -45,4 +45,4 @@
 
 ### Domain docs
 
-BlogSite 使用单上下文布局。探索代码、命名领域概念或提出架构变更前，按[领域文档约定](docs/agents/domain.md)查阅术语表和相关决策。
+BlogSite 使用单上下文布局。涉及共享术语、规格或架构决策时，按[领域文档约定](docs/agents/domain.md)查阅术语表和相关决策。
