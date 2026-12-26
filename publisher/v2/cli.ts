@@ -7,7 +7,7 @@ import pin from "../quartz-version.json" with { type: "json" };
 import { backupCommand, recoveryCommand } from "./backup-commands";
 import { lockedBackup } from "./backup-lock";
 import { adopt, importedTarget, type ImportSource } from "./adopt";
-import { accept, backupRelease, getJob, reconcile, runJob, status, type Runtime } from "./jobs";
+import { accept, backupRelease, getJob, readJobStatus, reconcile, runJob, type Runtime } from "./jobs";
 import { alive, Fault, Refused, requireState, safeCode, type Site } from "./journal";
 import { acceptBuilder, getBaseline, lookup, makePlan } from "./plans";
 import { readInstalledBuildIdentity } from "./install-identity";
@@ -52,7 +52,7 @@ function needed(values: Options, name: string) {
 async function issue(env: Runtime, clientId: string, confirmation: Confirmation) {
   const { job, fresh } = await accept(env, clientId, confirmation);
   if (fresh) await startChild(env.directory, { action: "release", requestId: job.view.requestId });
-  return status(getJob(env, job.view));
+  return readJobStatus(env, job.view).view;
 }
 async function description(site?: Site) {
   const version = (await readInstalledBuildIdentity())?.publisherVersion ?? publisherVersion;
@@ -85,7 +85,7 @@ async function dispatch(home: Home, frame: Frame) {
       const { protocolVersion: _version, operation: _op, auth: _auth, ...approval } = req;
       return issue(env, bound.clientId, approval);
     }
-    case "status": return status(getJob(env, req));
+    case "status": return readJobStatus(env, req).view;
     case "verify": return runJob(env, getJob(env, req).view.requestId, "verify");
     case "retryBackup": return backupRelease(env, req.releaseId, req.requestId);
   }
@@ -256,9 +256,10 @@ async function operate(home: Home, name: string, sub: string, v: Options) {
     return issue(env, "operator", confirmation);
   }
   if (name === "status" || name === "verify") {
-    const task = getJob(env, { requestId: v["request-id"], releaseId: v.release });
-    return name === "status" ? { ...status(task), expectedHead: task.expectedHead,
-      candidate: task.commit } : runJob(env, task.view.requestId, "verify");
+    const query = { requestId: v["request-id"], releaseId: v.release };
+    if (name === "verify") return runJob(env, getJob(env, query).view.requestId, "verify");
+    const task = readJobStatus(env, query);
+    return { ...task.view, expectedHead: task.expectedHead, candidate: task.commit };
   }
   if (name === "reconcile") {
     requireState(v.confirm === "no-push-in-flight" && v.repository === site.target.repository,

@@ -29,6 +29,7 @@ blogsite v2 preview close --plan <计划>
 blogsite v2 status --request-id <原请求>
 blogsite v2 verify --request-id <原请求>
 blogsite v2 backup status --release <正式版本>
+blogsite v2 restore rehearse --from <恢复包> --digest <恢复包摘要> --release <发布版本>
 正式交付、接管、核验和应急恢复见 docs/publisher-v2.md。工具不读取私人 Vault。`;
 
 async function main(command: string, args: string[]) {

@@ -1,8 +1,11 @@
-import { realpath } from "node:fs/promises";
+import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { isPathInside } from "../../scripts/utils/path";
 import { outsideLibrary } from "../files";
+import { buildPreview } from "../preview";
+import { ensure } from "../protocol";
+import { initialize, plan } from "../workspace";
 import { BackupError, createBackup, planBackupRetention, type ResticConfig, type RetentionRelease } from "./backup";
 import { requireBackup, validateResticConfig } from "./backup-restic";
 import { type Journal, type Site } from "./journal";
@@ -201,12 +204,36 @@ async function rescue(values: Values, stdin: AsyncIterable<Buffer>) {
   }
 }
 
+async function rehearse(directory: string, archive: Awaited<ReturnType<typeof verifyRecoveryPackage>>) {
+  await outsideLibrary(tmpdir());
+  const temporary = await mkdtemp(path.join(tmpdir(), "blogsite-rebuild-"));
+  try {
+    const state = path.join(temporary, "state");
+    const source = { dir: path.join(directory, "content"), sha256: archive.files["content/snapshot.json"] };
+    const baseline = await initialize(state, source);
+    const draft = await plan(state);
+    const { snapshotDigest, releaseId, artifactDigest } = archive.receipt;
+    ensure(baseline.origin === "import" && draft.intent === "site" && draft.baseRelease === releaseId &&
+      draft.baseDigest === snapshotDigest && draft.candidateDigest === snapshotDigest, "BASE_MISMATCH");
+    const { result } = await buildPreview(state, draft.planId, draft.inputDigest);
+    ensure(result.artifactDigest === artifactDigest, "SOURCE_CHANGED");
+    return { rebuilt: true, onlineVerified: false, externalEffects: false,
+      staticFiles: Object.keys(archive.artifact.hashes).length, directories: baseline.directories.length,
+      unlisted: baseline.pages.filter(page => page.visibility === "unlisted").length };
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+}
+
 export async function recoveryCommand(action: string, values: Values, stdin: AsyncIterable<Buffer> = process.stdin) {
   if (action === "rescue") return rescue(values, stdin);
   if (action === "inspect") args(values, ["from"]);
   else if (action === "prepare") args(values, ["from", "out", "digest"]);
   else if (action === "verify") args(values, ["from", "digest"]);
-  else throw new BackupError("BACKUP_CONFLICT");
+  else if (action === "rehearse") {
+    args(values, ["from", "digest", "release"]);
+    requireBackup(gitId.test(values.release!), "BACKUP_CONFLICT");
+  } else throw new BackupError("BACKUP_CONFLICT");
   if (values.digest !== undefined) requireBackup(sha.test(values.digest), "BACKUP_CONFLICT");
 
   const from = values.from!;
@@ -216,7 +243,9 @@ export async function recoveryCommand(action: string, values: Values, stdin: Asy
       ? await prepareRecoveryPackage(from, values.out!, values.digest!)
       : await verifyRecoveryPackage(from, values.digest!);
   const { receipt, evidence } = recovered;
+  if (action === "rehearse") requireBackup(receipt.releaseId === values.release, "BACKUP_CONFLICT");
   return {
+    ...(action === "rehearse" ? await rehearse(from, recovered) : {}),
     packageVersion: recovered.packageVersion,
     recoveryDigest: recovered.recoveryDigest,
     releaseId: receipt.releaseId,

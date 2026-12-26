@@ -13,6 +13,7 @@ import {
 import { lockedBackup } from "../publisher/v2/backup-lock";
 import { backupAccount, backupCommand, backupForSite, recoveryCommand } from "../publisher/v2/backup-commands";
 import { Journal, type Site } from "../publisher/v2/journal";
+import { backupRelease, recoveredJob, type Runtime } from "../publisher/v2/jobs";
 import type { RecoveryInput } from "../publisher/v2/ports";
 import { createRecoveryPackage, prepareRecoveryPackage, verifyRecoveryPackage } from "../publisher/v2/recovery";
 
@@ -144,6 +145,52 @@ test("恢复包固定完整公开快照和真实发布标识，空白恢复不�
   assert.equal(await readFile(path.join(restored, "artifact/public/index.html"), "utf8"), "<main>Synthetic site</main>");
   await assert.rejects(prepareRecoveryPackage(input.output, restored, created.recoveryDigest));
   await assert.rejects(prepareRecoveryPackage(input.output, path.join(dir, "other"), "f".repeat(64)));
+});
+
+test("离线重建必须同时指定已核对的发布版本与恢复包摘要", async (t) => {
+  const dir = await temporary(t);
+  const input = await fixture(dir);
+  const { recoveryDigest: digest } = await createRecoveryPackage(input);
+  const from = input.output;
+  for (const args of [{ from, digest }, { from, release }, { from, release: parent, digest },
+    { from, release, digest, out: dir }]) {
+    await assert.rejects(recoveryCommand("rehearse", args), { code: "BACKUP_CONFLICT" });
+  }
+  await assert.rejects(recoveryCommand("rehearse", { from, release, digest: "0".repeat(64) }),
+    { code: "BASE_MISMATCH" });
+});
+
+test("已保存的异地备份复查失败会报告错误，保留原核验事实及发布基准", { skip: !lockSupported }, async (t) => {
+  const directory = await temporary(t);
+  const input = await fixture(directory);
+  const archive = await createRecoveryPackage(input);
+  const { siteId, snapshotDigest, artifactDigest } = archive.receipt;
+  const base = { releaseId: release, snapshotDigest, artifactDigest, builderDigest: archive.build.builderDigest,
+    recoveryDigest: archive.recoveryDigest };
+  const job = recoveredJob({ ...archive.receipt, backup: { local: "saved", ecs: "saved" } }, base, archive.build.sourceCommit);
+  const journal = new Journal(path.join(directory, "journal.sqlite"));
+  t.after(() => journal.close());
+  const repo = path.join(directory, "repo");
+  await mkdir(repo);
+  await mkdir(path.join(directory, "releases"));
+  await prepareRecoveryPackage(input.output, path.join(directory, "releases", release), archive.recoveryDigest);
+  const site: Site = { siteId, target, mode: "rehearsal", sourceCommit: archive.build.sourceCommit, enabled: false,
+    backup: { executable: "/usr/bin/false", location: { kind: "local", path: repo } } };
+  journal.adopt(base, job, site);
+  const env: Runtime = { site, directory, journal,
+    credentials: {
+      async get() { return "unavailable-repository"; },
+      async set() { assert.fail("write credentials"); },
+      async delete() { assert.fail("delete credentials"); },
+    },
+    async stillAuthorized() { assert.fail("use a device"); },
+    async delivery() { assert.fail("contact Pages"); },
+  };
+  const before = journal.find({ releaseId: release });
+  await assert.rejects(backupRelease(env, release, "recheck"), { code: "BACKUP_UNAVAILABLE" });
+  assert.deepEqual(journal.find({ releaseId: release }), before);
+  assert.deepEqual(journal.base(), base);
+  assert.equal((await backupForSite(env).status(siteId, release))?.state, "failed");
 });
 
 test("接管时没有变更页，恢复检查、预备和验证仍报告完整快照页数", async (t) => {
@@ -339,6 +386,25 @@ process.stdout.write("[]");
     siteId: input.receipt.siteId, releaseId: release, requestId: "trial-in-production",
     recoveryDir: input.output, recoveryDigest: created.recoveryDigest,
   }), { code: "BACKUP_CONFLICT" });
+
+  // A snapshot with live evidence still belongs to one specific Pages target.
+  const foreign = await createRecoveryPackage({
+    ...input, output: path.join(dir, "other-target"), warnings: [],
+    deployment: { ...input.deployment, id: 1, runId: 1 },
+    online: [
+      ...input.online,
+      ...Object.entries(input.hashes).filter(([name]) => name !== ".nojekyll")
+        .map(([name, sha256]) => ({ route: "/" + name, status: 200 as const, sha256 })),
+    ],
+  });
+  let credentialsRead = false;
+  const archive = createBackup({ ...config, password: async () => { credentialsRead = true; return password; } },
+    path.join(dir, "remote-state"));
+  await assert.rejects(archive.retryBackup({
+    siteId: foreign.receipt.siteId, releaseId: release, requestId: "foreign-target",
+    recoveryDir: path.join(dir, "other-target"), recoveryDigest: foreign.recoveryDigest,
+  }), { code: "BACKUP_CONFLICT" });
+  assert.equal(credentialsRead, false);
 });
 
 test("维护入口保存私有演练配置，恢复核验公开有限摘要", async (t) => {

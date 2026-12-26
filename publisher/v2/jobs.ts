@@ -4,7 +4,7 @@ import path from "node:path";
 import { stage, writeJson } from "../files";
 import { digest, ensure } from "../protocol";
 import { loadBundle, saveBundle } from "../snapshot";
-import { alive, type Base, type Job, checkTime, Refused, requireState, safeCode } from "./journal";
+import { alive, type Base, type Job, checkTime, Fault, Refused, requireState, safeCode, visibleRevision } from "./journal";
 import { deliveryInput, type Environment, lookup, packagePath, statePath } from "./plans";
 import type { Confirmation, DeliveryInput, Evidence, FrozenPlan, JobView, Receipt, ReceiptPage } from "./ports";
 import { createRecoveryPackage, verifyRecoveryPackage } from "./recovery";
@@ -16,18 +16,28 @@ export interface Runtime extends Environment {
   credentials: CredentialStore;
   stillAuthorized(clientId: string): Promise<boolean>;
 }
-export function getJob(env: Environment, query: { requestId?: string; jobId?: string; releaseId?: string }) {
+type JobQuery = { requestId?: string; jobId?: string; releaseId?: string };
+
+export function getJob(env: Environment, query: JobQuery) {
   const job = env.journal.find(query);
   requireState(job && job.view.siteId === env.site.siteId, "REQUEST_NOT_FOUND");
   return job;
 }
-export function status(job: Job) {
-  const v = job.view;
-  if (v.outcome === "running" && !alive(job.worker ?? job.launcher, job.ownerStarted)) {
-    return { ...v, revision: v.revision + 1, outcome: "needsAttention", problem: { code: "WORKER_INTERRUPTED" },
-      allowedActions: ["status", "verify"] };
+export function readJobStatus(env: Environment, query: JobQuery): Job {
+  let job = getJob(env, query);
+  while (job.view.outcome === "running") {
+    const revision = visibleRevision(job);
+    if (revision === job.view.revision) return job;
+    // The worker can finish between the SELECT and the liveness check.
+    // A newer row has its own owner and must be evaluated on its own terms.
+    const current = getJob(env, { jobId: job.view.jobId });
+    if (current.view.revision === job.view.revision) {
+      return { ...current, view: { ...current.view, revision, outcome: "needsAttention",
+        problem: { code: "WORKER_INTERRUPTED" }, allowedActions: ["status", "verify"] } };
+    }
+    job = current;
   }
-  return v;
+  return job;
 }
 
 // Maintenance only. Absence from one read is never interpreted as a failed
@@ -202,7 +212,13 @@ export async function backupRelease(env: Runtime, releaseId: string, requestId: 
   const result = await backup.retryBackup({ siteId: env.site.siteId, releaseId, requestId, recoveryDir,
     recoveryDigest: job.recoveryDigest }).then(() => undefined, safeCode);
   const latest = getJob(env, { releaseId });
-  if (result === "BACKUP_BUSY" || (!result && latest.view.backup.ecs === "saved")) return latest.view;
+  // A subsequent read error belongs to the transfer record, not the
+  // already verified receipt. Report it to the caller without rewriting history.
+  if (latest.view.backup.ecs === "saved") {
+    if (result) throw new Fault(result);
+    return latest.view;
+  }
+  if (result === "BACKUP_BUSY") return latest.view;
   const view = latest.view;
   view.backup.ecs = result ? "failed" : "saved";
   view.receipt!.backup = view.backup;
@@ -267,9 +283,13 @@ export async function runJob(env: Runtime, req: string, action: "release" | "ver
     v.pushState = "confirmed";
     v.outcome = "running";
     delete v.problem;
-    v.stage = "pushed";
-    journal.update(job, true);
-    v.stage = "deploying";
+    // Recheck deployment on each attempt without moving the recorded stage
+    // backwards if a previous check already reached visitor verification.
+    if (v.stage !== "deploying" && v.stage !== "verifying") {
+      v.stage = "pushed";
+      journal.update(job, true);
+      v.stage = "deploying";
+    }
     journal.update(job, true);
     const proof = await port.verify(job.commit, input, () => {
       v.stage = "verifying";
