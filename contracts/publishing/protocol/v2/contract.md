@@ -31,6 +31,8 @@ describe 在未配对时只公开版本、限制和能力。绑定由本机维�
 
 stage 表示 accepted、preparing、pushing、pushed、deploying、verifying、verified。outcome 表示 running、completed、failed、needsAttention、cancelled。pushState 为 notStarted、unknown、confirmed、notApplied。只有 verified 和可信回执可登记已上线。已完成事实不可改写，补充证据按 revision 递增。异地备份状态独立。retryBackup 仅按 releaseId 和独立请求号补传已核验版本，不能重新构建、推送或改变网站。导入及恢复不恢复设备配对或执行旧命令。
 
+备份策略由维护者在 Publisher 上选择。`describe.capabilities` 声明实现支持的操作，具体任务还受 `allowedActions` 和站点当前策略约束。受理时未启用异地备份的版本，核验成功后返回 `backup.local = saved`、`backup.ecs = notConfigured`。此时不提供 `retryBackup`。旧版本即使列出该动作，消费端也不应发起补传。已有成功回执的 `saved` 描述历史事实，不能据此推断当前策略。
+
 | 情形 | 消费端动作 |
 | --- | --- |
 | INVALID_REQUEST、UNSAFE_INPUT、ASSET_MISMATCH | 在来源端核对获准内容，禁止盲目重交 |
@@ -39,7 +41,9 @@ stage 表示 accepted、preparing、pushing、pushed、deploying、verifying、v
 | REQUEST_CONFLICT、PLAN_ALREADY_ACCEPTED、TARGET_BUSY | 查原任务，不能更换请求号重复交付 |
 | REQUEST_NOT_FOUND、WORKER_INTERRUPTED、DELIVERY_PUSH_UNKNOWN | 保留确认记录，按已知提交和原请求对账 |
 | 部署、HTTP 或浏览器证据不足 | 保持原已核验基准，只查证同一交付 |
-| 已核验且异地备份待处理 | 补记上线事实，按已有版本单独补传 |
+| 已核验且异地备份未启用 | 正常登记上线和本机保存，不提示补传 |
+| 已核验且异地备份待处理 | 补记上线事实，按任务允许的操作对同一版本单独补传 |
+| BACKUP_DISABLED、BACKUP_NOT_ALLOWED | 停止本次补传，保留既有上线与备份事实 |
 
 只有通过鉴权的 release 在持久化拒绝记录后，才能在错误响应中附加 rejection。它必须包含 accepted 为 false、原 requestId、planId、inputDigest 与 artifactDigest。客户端核对这四个字段和错误码白名单相符后，可将这次请求记为未受理并重新制定计划。该请求号不能再次用于交付。已经受理的任务始终按原任务查询。超时、冲突、响应不完整和单独查无记录都不能解除未决状态。
 

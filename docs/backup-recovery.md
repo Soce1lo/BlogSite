@@ -2,7 +2,30 @@
 
 备份以实际 `gh-pages` 提交为版本标识。线上核验完成后，Publisher 将完整公开内容、冻结静态产物、构建摘要、限定字段的回执和部署及线上核验证据存入恢复包。清单绑定每个文件的 SHA-256。异地状态在回执中独立记录。公开快照包含获准发布的未列出页面，恢复包和导出目录应由维护者私下保管。
 
-## 准备独立仓库
+## 只保留本机快照
+
+新站点默认只在本机保存。已配置的站点升级后继续沿用原策略。用 `blogsite v2 backup policy` 核对当前目标的策略。`policy` 为 `local-only` 时不自动传输，为 `automatic` 时自动传输。`configured` 表示是否保有仓库绑定，`deliveryEnabled` 表示 GitHub 交付是否已启用。两项互相独立。
+
+确认目标和本机恢复包后，按授权停用异地传输。切换不会更改设备、凭据、站点版本、已完成回执、历史快照或 GitHub 交付授权。请勿用 `blogsite v2 disable` 代替下列命令，该命令会停用站点交付。
+
+```sh
+repository=Soce1lo/BlogSite
+base_url=https://soce1lo.github.io/BlogSite/
+blogsite v2 backup policy
+blogsite v2 backup disable --repository "$repository" --base-url "$base_url"
+blogsite v2 backup policy
+blogsite v2 backup status --release "$release_id"
+```
+
+确认策略为 `local-only`，交付开关与切换前一致。`backup status` 只查询本机记录。历史 `saved` 保持原样。此后受理的批次核验成功时，`local` 为 `saved`，`ecs` 为 `notConfigured`，不会创建待补传任务。此时可直接从本机 `publisher-v2/releases/<发布提交>` 进行下文的 `restore verify` 和 `restore rehearse`。只保存在本机的版本随整机丢失可能无法完整重建，`gh-pages` 仅含静态文件。
+
+遇到 `TARGET_BUSY`、`MAINTENANCE_BUSY` 或 `BACKUP_BUSY` 时先查原任务和传输记录。中断的异地传输须在原策略下核对，必要时经授权对原版本补传。不要删除任务、锁或历史记录。切换只作用于本站，重复指定当前策略不会产生新任务。
+
+停用已绑定仓库后，`configure` 和依赖远端的 `retry`、`list`、`verify`、`check`、`retention`、`export` 均被拒绝。仍可用独立的只读身份按下文的 `restore rescue` 导出历史快照。只有明确决定恢复自动备份时才执行 `blogsite v2 backup enable --repository "$repository" --base-url "$base_url"`。该操作仅恢复原绑定，不探测远端，也不追补旧版。重新核对 `backup policy`，需要验证仓库时另行使用 `backup check`。补传停用期间的个别版本需要维护者另行指定版本和新请求号。
+
+## 可选的独立仓库
+
+首次 `backup configure` 会启用自动传输，需先确认本站没有在途任务。已停用的绑定只能通过 `backup enable` 恢复。请求号遵循[协议标识符](../contracts/publishing/protocol/v1/schema.json)约定，首字符为英文字母或数字，后续仅允许英文字母、数字、下划线和短横线，合计最多 80 个字符。无效请求号不会改变回执。
 
 1. 在备份主机为正式站配置专属 SFTP 账户、独立目录和 SFTP 子系统访问。正式仓库路径以 `/production` 结尾，GitHub Pages 试验站使用独立的 `/trial` 仓库。分别保管访问权限和密码。
 2. 从主机管理端通过独立渠道取得并记录 Ed25519 主机公钥。为 Publisher 准备专属 SSH 身份文件，文件权限设为 `0600`。Publisher 根据固定公钥严格校验主机，SSH 身份和主机公钥在维护配置中指定。

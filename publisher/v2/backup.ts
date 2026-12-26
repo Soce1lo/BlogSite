@@ -52,8 +52,8 @@ export type BackupStatus = SavedBackup | {
 type BackupIdentity = Pick<BackupInput, "releaseId" | "recoveryDigest">;
 type Runner = ReturnType<typeof restic>;
 
-function siteOk(siteId: string) {
-  requireBackup(id.test(siteId), "BACKUP_CONFLICT");
+export function validateBackupId(value: string) {
+  requireBackup(id.test(value), "BACKUP_CONFLICT");
 }
 
 function validatePackageId(identity: BackupIdentity) {
@@ -162,7 +162,7 @@ async function privateDir(dir: string, create: boolean) {
 }
 
 async function metadataDir(stateDir: string, profile: string, siteId: string, create: boolean) {
-  siteOk(siteId);
+  validateBackupId(siteId);
   requireBackup(path.isAbsolute(stateDir), "BACKUP_CONFIG");
   const dir = await realpath(path.dirname(stateDir));
   await outsideLibrary(dir);
@@ -229,14 +229,14 @@ export function createBackup(config: ResticConfig, stateDir?: string, scope?: { 
   const profile = config.location.kind === "sftp" ? config.location.profile : "test";
 
   async function list(siteId: string) {
-    siteOk(siteId);
+    validateBackupId(siteId);
     requireBackup(!scope || scope.siteId === siteId, "BACKUP_CONFLICT");
     const stdout = await run(["--json", "snapshots", "--tag", tags(siteId, profile).join(",")]);
     return snapshotsFrom(stdout, siteId, profile).sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
   }
 
   async function selectedSnapshot(siteId: string, snapshotId: string, expectedDigest?: string) {
-    siteOk(siteId);
+    validateBackupId(siteId);
     requireBackup(sha.test(snapshotId) && (!expectedDigest || sha.test(expectedDigest)), "BACKUP_CONFLICT");
     requireBackup(!scope || scope.siteId === siteId, "BACKUP_CONFLICT");
     const matches = stateDir
@@ -334,8 +334,8 @@ export function createBackup(config: ResticConfig, stateDir?: string, scope?: { 
   async function retryBackup(input: BackupInput): Promise<SavedBackup> {
     requireBackup(stateDir, "BACKUP_CONFIG");
     validatePackageId(input);
-    siteOk(input.siteId);
-    requireBackup(id.test(input.requestId), "BACKUP_CONFLICT");
+    validateBackupId(input.siteId);
+    validateBackupId(input.requestId);
     const verified = await archiveInfo(input.recoveryDir, input.recoveryDigest);
     requireBackup(verified.receipt.siteId === input.siteId && verified.receipt.releaseId === input.releaseId, "BACKUP_CONFLICT");
     enforceProfile(verified);
@@ -425,7 +425,8 @@ export function planBackupRetention({ releases, important }: { releases: Retenti
       reasons.push("year");
     }
     if (marked.has(release.releaseId)) reasons.push("important");
-    if (release.backup !== "saved") reasons.push("unbacked");
+    if (release.backup === "notConfigured") reasons.push("local-only");
+    else if (release.backup !== "saved") reasons.push("unbacked");
     if (reasons.length) keep.push({ releaseId: release.releaseId, reasons });
     else candidates.push(release.releaseId);
   }

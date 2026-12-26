@@ -71,6 +71,10 @@ test("v2 不把设备凭据写入交接包，拒绝越界字段、旧协议和�
     message: "请对账", routes: [] };
   assert.ok(reply(failure), JSON.stringify(reply.errors));
   assert.equal(reply({ ...failure, auth }), false);
+  assert.ok(reply({ ...failure, operation: "retryBackup", code: "BACKUP_DISABLED" }));
+  const backup = ajv.compile(responses.$defs.backup);
+  assert.ok(backup({ local: "saved", ecs: "notConfigured" }));
+  assert.equal(backup({ local: "saved", ecs: "disabled" }), false);
   const { requestId, planId, inputDigest, artifactDigest } = confirmation;
   const rejection = { requestId, planId, inputDigest, artifactDigest, accepted: false };
   const denied = { ...failure, operation: "release", code: "CONFIRMATION_EXPIRED", rejection };

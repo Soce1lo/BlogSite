@@ -8,7 +8,7 @@ import { ensure } from "../protocol";
 import { initialize, plan } from "../workspace";
 import { BackupError, createBackup, planBackupRetention, type ResticConfig, type RetentionRelease } from "./backup";
 import { requireBackup, validateResticConfig } from "./backup-restic";
-import { type Journal, type Site } from "./journal";
+import { requireState, type Journal, type Site } from "./journal";
 import { readPrivateFile, type CredentialStore } from "./private-store";
 import { inspectRecoveryPackage, prepareRecoveryPackage, verifyRecoveryPackage } from "./recovery";
 
@@ -102,10 +102,38 @@ export function backupForSite({ site, directory, credentials }: Pick<BackupConte
 
 export const backupAccount = (site: Pick<Site, "mode" | "siteId">) => "backup:" + site.mode + ":" + site.siteId;
 
+function policy(site: Site) {
+  return {
+    policy: site.backup ? "automatic" : "local-only",
+    configured: !!(site.backup ?? site.pausedBackup),
+    deliveryEnabled: site.enabled, siteId: site.siteId, mode: site.mode,
+  };
+}
+
 export async function backupCommand(action: string, values: Values, context: BackupContext) {
   const { site, journal } = context;
+  if (action === "policy") {
+    args(values, []);
+    return policy(journal.site() ?? site);
+  }
+  if (action === "enable" || action === "disable") {
+    args(values, ["repository", "base-url"]);
+    requireState(values.repository === site.target.repository && values["base-url"] === site.target.baseUrl,
+      "TARGET_MISMATCH");
+    const current = await journal.setBackupEnabled(action === "enable", async active => {
+      // A previous installer or an interrupted retry may have left a transfer
+      // in progress even though the published receipt already says "saved".
+      const backup = backupForSite({ ...context, site: active });
+      for (const job of journal.releases()) {
+        const transfer = await backup.status(active.siteId, job.view.receipt!.releaseId);
+        requireState(transfer?.state !== "pending", "BACKUP_BUSY");
+      }
+    });
+    return policy(current);
+  }
   if (action === "configure") {
     args(values, ["config"]);
+    requireState(!site.pausedBackup, "BACKUP_DISABLED");
     const backup = await loadConfig(values.config!, site.mode);
     journal.configure({ ...site, backup });
     return { state: "configured", siteId: site.siteId, mode: site.mode };
@@ -116,10 +144,21 @@ export async function backupCommand(action: string, values: Values, context: Bac
     requireBackup(gitId.test(releaseId), "BACKUP_CONFLICT");
     const job = journal.find({ releaseId });
     requireBackup(job?.view.receipt, "BACKUP_MISSING");
-    const transfer = site.backup ? await backupForSite(context).status(site.siteId, releaseId) : null;
+    // Status is a local read, including transfers made before the policy changed.
+    const config = site.backup ?? site.pausedBackup;
+    const transfer = config ? await backupForSite({ ...context, site: { ...site, backup: config } })
+      .status(site.siteId, releaseId) : null;
     return { releaseId, local: job.view.backup.local, ecs: job.view.backup.ecs, transfer };
   }
 
+  if (action === "retention" && !site.backup && !site.pausedBackup) {
+    return remoteCommand(action, values, context);
+  }
+  return journal.useBackup(current => remoteCommand(action, values, { ...context, site: current }));
+}
+
+async function remoteCommand(action: string, values: Values, context: BackupContext) {
+  const { site, journal } = context;
   if (action === "retention") {
     args(values, [], ["important"]);
     const named = values.important?.split(",") ?? [];
