@@ -82,10 +82,11 @@ export async function supervise(project, driver, exercise, options = {}) {
   const lifecycle = options.lifecycle ?? process;
   const signals = ["SIGINT", "SIGTERM", "SIGHUP"];
   const monitor = async () => {
-    const { live, rss, cpu, uncertain } = await tree.sample();
+    const { live, count, rss, cpu, uncertain } = await tree.sample();
+    if (!live.has(host.pid)) tree.missingRoot();
     if (uncertain || !live.has(host.pid)) return stop("DESKTOP_OWNER_LOST");
     highCpu = cpu > cfg.maxCpu ? highCpu + 1 : 0;
-    if (rss > cfg.maxRssKiB || highCpu >= 3 || live.size > cfg.maxProcesses) stop("DESKTOP_RESOURCE_LIMIT");
+    if (rss > cfg.maxRssKiB || highCpu >= 3 || count > cfg.maxProcesses) stop("DESKTOP_RESOURCE_LIMIT");
   };
   for (const signal of signals) lifecycle.on(signal, interrupted);
   options.signal?.addEventListener("abort", expired, { once: true });

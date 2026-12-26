@@ -40,6 +40,8 @@ test("锁定的 Playwright 客户端只与内存替身握手，启动、退出�
     assert.equal(args.includes("--remote-debugging-pipe"), true);
     assert.equal(args.includes("--use-mock-keychain"), true);
     assert.equal(args.includes("--password-store=basic"), true);
+    assert.equal(args.filter(arg => arg === "--disable-updater-scheduler").length, 1);
+    assert.ok(args.includes("--disable-component-update") && args.includes("--disable-background-networking"));
     assert.ok(!args.some(arg => /remote-debugging-port|--no-sandbox|--disable-gpu|obsidian/iu.test(arg)));
     return child;
   };

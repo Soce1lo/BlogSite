@@ -16,6 +16,12 @@
 
 同目录中每次使用新的运行号。按运行号查阅 `.start.json`、`.tree.json`、`.stop.json`、`.exit-tree.json` 和 `.result.json`。从进程创建起监听异常。首次严重错误先写停止原因和阶段。启动树和结束树独立保存，结束摘要记录两份证据的散列和数量、资源峰值、子树退出与管道关闭结果。控制命令只走继承的进程管道，不开放调试端口。进程身份摘要结合 PID、启动时间、进程组和执行路径。避免记录原始 stderr、凭据、私人路径、网站正文和调试地址。宿主启动失败可能还没有进程树记录。
 
+结束树列出本轮累计登记的身份。判断是否退出还要看 `treeExited`、`controlReleased` 和 `cleaned`。发生身份疑点时另查 `.observation.json` 的首个分类与 PID。区分监督进程失联、浏览器根进程缺席、身份变化、未知同组成员和采样信息不足。旧记录可能没有这个文件。
+
+macOS 的 [ps 实现](https://github.com/apple-oss-distributions/adv_cmds/blob/main/ps/print.c) 在命令路径不可读时会返回括号包裹的短名，僵尸进程可显示为 `<defunct>`。监督器对短名仅补采一次进程表，间隔 20 毫秒。复核同一出生时间、进程组和可确认的父链或已登记的完整身份后，才将它作为受管成员。待收割项须等到实际消失，不能向它发信号或据它接管后代。补采前后的资源峰值都参与检查。持续缺少身份、身份冲突或成员归属不明时保持阻塞。补采不会再次启动浏览器。
+
+Chromium 的[更新调度器](https://github.com/chromium/chromium/blob/main/chrome/browser/updater/scheduler.cc)在启动 19 秒后安排第一次任务，macOS 的[调度入口](https://github.com/chromium/chromium/blob/main/chrome/browser/updater/scheduler_mac.cc)会检查更新器。受管验收实例用[专用启动开关](https://github.com/chromium/chromium/blob/main/chrome/common/chrome_switches.h) `--disable-updater-scheduler` 阻止这项独立任务，保留沙盒、进程采样和故障停止。日常浏览器设置不变。不能通过排除某个进程名解决归属疑点。
+
 ## 停止及回收
 
 - 一轮只发起一次启动。启动限时 18 秒，连接 7 秒，页面核验 100 秒。每秒采样一次。受管子树合计 RSS 超过 2 GiB、超过 32 个进程，或连续三次 CPU 合计超过 300% 时停止。这些是验收保护阈值，不能用于诊断系统故障。

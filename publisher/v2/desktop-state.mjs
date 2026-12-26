@@ -96,6 +96,7 @@ function ledger(root, id) {
   return {
     start: path.join(root, id + ".start.json"),
     stop: path.join(root, id + ".stop.json"),
+    observation: path.join(root, id + ".observation.json"),
     launch: path.join(root, id + ".tree.json"),
     end: path.join(root, id + ".exit-tree.json"),
     result: path.join(root, id + ".result.json"),
@@ -281,7 +282,7 @@ export async function claimDesktop(project, root = desktopRoot()) {
       treeIdentities(processes, owner);
       await save(files.launch, { runId, processes }, treeLimit);
     },
-    async finish({ reason, cleaned, processes, peakRssKiB = null, peakCpu = null,
+    async finish({ reason, cleaned, processes, observation, peakRssKiB = null, peakCpu = null,
       treeExited = false, controlReleased = false }) {
       if (!matches(reasonPattern, reason) || typeof cleaned !== "boolean" || typeof treeExited !== "boolean" ||
           typeof controlReleased !== "boolean" || (peakRssKiB !== null && !finiteNonnegative(peakRssKiB)) ||
@@ -297,6 +298,11 @@ export async function claimDesktop(project, root = desktopRoot()) {
         const identities = treeIdentities(processes, owner);
         const bytes = await save(files.end, { runId, processes }, treeLimit);
         end = { identities, summary: treeSummary(bytes, identities.size) };
+      }
+      if (observation) {
+        if (!positiveInteger(observation.pid) || !["identity-changed", "unknown-group", "unresolved",
+          "root-missing", "signal-failed"].includes(observation.kind)) throw invalid();
+        await save(files.observation, { runId, kind: observation.kind, pid: observation.pid });
       }
       const endedAt = new Date().toISOString();
       if (endedAt < (stop?.stoppedAt ?? owner.startedAt)) throw invalid();

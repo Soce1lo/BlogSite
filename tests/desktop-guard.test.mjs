@@ -348,3 +348,156 @@ test("总核验截止时间终止浏览器检查，退出证据写好后才返�
   assert.equal(record.cleaned, true);
   assert.equal(record.reason, "DESKTOP_TIMEOUT");
 });
+
+test("最后一次采样中已退出待收割的 Helper 丢失命令名，必须等到 PID 消失才签发退出证明", async t => {
+  const root = await state(t);
+  const f = fixture();
+  let samples = 0;
+  f.driver.snapshot = async () => {
+    const current = new Map(f.table);
+    if (++samples === 2 || samples === 3) {
+      current.set(f.child, { ...row(f.child, f.owner, f.owner, "defunct"), state: "Z" });
+    }
+    return current;
+  };
+  f.host.close = async () => f.table.clear();
+  await supervise("blogsite", f.driver, async () => 54, { ...tick, testRoot: root, pollMs: 1000 });
+  assert.ok(samples >= 4);
+  assert.deepEqual(f.sent, []);
+  assert.equal((await desktopStatus(root)).state, "idle");
+});
+
+test("复现短命 Helper 的 ps 回退名，只有完整路径可登记，关闭前恢复真实命令不误报失联", async t => {
+  const f = fixture(), root = await state(t);
+  const full = f.table.get(f.child);
+  f.table.set(f.child, { ...row(f.child, f.owner, f.owner, "(Test Helper)"), incomplete: true });
+  let n = 0;
+  f.driver.snapshot = async () => {
+    if (++n === 2) f.table.set(f.child, full);
+    return new Map(f.table);
+  };
+  f.host.close = async () => f.table.clear();
+  assert.equal(await supervise("blogsite", f.driver, async () => 54,
+    { ...tick, testRoot: root, pollMs: 1000 }), 54);
+  const end = (await readdir(root)).find(file => file.endsWith(".exit-tree.json"));
+  const { processes } = JSON.parse(await readFile(path.join(root, end)));
+  assert.equal(processes.find(proc => proc.pid === f.child).identity, full.identity);
+  assert.deepEqual(f.sent, []);
+  assert.equal((await desktopStatus(root)).state, "idle");
+});
+
+test("完整身份不能被临时短名替换，复用 PID、错误组与未知成员都保持冻结", async t => {
+  for (const mode of ["reuse", "group", "path", "unknown", "missing"]) {
+    const root = await state(t), f = fixture();
+    f.host.close = async () => f.table.clear();
+    let n = 0;
+    f.driver.snapshot = async () => {
+      const snapshot = new Map(f.table);
+      if (++n < 2 || !snapshot.has(f.owner)) return snapshot;
+      if (mode === "unknown") snapshot.set(f.stranger, row(f.stranger, 1, f.owner));
+      else {
+        const next = row(f.child, f.owner, f.owner, "other");
+        if (mode === "reuse") next.birth = "Mon Dec 21 12:00:01 2026";
+        if (mode === "group") next.group++;
+        if (mode !== "path") next.incomplete = true;
+        snapshot.set(f.child, next);
+      }
+      return snapshot;
+    };
+    await assert.rejects(supervise("blogsite", f.driver, async () => 54,
+      { ...tick, testRoot: root, pollMs: 1000 }), { code: "DESKTOP_OWNER_LOST" });
+    const status = await desktopStatus(root);
+    assert.equal(status.cleaned, false);
+    assert.deepEqual(f.sent, []);
+    const detail = JSON.parse(await readFile(path.join(root, status.runId + ".observation.json")));
+    assert.equal(detail.pid, mode === "unknown" ? f.stranger : f.child);
+    assert.equal(detail.kind, mode === "unknown" ? "unknown-group" : mode === "missing" ? "unresolved" : "identity-changed");
+  }
+});
+
+test("短名父进程的独立组后代即使随后改挂也不能漏记放行", async () => {
+  const f = fixture();
+  const orphan = row(f.child + 10, f.child, f.child + 10);
+  f.table.set(orphan.pid, orphan);
+  f.table.get(f.child).incomplete = true;
+  let probes = 0;
+  f.driver.snapshot = async () => {
+    if (++probes >= 2) {
+      f.table.delete(f.child);
+      orphan.parent = 1;
+    }
+    return new Map(f.table);
+  };
+  const tree = processTree(f.owner, f.driver.snapshot, f.driver.signal);
+  await tree.sample();
+  f.table.delete(f.owner);
+  assert.equal(await tree.reap(5), false);
+  assert.deepEqual(tree.stats().observation, { kind: "unresolved", pid: orphan.pid });
+  assert.deepEqual(f.sent, []);
+});
+
+test("补采前的进程数量超限不能因第二次采样减少而放行", async t => {
+  const root = await state(t), f = fixture();
+  let n = 0;
+  f.driver.snapshot = async () => {
+    const table = new Map(f.table);
+    if (++n === 1) table.set(f.child + 10, { ...row(f.child + 10, f.owner, f.owner), incomplete: true });
+    return table;
+  };
+  f.host.close = async () => f.table.clear();
+  await assert.rejects(supervise("blogsite", f.driver, async () => 54,
+    { ...tick, maxProcesses: 2, testRoot: root }), { code: "DESKTOP_RESOURCE_LIMIT" });
+  assert.equal(f.driver.launches, 1);
+  assert.deepEqual(f.sent, []);
+});
+
+test("待收割子进程一直存在时保持阻塞，不能向它发送回收信号", async () => {
+  const f = fixture(), tree = processTree(f.owner, f.driver.snapshot, f.driver.signal);
+  await tree.sample();
+  f.table.delete(f.owner);
+  Object.assign(f.table.get(f.child), { state: "Z+", incomplete: true, parent: 1 });
+  assert.equal(await tree.reap(5), false);
+  assert.deepEqual(f.sent, []);
+});
+
+test("浏览器正常退出后已登记 Helper 的回退名也必须补采，确认消失后才可结束", async () => {
+  const f = fixture();
+  let n = 0;
+  const tree = processTree(f.owner, async () => {
+    const table = new Map(f.table);
+    if (++n === 2) table.set(f.child, { ...row(f.child, 1, f.owner, "(Test Helper)"), incomplete: true });
+    return table;
+  }, f.driver.signal);
+  await tree.sample();
+  f.table.clear();
+  assert.equal(await tree.reap(100), true);
+  assert.ok(n >= 3);
+  assert.deepEqual(f.sent, []);
+});
+
+test("曾经消失的进程再次出现，哪怕秒级身份字段一样也拒绝接管", async () => {
+  const f = fixture(), tree = processTree(f.owner, f.driver.snapshot, f.driver.signal);
+  await tree.sample();
+  const child = f.table.get(f.child);
+  f.table.delete(f.child);
+  await tree.sample();
+  f.table.set(f.child, child);
+  assert.equal((await tree.sample()).uncertain, true);
+  f.table.clear();
+  assert.equal(await tree.reap(10), false);
+  assert.deepEqual(f.sent, []);
+});
+
+test("根进程在回收时状态不确定，即使执行路径相同也不能发信号或释放锁", async t => {
+  const f = fixture(), root = await state(t);
+  const signals = [];
+  f.host.close = async () => {
+    f.table.delete(f.child);
+    Object.assign(f.table.get(f.owner), { state: "?N", incomplete: true });
+  };
+  f.driver.signal = pid => { signals.push(pid); f.table.delete(pid); };
+  await assert.rejects(supervise("blogsite", f.driver, async () => true,
+    { ...tick, testRoot: root, pollMs: 1000 }), { code: "DESKTOP_CLEANUP_UNVERIFIED" });
+  assert.deepEqual(signals, []);
+  assert.equal((await desktopStatus(root)).cleaned, false);
+});

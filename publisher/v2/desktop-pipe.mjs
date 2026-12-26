@@ -72,6 +72,9 @@ export function launchChrome(chromium, home, events, start = spawn) {
     "--headless", "--remote-debugging-pipe", "--enable-automation",
     "--user-data-dir=" + path.join(home, "profile"), "--no-first-run", "--no-default-browser-check",
     "--disable-extensions", "--disable-sync", "--disable-component-update", "--disable-background-networking",
+    // Chrome runs an independent updater scheduler ~19s after launch on macOS.
+    // Only suppress registration in this disposable acceptance instance.
+    "--disable-updater-scheduler",
     "--disable-breakpad", "--disable-crash-reporter", "--use-mock-keychain", "--password-store=basic", "about:blank",
   ], {
     cwd: home, shell: false, detached: true, stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"],

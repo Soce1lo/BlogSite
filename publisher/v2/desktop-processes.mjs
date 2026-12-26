@@ -9,20 +9,31 @@ const exec = promisify(execFile);
 // Only compare OS process identities. Do not request arguments or environments.
 export async function processSnapshot() {
   const { stdout } = await exec("/bin/ps", [
-    "-ww", "-axo", "pid=,ppid=,pgid=,lstart=,rss=,pcpu=,comm=",
+    "-ww", "-axo", "pid=,ppid=,pgid=,lstart=,rss=,pcpu=,state=,comm=",
   ], { timeout: 1800, maxBuffer: 8 << 20, env: { PATH: "/usr/bin:/bin", LC_ALL: "C", LANG: "C" } });
+  return parseProcessSnapshot(stdout);
+}
+
+export function parseProcessSnapshot(stdout) {
   const table = new Map();
   for (const row of stdout.trim().split("\n")) {
     const fields = row.trim().split(/\s+/u);
-    if (fields.length < 11) continue;
+    if (fields.length < 12) throw new DesktopStop("DESKTOP_MONITOR_FAILED");
     const [pid, parent, group] = fields.slice(0, 3).map(Number);
     const birth = fields.slice(3, 8).join(" ");
     const rss = Number(fields[8]), cpu = Number(fields[9]);
-    const executable = fields.slice(10).join(" ");
-    if (pid > 0 && group > 0 && Number.isFinite(rss) && Number.isFinite(cpu) && executable) {
-      const identity = createHash("sha256").update(JSON.stringify([pid, birth, group, executable])).digest("hex");
-      table.set(pid, { pid, parent, group, birth, identity, rss, cpu });
+    const state = fields[10], executable = fields.slice(11).join(" ");
+    if (pid === 0) continue;
+    if (![pid, parent, group].every(Number.isSafeInteger) || pid < 0 || parent < 0 || group < 0 ||
+        !Number.isFinite(rss) || !Number.isFinite(cpu) || !executable || table.has(pid) ||
+        !/^[A-Z?][A-Za-z<>+]*$/u.test(state) || !/^[A-Za-z]{3} [A-Za-z]{3} \d{1,2} \d{2}:\d{2}:\d{2} \d{4}$/u.test(birth)) {
+      throw new DesktopStop("DESKTOP_MONITOR_FAILED");
     }
+    // Darwin ps prints (p_comm) when the executable cannot be read, e.g. during exit.
+    // Neither this abbreviated label nor a zombie marker is an executable identity.
+    const incomplete = state.startsWith("?") || /^\(.*\)$|^<(?:defunct|exiting)>$/u.test(executable);
+    const identity = createHash("sha256").update(JSON.stringify([pid, birth, group, executable])).digest("hex");
+    table.set(pid, { pid, parent, group, birth, identity, rss, cpu, state, incomplete });
   }
   if (!table.has(process.pid)) throw new DesktopStop("DESKTOP_MONITOR_FAILED");
   return table;
@@ -35,55 +46,98 @@ function publicIdentity({ pid, parent, group, birth, identity }) {
 // Record descendants before closing the launcher, including helpers with their
 // own process group. An unrelated process or a reused PID never authorizes a signal.
 export function processTree(rootPid, snapshot = processSnapshot, signal = process.kill) {
-  const known = new Map();
-  let first = true;
-  let uncertain = false;
+  const known = new Map(), provisional = new Map();
+  const zombies = new Set(), departed = new Set();
+  let first = true, observation;
   let peakRssKiB = 0, peakCpu = 0;
-  const sample = async () => {
-    const table = await snapshot();
+  const conflict = (kind, pid) => { observation ??= { kind, pid }; };
+  const inspect = table => {
     const root = table.get(rootPid);
     if (first) {
-      if (!root || root.pid <= 1 || root.parent !== process.pid || root.pid === process.pid) {
-        throw new DesktopStop("DESKTOP_OWNER_UNKNOWN");
-      }
+      if (!root || root.pid <= 1 || root.parent !== process.pid || root.pid === process.pid ||
+          root.incomplete || root.state?.startsWith("Z")) throw new DesktopStop("DESKTOP_OWNER_UNKNOWN");
       known.set(rootPid, publicIdentity(root));
       first = false;
     }
-    const live = new Map();
+    const live = new Map(), waiting = new Map();
+    const hold = proc => {
+      if (proc.state?.startsWith("Z")) zombies.add(proc.pid);
+      waiting.set(proc.pid, proc);
+    };
     for (const [pid, prev] of known) {
       const now = table.get(pid);
-      if (now && now.identity === prev.identity) live.set(pid, now);
-      else if (now) uncertain = true;
+      if (!now) { departed.add(pid); continue; }
+      if (departed.has(pid) || now.birth !== prev.birth || now.group !== prev.group) conflict("identity-changed", pid);
+      else if (pid === rootPid && now.incomplete) conflict("unresolved", pid);
+      else if (pid !== rootPid && (now.incomplete || now.state?.startsWith("Z"))) hold(now);
+      else if (now.identity !== prev.identity || zombies.has(pid) || now.state?.startsWith("Z")) {
+        conflict("identity-changed", pid);
+      } else live.set(pid, now);
+    }
+    for (const [pid, prev] of provisional) {
+      const now = table.get(pid);
+      if (!now) provisional.delete(pid);
+      else if (now.birth !== prev.birth || now.group !== prev.group || now.parent !== prev.parent ||
+          (zombies.has(pid) && !now.state?.startsWith("Z"))) conflict("identity-changed", pid);
     }
     let count;
     do {
       count = live.size;
       for (const proc of table.values()) {
-        if (live.has(proc.pid) || !live.has(proc.parent) || proc.pid <= 1 || proc.pid === process.pid) continue;
-        if (known.has(proc.pid)) { uncertain = true; continue; }
+        if (live.has(proc.pid) || waiting.has(proc.pid) || !live.has(proc.parent) ||
+            proc.pid <= 1 || proc.pid === process.pid || known.has(proc.pid)) continue;
+        const prev = provisional.get(proc.pid);
+        if (prev && (prev.birth !== proc.birth || prev.group !== proc.group || prev.parent !== proc.parent ||
+            (zombies.has(proc.pid) && !proc.state?.startsWith("Z")))) continue;
+        if (proc.incomplete || proc.state?.startsWith("Z")) {
+          provisional.set(proc.pid, proc);
+          hold(proc);
+          continue;
+        }
+        provisional.delete(proc.pid);
         known.set(proc.pid, publicIdentity(proc));
         live.set(proc.pid, proc);
       }
     } while (count !== live.size);
-    // A surviving unobserved member of a dedicated host group requires
-    // operator inspection. It cannot be adopted on the strength of PGID alone.
-    if (known.get(rootPid).group === rootPid) {
-      for (const proc of table.values()) {
-        if (proc.group === rootPid && !live.has(proc.pid)) uncertain = true;
-      }
+    for (const pid of provisional.keys()) if (!waiting.has(pid)) conflict("unresolved", pid);
+    // A dedicated group only supplies a missing-member alarm, never authority to signal.
+    for (const proc of table.values()) {
+      if (live.has(proc.pid) || waiting.has(proc.pid)) continue;
+      // A provisional parent cannot establish ownership of a new child, even
+      // if the latter detaches into its own group before the next snapshot.
+      if (waiting.has(proc.parent)) conflict("unresolved", proc.pid);
+      if (known.get(rootPid).group === rootPid && proc.group === rootPid) conflict("unknown-group", proc.pid);
     }
     let rss = 0, cpu = 0;
-    for (const proc of live.values()) {
+    for (const proc of [...live.values(), ...waiting.values()]) {
       rss += proc.rss;
       cpu += proc.cpu;
     }
     peakRssKiB = Math.max(peakRssKiB, rss);
     peakCpu = Math.max(peakCpu, cpu);
-    return { live, rss, cpu, uncertain };
+    return { live, waiting, rss, cpu, count: live.size + waiting.size };
+  };
+  const sample = async () => {
+    let current = inspect(await snapshot());
+    // Only resample the process table. No relaunch, PID-only adoption, or signalling
+    // from an incomplete observation. A long-lived unreadable path remains a stop.
+    const unresolved = () => [...current.waiting.keys()].find(pid => !zombies.has(pid));
+    if (!observation && unresolved() !== undefined) {
+      await sleep(20);
+      const next = inspect(await snapshot());
+      next.rss = Math.max(next.rss, current.rss);
+      next.cpu = Math.max(next.cpu, current.cpu);
+      next.count = Math.max(next.count, current.count);
+      current = next;
+    }
+    const pid = unresolved();
+    if (pid !== undefined) conflict("unresolved", pid);
+    return { ...current, uncertain: Boolean(observation) };
   };
   return {
     sample,
-    stats: () => ({ processes: [...known.values()], peakRssKiB, peakCpu }),
+    missingRoot: () => conflict("root-missing", rootPid),
+    stats: () => ({ processes: [...known.values()], peakRssKiB, peakCpu, observation }),
     async reap(graceMs) {
       if (first) return false;
       // Bound the whole sweep, including repeated identity checks. Never
@@ -93,9 +147,13 @@ export function processTree(rootPid, snapshot = processSnapshot, signal = proces
       const termAt = new Map();
       const completed = new Set();
       while (performance.now() < deadline) {
-        const { live } = await sample();
-        if (!live.size) return !uncertain;
-        if ([...live.values()].every(item => completed.has(item.identity))) return false;
+        const { live, waiting } = await sample();
+        if (!live.size && !waiting.size) return !observation;
+        if (waiting.size && performance.now() >= graceEnd) {
+          conflict("unresolved", waiting.keys().next().value);
+          return false;
+        }
+        if (observation || (live.size && [...live.values()].every(item => completed.has(item.identity)))) return false;
         if (performance.now() >= graceEnd) {
           // Membership may change during cleanup. A late helper gets its own
           // TERM and full grace period, even when its parent is due for KILL.
@@ -105,16 +163,16 @@ export function processTree(rootPid, snapshot = processSnapshot, signal = proces
             if (completed.has(id) || (sent !== undefined && performance.now() - sent < graceMs)) continue;
             if (performance.now() >= deadline) return false;
             const check = (await sample()).live.get(item.pid);
-            if (check?.identity !== id || performance.now() >= deadline) continue;
+            if (observation || check?.identity !== id || performance.now() >= deadline) continue;
             try {
               if (signal(item.pid, sent === undefined ? "SIGTERM" : "SIGKILL") === false) {
                 completed.add(id);
-                uncertain = true;
+                conflict("signal-failed", item.pid);
               } else if (sent === undefined) termAt.set(id, performance.now());
               else completed.add(id);
             } catch (error) {
               completed.add(id);
-              if (error.code !== "ESRCH") uncertain = true;
+              if (error.code !== "ESRCH") conflict("signal-failed", item.pid);
             }
           }
         }
