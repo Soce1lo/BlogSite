@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import {
-  buildIdentityName, exists, fileHash, inside, manifestName, nodeVersion, publisherVersionPattern,
+  buildIdentityName, exists, fileHash, inside, installFormatVersion, manifestName, nodeVersion, privateRpcEntry, publisherVersionPattern,
   sourceCommitPattern, treeDigest, versionPattern,
 } from "./v2/install-integrity.mjs";
 import pin from "./quartz-version.json" with { type: "json" };
@@ -110,28 +110,8 @@ async function pack(version, output) {
     const runtime = path.join(stage, "runtime");
     const modules = path.join(runtime, "node_modules");
     const node = path.join(runtime, "bin/node");
-    const keychain = path.join(runtime, "bin/blogsite-keychain");
     await copy(process.execPath, node);
     await copy(path.resolve(path.dirname(process.execPath), "../LICENSE"), path.join(runtime, "licenses/node.txt"));
-    // xcrun can leave a local SDK cache in TMPDIR. Never ship compiler state.
-    const compiler = await mkdtemp(path.join(stage, ".compiler-"));
-    try {
-      execFileSync(
-        "/usr/bin/xcrun",
-        ["clang", "-arch", process.arch === "x64" ? "x86_64" : "arm64", "-O2", "-Wall", "-Wextra", "-Werror",
-          "-fobjc-arc", "-framework", "Foundation", "-framework", "Security", "-mmacosx-version-min=13.0",
-          path.join(root, "publisher/v2/install-keychain.m"), "-o", keychain],
-        { stdio: "pipe", env: { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", HOME: compiler, TMPDIR: compiler } },
-      );
-    } finally {
-      await rm(compiler, { recursive: true, force: true });
-    }
-    // A successful link and a matching hash do not prove dyld can start the
-    // helper on this Mac. Test the actual pipe without opening a keychain.
-    execFileSync(keychain, [], {
-      input: JSON.stringify({ operation: "selftest", account: "publisher" }),
-      stdio: ["pipe", "pipe", "pipe"], timeout: 10_000,
-    });
     await copyQuartz(modules);
     await copy(await installedNpmPackage("playwright-core"), path.join(modules, "playwright-core"));
     const katex = await installedNpmPackage("katex");
@@ -152,6 +132,8 @@ async function pack(version, output) {
       minifyWhitespace: true,
       logLevel: "silent",
     });
+    // The RPC worker reuses process.argv[1] when launching an internal task.
+    await writeFile(path.join(app, privateRpcEntry), 'import "./cli.mjs";\n', { mode: 0o600 });
     await build({
       absWorkingDir: root,
       entryPoints: ["publisher/site/client.ts"],
@@ -172,7 +154,7 @@ async function pack(version, output) {
     const identity = { publisherVersion, sourceCommit: sourceCommit === cleanSourceCommit() ? sourceCommit : null };
     await writeFile(path.join(app, buildIdentityName), JSON.stringify(identity) + "\n", { mode: 0o600 });
     const manifest = {
-      formatVersion: 1, version, platform: process.platform, arch: process.arch, node: nodeVersion,
+      formatVersion: installFormatVersion, version, platform: process.platform, arch: process.arch, node: nodeVersion,
       ...identity, appDigest: await treeDigest(app), runtimeDigest: await treeDigest(runtime),
     };
     await writeFile(path.join(stage, manifestName), JSON.stringify(manifest) + "\n", { mode: 0o600 });
@@ -217,6 +199,6 @@ try {
   }
   console.log(JSON.stringify(await pack(version, path.resolve(output))));
 } catch (error) {
-  console.error(error instanceof Error && !("code" in error) ? error.message : "打包失败，请检查本机 Node、Clang 与锁定的依赖。");
+  console.error(error instanceof Error && !("code" in error) ? error.message : "打包失败，请检查本机 Node 与锁定的依赖。");
   process.exitCode = 1;
 }

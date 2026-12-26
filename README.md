@@ -18,7 +18,7 @@ pnpm dev
 
 指定 Mac 上的 [Publisher v2](docs/publisher-v2.md) 支持从 KnowledgeVault V2 选择公开稿件、确认冻结预览、查证原交付和恢复。首次接管后仍需显式启用交付。普通写作、插件启动和打开本机预览均不触发推送。
 
-- [协议 v2](contracts/publishing/protocol/v2/contract.md) · [独立安装和配对](docs/publisher-install.md) · [备份及换机](docs/backup-recovery.md) · [交付与恢复决策](docs/adr/0003-publisher-v2.md)
+- [协议 v2](contracts/publishing/protocol/v2/contract.md) · [独立安装和配对](docs/publisher-install.md) · [备份及换机](docs/backup-recovery.md) · [交付与恢复决策](docs/adr/0003-publisher-v2.md) · [凭据升级](docs/adr/0004-private-credentials-and-desktop-checks.md) · [桌面验收与故障交接](docs/desktop-acceptance.md)
 
 - `main` 保存源码、协议、测试和已有公开副本。推送只运行检查。只有经作者确认的静态产物进入独立历史的 `gh-pages` 分支根目录。
 - [发布指南](docs/publishing-guide.md) 说明本机构建、产物核对、上线与回退。[本机预演](docs/publisher-preview.md) 包含增量交接、导出与恢复演练。工作区与恢复副本留在仓库外。

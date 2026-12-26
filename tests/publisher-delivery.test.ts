@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import childProcess, { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
 import { inventory } from "../publisher/files";
 import type { Snapshot, Target } from "../publisher/protocol";
-import { createDelivery, createPublicReader, createRehearsalDelivery } from "../publisher/v2/delivery";
-import { createLoginDelivery } from "../publisher/v2/login";
+import { createDelivery, createGitHubDeliveryPort, createPublicReader, createRehearsalDelivery } from "../publisher/v2/delivery";
 import { GitHubPages } from "../publisher/v2/pages";
-import { GitDelivery, deliveryDirectory, rehearsalRemote } from "../publisher/v2/delivery-git";
+import { GitDelivery, deliveryDirectory, productionRemote, rehearsalRemote } from "../publisher/v2/delivery-git";
 import type { DeliveryInput } from "../publisher/v2/ports";
-import { productionTarget } from "../publisher/site/engagement";
+import { productionTarget, trialTarget } from "../publisher/site/engagement";
 import { createLiveReadOnlyDelivery, createLiveTrialDelivery } from "./support/pages-live";
 
 const rehearsal: Target = { repository: "example/demo", branch: "gh-pages", baseUrl: "https://example.test/demo/" };
@@ -19,18 +19,71 @@ const github: Target = { repository: "Example/Demo", branch: "gh-pages", baseUrl
 const commit = "a".repeat(40);
 const testToken = "github_pat_" + "test".repeat(8);
 
-test("公开基准读取不继承写权限，现有登录仅限显式配置的固定目标", async t => {
+test("公开基准读取拒绝写入操作", async t => {
   const f = await fixture(t);
   const directory = path.join(f.dir, "reader");
   const reader = await createPublicReader({ directory, target: productionTarget });
   await assert.rejects(reader.checkWriter!(commit), { code: "LIVE_ACCEPTANCE_READ_ONLY" });
   await assert.rejects(reader.push("f".repeat(40), commit), { code: "LIVE_ACCEPTANCE_READ_ONLY" });
   await assert.rejects(reader.prepare(f.input), { code: "LIVE_ACCEPTANCE_READ_ONLY" });
-  await assert.rejects(createLoginDelivery({ directory, target: github }, "approvedProduction"),
-    { code: "LIVE_ACCEPTANCE_TARGET_INVALID" });
 });
 
-test("写入启用要求身份有目标仓库权限，公开可读的仓库或错误登录不足以启用", async () => {
+test("HTTPS Git 仅为显式目标提供令牌，匿名读取不会发现用户凭据", async t => {
+  const f = await fixture(t);
+  const directory = await deliveryDirectory(path.join(f.dir, "transport"));
+  const writer = new GitDelivery(directory, productionRemote(github, testToken));
+  const reader = await createPublicReader({ directory, target: github });
+  await mkdir(path.join(directory, ".git"));
+  await writeFile(path.join(directory, ".git", "config"), '[credential]\nhelper = fail-if-read\n');
+  const expectedUrl = "https://github.com/Example/Demo.git";
+  const realSpawn = childProcess.spawn;
+  let checked = 0;
+  const spawn = t.mock.method(childProcess, "spawn", (executable: string, args: string[], options: childProcess.SpawnOptions) => {
+    assert.equal(executable, "/usr/bin/git");
+    assert.ok(args.includes("--git-dir=/dev/null"));
+    assert.deepEqual(args.slice(-5), ["ls-remote", "--exit-code", "--refs", expectedUrl, "refs/heads/gh-pages"]);
+    assert.ok(args.every((arg) => !arg.includes(testToken)));
+    assert.deepEqual({
+      home: options.env?.HOME,
+      curlHome: options.env?.CURL_HOME,
+      global: options.env?.GIT_CONFIG_GLOBAL,
+      system: options.env?.GIT_CONFIG_NOSYSTEM,
+      prompt: options.env?.GIT_TERMINAL_PROMPT,
+      agent: options.env?.SSH_AUTH_SOCK,
+    }, { home: "/dev/null", curlHome: "/dev/null", global: "/dev/null", system: "1", prompt: "0", agent: undefined });
+    const credential = (repository: string) => spawnSync(executable,
+      [...args.slice(0, args.indexOf("ls-remote")), "credential", "fill"], {
+        cwd: options.cwd,
+        env: options.env,
+        encoding: "utf8",
+        input: "protocol=https\nhost=github.com\npath=" + repository + "\n\n",
+      },
+    );
+    if (checked === 0) {
+      const supplied = credential("Example/Demo.git");
+      assert.equal(supplied.status, 0);
+      assert.ok(supplied.stdout.includes("username=x-access-token\n"));
+      assert.ok(supplied.stdout.includes("password=" + testToken + "\n"));
+      assert.notEqual(credential("Example/Other.git").status, 0);
+    } else {
+      assert.equal(options.env?.BLOGSITE_GIT_TOKEN, undefined);
+      assert.notEqual(credential("Example/Demo.git").status, 0);
+    }
+    checked++;
+    return realSpawn("/usr/bin/printf", ["%s", commit + "\trefs/heads/gh-pages\n"], options);
+  });
+  syncBuiltinESMExports();
+  try {
+    assert.equal(await writer.head(), commit);
+    assert.equal(await reader.head(), commit);
+    assert.equal(checked, 2);
+  } finally {
+    spawn.mock.restore();
+    syncBuiltinESMExports();
+  }
+});
+
+test("写入启用要求身份有目标仓库权限，公开可读的仓库或权限不足的令牌无法启用", async () => {
   const ready = async (status: number, metadata: object) => {
     const pages = new GitHubPages(github, testToken, {
       fetch: async (input, options) => {
@@ -169,6 +222,16 @@ test("冻结树拒绝额外文件、源码、链接、替换字节和变化的�
   assert.equal(await f.delivery.head(), other);
 });
 
+test("已准备仓库附加 Git 配置后拒绝交付", async t => {
+  const f = await fixture(t);
+  const candidate = await f.delivery.prepare(f.input);
+  const config = path.join(f.dir, "delivery", candidate, "config");
+  const original = await readFile(config, "utf8");
+  await writeFile(config, original + '[include]\npath = never-read\n');
+  await assert.rejects(f.delivery.push(candidate, f.parent), { code: "DELIVERY_GIT_FAILED" });
+  assert.equal(await f.delivery.head(), f.parent);
+});
+
 test("receive-pack 会话内分支被移除时只查证，不重建分支", async (t) => {
   const f = await fixture(t);
   const commit = await f.delivery.prepare(f.input);
@@ -196,23 +259,25 @@ test("正式工厂限定 GitHub 仓库、同源 Pages 地址和专用凭据；�
 test("维护验收连接只有显式试验目标可以写入，正式目标先于任何网络调用拒绝写入", async (t) => {
   const f = await fixture(t);
   const directory = path.join(f.dir, "live-acceptance");
-  assert.throws(() => createLiveTrialDelivery({
-    directory, target: productionTarget, allowTrialPush: false as true,
+  await assert.rejects(createLiveTrialDelivery({
+    directory, target: trialTarget, allowTrialPush: false as true, token: testToken,
   }), { code: "LIVE_ACCEPTANCE_REQUIRES_OPT_IN" });
   await assert.rejects(createLiveTrialDelivery({
-    directory, target: productionTarget, allowTrialPush: true,
+    directory, target: productionTarget, allowTrialPush: true, token: testToken,
   }), { code: "LIVE_ACCEPTANCE_TARGET_INVALID" });
   await assert.rejects(createLiveReadOnlyDelivery({ directory, target: github }), {
     code: "LIVE_ACCEPTANCE_TARGET_INVALID",
   });
-  const supported = await createLiveReadOnlyDelivery({ directory, target: productionTarget }).catch((error) => {
-    if (error.code === "GITHUB_CLI_UNAVAILABLE") return undefined;
-    throw error;
-  });
-  if (supported) {
-    await assert.rejects(supported.push("f".repeat(40), commit), { code: "LIVE_ACCEPTANCE_READ_ONLY" });
-    await assert.rejects(supported.prepare(f.input), { code: "LIVE_ACCEPTANCE_READ_ONLY" });
-  }
+  await assert.rejects(createLiveTrialDelivery({
+    directory, target: trialTarget, allowTrialPush: true, token: "",
+  }), { code: "DELIVERY_AUTH_REQUIRED" });
+  assert.ok(await createLiveTrialDelivery({
+    directory, target: trialTarget, allowTrialPush: true, token: testToken,
+  }));
+  const reader = await createLiveReadOnlyDelivery({ directory, target: productionTarget });
+  await assert.rejects(reader.checkWriter!(commit), { code: "LIVE_ACCEPTANCE_READ_ONLY" });
+  await assert.rejects(reader.push("f".repeat(40), commit), { code: "LIVE_ACCEPTANCE_READ_ONLY" });
+  await assert.rejects(reader.prepare(f.input), { code: "LIVE_ACCEPTANCE_READ_ONLY" });
 });
 
 const goodConfig = {
@@ -305,4 +370,56 @@ test("Pages 遵守限流响应，超出轮询窗口时保留率限失败", async
   const blocked = simulatedGitHub({ rateDelay: "80" });
   await assert.rejects(blocked.pages.deployment(commit), { code: "PAGES_RATE_LIMIT" });
   assert.deepEqual(blocked.waits, []);
+});
+
+test("已有桌面停止记录先于 Pages 检查，不能准备或推送新提交", async t => {
+  const f = await fixture(t);
+  let calls = 0;
+  const unexpected = async () => { calls++; throw Error("unexpected external work"); };
+  const git = { prepare: unexpected, push: unexpected, checkWriter: unexpected } as unknown as GitDelivery;
+  const pages = { verifyConfiguration: unexpected, checkWriter: unexpected } as unknown as GitHubPages;
+  const port = createGitHubDeliveryPort(rehearsal, git, pages, false, {
+    idle: async () => { throw Object.assign(Error(), { code: "DESKTOP_BLOCKED" }); },
+    online: unexpected, browser: unexpected,
+  });
+  const blocked = { code: "DESKTOP_BLOCKED" };
+  await assert.rejects(port.checkWriter!(commit), blocked);
+  await assert.rejects(port.prepare(f.input), blocked);
+  await assert.rejects(port.push(commit, f.parent), blocked);
+  await assert.rejects(port.verify(commit, f.input, () => { calls++; }), blocked);
+  assert.equal(calls, 0);
+});
+
+test("总时限到达时不得先结束任务，监督器完成清理前不释放核验", async t => {
+  const f = await fixture(t);
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1000 });
+  const entered = Promise.withResolvers<void>();
+  const aborted = Promise.withResolvers<void>();
+  const reaped = Promise.withResolvers<void>();
+  const log: string[] = [];
+  const git = { verify: async () => [], head: async () => commit } as unknown as GitDelivery;
+  const pages = {
+    deployment: async () => ({ id: 1, runId: 2, commit, status: "success" }),
+    verifyConfiguration: async () => { log.push("unexpected"); },
+  } as unknown as GitHubPages;
+  const port = createGitHubDeliveryPort(rehearsal, git, pages, false, {
+    idle: async () => {},
+    online: async () => { t.mock.timers.tick(20 * 60_000 - 1); return []; },
+    browser: async (_, { signal } = {}) => {
+      assert.ok(signal && !signal.aborted);
+      signal.addEventListener("abort", () => { log.push("cancel"); aborted.resolve(); }, { once: true });
+      entered.resolve();
+      await reaped.promise;
+      log.push("cleanup");
+      throw Object.assign(Error(), { code: "DESKTOP_TIMEOUT" });
+    },
+  });
+  const verify = port.verify(commit, f.input, () => {}).finally(() => log.push("retire"));
+  await entered.promise;
+  t.mock.timers.tick(1);
+  await aborted.promise;
+  assert.deepEqual(log, ["cancel"]);
+  reaped.resolve();
+  await assert.rejects(verify, { code: "DESKTOP_TIMEOUT" });
+  assert.deepEqual(log, ["cancel", "cleanup", "retire"]);
 });

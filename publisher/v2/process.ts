@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { setInterval } from "node:timers";
 import { serve } from "../preview";
 import { ensure } from "../protocol";
-import { readPrivateFile, writePrivateFile, deletePrivateFile } from "./keychain";
+import { readPrivateFile, writePrivateFile, deletePrivateFile } from "./private-store";
 import { preview, lookup } from "./plans";
 import { Fault, requireState, safeCode } from "./journal";
 import { runJob, type Runtime } from "./jobs";

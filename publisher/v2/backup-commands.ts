@@ -6,7 +6,7 @@ import { outsideLibrary } from "../files";
 import { BackupError, createBackup, planBackupRetention, type ResticConfig, type RetentionRelease } from "./backup";
 import { requireBackup, validateResticConfig } from "./backup-restic";
 import { type Journal, type Site } from "./journal";
-import { readPrivateFile, type CredentialStore } from "./keychain";
+import { readPrivateFile, type CredentialStore } from "./private-store";
 import { inspectRecoveryPackage, prepareRecoveryPackage, verifyRecoveryPackage } from "./recovery";
 
 type Values = Record<string, string | undefined>;

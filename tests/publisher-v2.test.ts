@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, rename, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
@@ -12,7 +12,7 @@ import { ensureRecoveryBoundary } from "../publisher/v2/plans";
 import { directoryFrame, readFrame } from "../publisher/v2/wire";
 import { boundHome, defaultHome, requireTargetHome, trialHome } from "../publisher/v2/runtime";
 import { createDeviceStore } from "../publisher/v2/device";
-import { createIsolatedTestCredentialStore } from "../publisher/v2/keychain";
+import { createFileCredentialStore } from "../publisher/v2/private-store";
 import { authorizeWriter, maintenance, validateMaintenanceTarget } from "../publisher/v2/cli";
 import { lockedBackup } from "../publisher/v2/backup-lock";
 import type { Home } from "../publisher/v2/runtime";
@@ -40,7 +40,7 @@ test("固定 RPC 入口只选择有唯一匹配的站点，试验邀请不会回
   const dir = await mkdtemp(path.join(tmpdir(), "blogsite-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const roots = [path.join(dir, "primary"), path.join(dir, "trial")];
-  const devices = createDeviceStore({ directory: roots[1], credentials: createIsolatedTestCredentialStore(dir) });
+  const devices = createDeviceStore({ directory: roots[1], credentials: createFileCredentialStore(dir) });
   const invitation = await devices.issue("demo", {
     repository: "demo/site", branch: "gh-pages", baseUrl: "https://example.test/site/",
   });
@@ -87,19 +87,42 @@ const parent = "a".repeat(40);
 const next = "b".repeat(40);
 const expires = () => new Date(Date.now() + 7100000).toISOString();
 const site: Site = { siteId: "demo", target: source.target, mode: "rehearsal", sourceCommit: parent, enabled: true };
-test("更换交付身份不能隐式开启写入，也不能在演练工作区复用账号", t => {
-  const db = new Journal(":memory:");
+test("升级保留已发布基准及既有任务，旧的显式或默认身份都不能继承写入", t => {
+  for (const legacy of [{}, { githubIdentity: "github-cli" }]) {
+    const db = new Journal(":memory:");
+    t.after(() => db.close());
+    const old = { ...site, target: productionTarget, mode: "production" as const, enabled: true, ...legacy };
+    const history = job();
+    db.adopt({ releaseId: parent, builderDigest: digest("builder"), artifactDigest: digest("original"),
+      snapshotDigest: digest(source) }, history, old);
+    assert.equal(db.base().releaseId, parent);
+    assert.equal(db.find({ requestId: history.view.requestId })?.view.jobId, history.view.jobId);
+    const paused = db.site()!;
+    assert.equal(paused.enabled, false);
+    assert.equal(paused.credentialFormat, 1);
+    assert.equal(Object.hasOwn(paused, "githubIdentity"), false);
+    assert.throws(() => db.configure(old), { code: "UNAUTHORIZED" });
+    db.configure({ ...paused, enabled: true });
+    assert.equal(db.site()?.enabled, true);
+  }
+});
+
+test("已退役的维护身份无法激活，旧设备和邀请码不进入新命名空间", async t => {
+  const directory = await mkdtemp(path.join(tmpdir(), "blogsite-test-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const db = seeded();
   t.after(() => db.close());
-  const live = { ...site, target: productionTarget, mode: "production" as const, enabled: false };
-  db.configure(live);
-  assert.throws(() => db.configure({ ...live, enabled: true, githubIdentity: "github-cli" }), { code: "UNAUTHORIZED" });
-  db.configure({ ...live, githubIdentity: "github-cli" });
-  assert.equal(db.site()?.enabled, false);
-  db.configure({ ...live, enabled: true, githubIdentity: "github-cli" });
-  assert.throws(() => db.configure(live), { code: "UNAUTHORIZED" });
-  const fake = seeded();
-  t.after(() => fake.close());
-  assert.throws(() => fake.configure({ ...site, githubIdentity: "github-cli" }), { code: "UNAUTHORIZED" });
+  const home = { directory, journal: db, synthetic: true } as Home;
+  await assert.rejects(maintenance(home, "credential", "github-cli", {}), { code: "INVALID_REQUEST" });
+  const device = createDeviceStore({ directory, credentials: createFileCredentialStore(directory) });
+  const invite = await device.issue("demo", source.target);
+  const active = await device.pair(invite.code);
+  const other = await device.issue("demo", source.target);
+  await rename(path.join(directory, "devices-local-v1"), path.join(directory, "devices-v2"));
+  await assert.rejects(boundHome(active, [directory]), { code: "UNAUTHORIZED" });
+  await assert.rejects(boundHome(other, [directory]), { code: "UNAUTHORIZED" });
+  await assert.rejects(device.authenticate(active), { code: "UNAUTHORIZED" });
+  await assert.rejects(device.pair(other.code), { code: "UNAUTHORIZED" });
 });
 test("维护指令先检查设备、站点和显式目标，再把纯备份参数交给处理器", () => {
   const production = { ...site, mode: "production" as const, target: productionTarget };

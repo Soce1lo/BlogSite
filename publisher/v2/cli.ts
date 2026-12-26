@@ -14,10 +14,9 @@ import { readInstalledBuildIdentity } from "./install-identity";
 import { startChild, stopPreview, worker, type Work } from "./process";
 import { boundHome, defaultHome, openHome, requireTargetHome, runtime, trialHome, type Home } from "./runtime";
 import { productionTarget, trialTarget } from "../site/engagement";
-import { createLoginDelivery } from "./login";
 import { capabilities, directoryFrame, encodeResponse, limits, parseRequest, publisherVersion, readFrame, type Frame } from "./wire";
 import type { Confirmation } from "./ports";
-import { githubTarget } from "./delivery-artifact";
+import { githubTarget, isRepositoryToken } from "./delivery-artifact";
 
 type Options = Record<string, string | undefined>;
 const fields = [
@@ -107,7 +106,7 @@ async function init(home: Home, values: Options, restore: boolean) {
     requireState(!values.remote && values.repository === target.repository && values["base-url"] === target.baseUrl,
       "TARGET_MISMATCH");
   }
-  const site = { mode, sourceCommit, siteId, target, enabled: mode === "rehearsal",
+  const site = { mode, sourceCommit, siteId, target, enabled: mode === "rehearsal", credentialFormat: 1,
     ...(mode === "rehearsal" ? { remote: needed(values, "remote") } : {}) } satisfies Site;
   return adopt(runtime(home, site), source);
 }
@@ -123,26 +122,13 @@ export function validateMaintenanceTarget(site: Site, values: Options) {
 async function credential(home: Home, which: string, v: Options) {
   const site = home.journal.site();
   if (site) validateMaintenanceTarget(site, v);
-  if (which === "github-cli") {
-    requireState(site && !site.enabled && site.mode === "production" && !home.synthetic &&
-      !home.journal.held() && v.confirm === "use-existing-login" &&
-      v.repository === productionTarget.repository && v["base-url"] === productionTarget.baseUrl &&
-      v.mode === "production", "UNAUTHORIZED");
-    const env = runtime(home, site);
-    const port = await createLoginDelivery({ directory: path.join(env.directory, "delivery"), target: site.target },
-      "approvedProduction");
-    requireState(port.checkWriter, "DELIVERY_AUTH_REQUIRED");
-    await port.checkWriter(home.journal.base().releaseId);
-    home.journal.configure({ ...site, githubIdentity: "github-cli" });
-    return { githubIdentity: "github-cli", deliveryEnabled: false, target: site.target };
-  }
   const target: Target = site?.target ?? { repository: needed(v, "repository"), branch: "gh-pages",
     baseUrl: needed(v, "base-url") };
   ensure(which === "github" || which === "backup" && !!site, "INVALID_REQUEST");
   if (which === "github") {
     requireState(!home.synthetic, "UNAUTHORIZED");
     const waiting = home.journal.held();
-    requireState(!site?.enabled && (!waiting || !site?.githubIdentity &&
+    requireState(!site?.enabled && (!waiting ||
       !alive(waiting.worker ?? waiting.launcher, waiting.ownerStarted)), "TARGET_BUSY");
     const mode = v.mode ?? site?.mode ?? "production";
     requireState(mode === "trial" || mode === "production", "TARGET_MISMATCH");
@@ -152,20 +138,30 @@ async function credential(home: Home, which: string, v: Options) {
   } else if (site) {
     requireTargetHome(home.directory, site.mode);
   }
-  const input: Buffer[] = [];
+  const bytes = Buffer.alloc(8192);
   let length = 0;
-  for await (const chunk of process.stdin) {
-    length += chunk.length;
-    ensure(length <= 8192, "INVALID_REQUEST");
-    input.push(chunk);
+  try {
+    for await (const chunk of process.stdin) {
+      try {
+        ensure(length + chunk.length <= bytes.length, "INVALID_REQUEST");
+        bytes.set(chunk, length);
+        length += chunk.length;
+      } finally {
+        chunk.fill(0);
+      }
+    }
+    const value = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })
+      .decode(bytes.subarray(0, length)).replace(/\r?\n$/u, "");
+    ensure(value.length >= 12 && !/[\0\r\n]/u.test(value), "INVALID_REQUEST");
+    if (which === "github") {
+      ensure(isRepositoryToken(value), "INVALID_REQUEST");
+    }
+    await home.credentials.set(which === "github" ? "github:" + digest(target) :
+      "backup:" + site!.mode + ":" + site!.siteId, value);
+    return { stored: true };
+  } finally {
+    bytes.fill(0);
   }
-  const value = Buffer.concat(input).toString("utf8").replace(/\r?\n$/u, "");
-  ensure(value.length >= 12 && !/[\0\r\n]/u.test(value), "INVALID_REQUEST");
-  await home.credentials.set(which === "github" ? "github:" + digest(target) : "backup:" + site!.mode + ":" + site!.siteId, value);
-  if (which === "github" && site?.githubIdentity) {
-    home.journal.configure({ ...site, githubIdentity: undefined });
-  }
-  return { stored: true };
 }
 
 // Only the known, already-pushed head may supersede a prior verified
@@ -195,7 +191,7 @@ export async function authorizeWriter(env: Runtime, v: Options) {
 }
 
 export async function maintenance(home: Home, name: string, sub: string, v: Options) {
-  // Keep credential rotation, provider selection and the complete write
+  // Keep credential rotation and the complete write
   // permission check mutually exclusive. Open the current site under the lock.
   if (["init", "credential", "enable", "disable"].includes(name) ||
     (name === "restore" && sub === "adopt") || (name === "backup" && sub === "configure")) {
@@ -225,7 +221,7 @@ async function operate(home: Home, name: string, sub: string, v: Options) {
     return { deliveryEnabled: name === "enable" };
   }
   if (name === "describe") return {
-    ...await description(site), githubIdentity: site.mode === "rehearsal" ? "local" : site.githubIdentity ?? "keychain",
+    ...await description(site), githubIdentity: site.mode === "rehearsal" ? "local" : "private-file",
   };
   if (name === "approve-builder") return acceptBuilder(env, needed(v, "plan"), needed(v, "input-digest"),
     needed(v, "artifact-digest"));

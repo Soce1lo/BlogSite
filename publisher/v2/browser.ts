@@ -1,12 +1,12 @@
-import { access } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
 import type { Browser, BrowserContext, Page as BrowserPage, Request } from "playwright-core";
 import { chromium } from "playwright-core";
+import { withChromium } from "./desktop-guard.mjs";
+import { DesktopStop } from "./desktop-state.mjs";
 import { DeliveryError, requireDelivery } from "./delivery-artifact";
 import type { DeliveryInput } from "./ports";
 
-const chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const analytics = "https://soce1lo.goatcounter.com";
 const comments = "https://giscus.app";
 const clientTimeout = 7_000;
@@ -50,22 +50,19 @@ function classifyExternal(url: URL, request: Request) {
 
 export async function verifyBrowser(
   input: DeliveryInput,
-  options: { executablePath?: string; allowThirdParty?: boolean } = {},
+  options: { allowThirdParty?: boolean; signal?: AbortSignal } = {},
 ) {
-  let browser: Browser;
   try {
-    const executablePath = options.executablePath ?? chrome;
-    await access(executablePath);
-    browser = await chromium.launch({
-      executablePath,
-      headless: true,
-      timeout: 18_000,
-      env: { PATH: "/usr/bin:/bin", LANG: "en_US.UTF-8", TMPDIR: "/tmp" },
-    });
-  } catch {
+    return await withChromium(chromium, "blogsite",
+      (browser, watch) => observeBrowser(browser, input, options, watch), options.signal);
+  } catch (error) {
+    if (error instanceof DesktopStop || error instanceof BrowserVerificationError) throw error;
     throw new DeliveryError("ONLINE_BROWSER_UNAVAILABLE");
   }
-  const overall = setTimeout(() => void browser.close().catch(() => {}), 100_000);
+}
+
+async function observeBrowser(browser: Browser, input: DeliveryInput, options: { allowThirdParty?: boolean },
+  watch: (context: BrowserContext) => void) {
   const base = new URL(input.target.baseUrl);
   const href = (route: string) => new URL(route.slice(1), base);
   const warnings = new Set<string>();
@@ -96,6 +93,7 @@ export async function verifyBrowser(
   }
 
   async function observer(context: BrowserContext) {
+    watch(context);
     await context.routeWebSocket("**/*", (route) => route.close());
     await context.route("**/*", async (route) => {
       const request = route.request();
@@ -334,8 +332,5 @@ export async function verifyBrowser(
   } catch (error) {
     if (error instanceof BrowserVerificationError) throw error;
     throw new BrowserVerificationError(check);
-  } finally {
-    clearTimeout(overall);
-    await browser.close().catch(() => {});
   }
 }

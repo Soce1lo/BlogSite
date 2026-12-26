@@ -207,4 +207,20 @@ test("v2 CLI 用配对管道在本机合成 gh-pages 交付，跨进程重载同
   const updated = accepted(rpc<{ baseRelease: string; state: string }>({ ...scope, operation: "baseline" }));
   assert.equal(updated.baseRelease, receipt.releaseId);
   assert.equal(updated.state, "verified");
+
+  // A new pairing may reconcile an existing site receipt. It does not inherit
+  // the original device's permission to submit its frozen plan.
+  const revoke = command(["v2", "pair", "revoke", "--client-id", auth.clientId, "--home", f.home]);
+  assert.equal(JSON.parse(revoke.stdout).revoked, true);
+  const expired = rpc(status);
+  assert.ok(!expired.ok && expired.code === "UNAUTHORIZED");
+  const replacement = command(["v2", "pair", "invite", "--home", f.home]);
+  const rebound = accepted(rpc<DevicePairing>({ ...pair, code: JSON.parse(replacement.stdout).code }));
+  const newAuth = { clientId: rebound.clientId, token: rebound.token };
+  const recovered = accepted(rpc<JobView>({ ...status, auth: newAuth }));
+  assert.equal(recovered.receipt?.releaseId, receipt.releaseId);
+  assert.equal(recovered.jobId, submitted.jobId);
+  const refused = rpc({ ...decision, auth: newAuth });
+  assert.ok(!refused.ok && refused.code === "REQUEST_CONFLICT");
+  assert.equal(await tip(), receipt.releaseId);
 });

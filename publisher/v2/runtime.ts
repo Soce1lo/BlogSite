@@ -4,10 +4,9 @@ import { lstat, realpath } from "node:fs/promises";
 import { ensure, digest, sha256 } from "../protocol";
 import { outsideLibrary, storage } from "../files";
 import { productionTarget, trialTarget } from "../site/engagement";
-import { createDeviceStore } from "./device";
+import { createDeviceStore, deviceDirectory } from "./device";
 import { createDelivery, createPublicReader, createRehearsalDelivery } from "./delivery";
-import { createLoginDelivery } from "./login";
-import { createIsolatedTestCredentialStore, createKeychainStore, privateDirectory } from "./keychain";
+import { createFileCredentialStore, privateDirectory } from "./private-store";
 import { Journal, requireState, type Site } from "./journal";
 import type { Runtime } from "./jobs";
 
@@ -27,7 +26,7 @@ export async function boundHome(
   const name = invite ? sha256(selector.code) : selector.clientId;
   const matches: string[] = [];
   for (const root of roots) {
-    const target = path.join(root, "devices-v2", invite ? "invitations" : "clients", name);
+    const target = path.join(root, deviceDirectory, invite ? "invitations" : "clients", name);
     const info = await lstat(target).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== "ENOENT") throw error;
       return null;
@@ -66,7 +65,7 @@ export async function openHome(input: string, create = false) {
     if (!suffix && !create) ensure(stat, "BASE_MISSING");
     if (stat) ensure(stat.isFile() && stat.nlink === 1 && stat.uid === process.getuid?.(), "UNSAFE_INPUT");
   }
-  const credentials = synthetic ? createIsolatedTestCredentialStore(directory) : createKeychainStore();
+  const credentials = createFileCredentialStore(directory);
   const devices = createDeviceStore({ directory, credentials });
   const journal = new Journal(dbFile);
   return { directory, journal, credentials, devices, synthetic };
@@ -94,10 +93,6 @@ export function runtime(home: Home, site: Site | undefined = home.journal.site()
       if (site.mode === "rehearsal") {
         ensure(site.remote && path.isAbsolute(site.remote), "INVALID_REQUEST");
         return createRehearsalDelivery({ ...options, remote: site.remote });
-      }
-      if (site.githubIdentity === "github-cli") {
-        requireState(production, "TARGET_MISMATCH");
-        return createLoginDelivery(options, "approvedProduction");
       }
       const token = await credentials.get("github:" + digest(site.target));
       if (!token && !site.enabled) return createPublicReader(options);

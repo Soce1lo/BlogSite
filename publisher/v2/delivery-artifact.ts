@@ -14,6 +14,7 @@ export function requireDelivery(condition: unknown, code: string): asserts condi
 }
 
 export const commitPattern = /^[a-f0-9]{40}$/u;
+export const isRepositoryToken = (value: string) => /^(?:github_pat_|ghs_)[a-zA-Z\d_]{16,300}$/u.test(value);
 export const githubBranch = "refs/heads/gh-pages";
 
 export function githubTarget(target: Target): Target {
