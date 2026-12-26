@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { execFileSync } from "node:child_process";
 import { type Confirmation, type FrozenPlan, type JobView } from "./ports";
@@ -40,6 +41,8 @@ export type Site = {
   enabled: boolean; sourceCommit: string; remote?: string;
   credentialFormat?: 1;
   backup?: Omit<ResticConfig, "password">;
+  // Kept outside the active configuration. Earlier installers must also see no upload target.
+  pausedBackup?: Omit<ResticConfig, "password">;
 };
 export type Base = {
   releaseId: string; artifactDigest: string; snapshotDigest: string;
@@ -83,6 +86,7 @@ export class Journal {
       " commit_id TEXT UNIQUE, held INTEGER UNIQUE, data TEXT NOT NULL);" +
       "CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY, req TEXT, data TEXT NOT NULL);" +
       "CREATE TABLE IF NOT EXISTS backups(req TEXT PRIMARY KEY, release_id TEXT NOT NULL);" +
+      "CREATE TABLE IF NOT EXISTS backup_leases(id TEXT PRIMARY KEY, pid INTEGER NOT NULL, started INTEGER NOT NULL);" +
       "CREATE TABLE IF NOT EXISTS rejected(req TEXT PRIMARY KEY, approval TEXT NOT NULL, code TEXT NOT NULL);" +
       "CREATE TABLE IF NOT EXISTS builds(plan TEXT PRIMARY KEY, pid INTEGER NOT NULL, started INTEGER);",
     );
@@ -118,6 +122,7 @@ export class Journal {
     // The previous installation could have an active write grant even when
     // it had no explicit provider field. Neither legacy choice transfers.
     const { githubIdentity: legacy, ...site } = saved;
+    requireState(!(site.backup && site.pausedBackup), "BACKUP_CONFLICT");
     if (site.mode !== "rehearsal" && (legacy !== undefined || site.credentialFormat !== 1)) {
       return { ...site, credentialFormat: 1, enabled: false };
     }
@@ -130,6 +135,10 @@ export class Journal {
         digest([site.target, site.siteId, site.mode, site.remote]), "TARGET_MISMATCH");
       requireState(!Object.hasOwn(site, "githubIdentity") &&
         (site.mode === "rehearsal" || site.credentialFormat === 1), "UNAUTHORIZED");
+      // Only the targeted maintenance operation may change a suspended binding.
+      requireState(!site.pausedBackup || !site.backup, "BACKUP_CONFLICT");
+      requireState(digest(old?.pausedBackup ?? null) === digest(site.pausedBackup ?? null), "BACKUP_CONFLICT");
+      if (site.backup && !old?.backup) this.requireBackupIdle(false);
       if (old?.backup) {
         const oldLocation = old.backup.location;
         const next = site.backup?.location;
@@ -138,6 +147,57 @@ export class Journal {
       }
       this.set("site", site);
     });
+  }
+  private requireBackupIdle(automatic: boolean) {
+    requireState(!this.held() && !this.db.prepare("SELECT pid,started FROM builds").all()
+      .some(row => alive(Number(row.pid), Number(row.started))), "TARGET_BUSY");
+    // Promotion drops the publishing lock before the automatic transfer starts.
+    for (const job of this.releases()) {
+      requireState(!alive(job.worker, job.ownerStarted), "TARGET_BUSY");
+      requireState(!automatic || job.view.backup.ecs !== "pending", "BACKUP_BUSY");
+    }
+    for (const row of this.db.prepare("SELECT id,pid,started FROM backup_leases").all()) {
+      requireState(!alive(Number(row.pid), Number(row.started)), "BACKUP_BUSY");
+      this.db.prepare("DELETE FROM backup_leases WHERE id=?").run(row.id);
+    }
+  }
+  private lastBackupLease() {
+    return this.get<string>("SELECT data FROM settings WHERE name=?", "lastBackupLease");
+  }
+  async setBackupEnabled(enabled: boolean, inspectTransfers: (site: Site) => Promise<void>): Promise<Site> {
+    const site = this.site();
+    requireState(site, "BASE_MISSING");
+    if (!!site.backup === enabled) return site;
+    const { backup, pausedBackup, ...rest } = site;
+    const config = backup ?? pausedBackup;
+    requireState(config, "BACKUP_CONFIG");
+    // Filesystem work stays outside SQLite. Reject a scan if another transfer
+    // started after the idle check, even if it exited before we commit.
+    const marker = this.transaction(() => {
+      this.requireBackupIdle(!!backup);
+      return this.lastBackupLease();
+    });
+    if (backup) await inspectTransfers(site);
+    return this.transaction(() => {
+      requireState(digest(this.site()) === digest(site), "BACKUP_CONFLICT");
+      requireState(this.lastBackupLease() === marker, "BACKUP_BUSY");
+      this.requireBackupIdle(!!backup);
+      const next = enabled ? { ...rest, backup: config } : { ...rest, pausedBackup: config };
+      this.set("site", next);
+      return next;
+    });
+  }
+  async useBackup<T>(work: (site: Site) => Promise<T>): Promise<T> {
+    const id = randomUUID();
+    const current = this.transaction(() => {
+      const site = this.site();
+      requireState(site?.backup, site?.pausedBackup ? "BACKUP_DISABLED" : "BACKUP_CONFIG");
+      this.db.prepare("INSERT INTO backup_leases VALUES(?,?,?)").run(id, process.pid, thisProcessStarted);
+      this.set("lastBackupLease", id);
+      return site;
+    });
+    try { return await work(current); }
+    finally { this.db.prepare("DELETE FROM backup_leases WHERE id=?").run(id); }
   }
   approveBuilder(base: Base, builderDigest: string) {
     this.transaction(() => {
@@ -228,12 +288,16 @@ export class Journal {
   private event(job: Job) {
     this.db.prepare("INSERT INTO events(req,data) VALUES(?,?)").run(job.view.requestId, canonical(job.view));
   }
-  accept(job: Job, expiresAt: string) {
+  accept(proposal: Omit<Job, "view"> & { view: Omit<JobView, "backup"> }, expiresAt: string) {
     return this.transaction(() => {
-      const existing = this.duplicate(job.confirmation, job.clientId);
+      const existing = this.duplicate(proposal.confirmation, proposal.clientId);
       if (existing) return { job: existing, fresh: false };
-      checkTime(job.confirmation, expiresAt);
-      requireState(this.site()?.enabled, "DELIVERY_DISABLED");
+      checkTime(proposal.confirmation, expiresAt);
+      const site = this.site();
+      requireState(site?.enabled, "DELIVERY_DISABLED");
+      // Preflight can outlive a policy change. Freeze the policy at acceptance.
+      const job: Job = { ...proposal, view: { ...proposal.view,
+        backup: { local: "pending", ecs: site.backup ? "pending" : "notConfigured" } } };
       ensure(this.base().releaseId === job.view.baseRelease, "BASE_MISMATCH");
       const prior = this.held();
       if (prior) {

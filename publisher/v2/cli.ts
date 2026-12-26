@@ -39,6 +39,10 @@ const messages: Record<string, string> = {
   CONFIRMATION_EXPIRED: "确认已失效，请重新核对本批。",
   DELIVERY_DISABLED: "仅可预演，尚未启用正式交付。",
   BACKUP_CONFIG: "尚未配置可用的独立备份仓库。",
+  BACKUP_DISABLED: "当前只保留本机快照，异地备份已停用。",
+  BACKUP_NOT_ALLOWED: "此发布版本未授权异地补传。",
+  BACKUP_BUSY: "仍有备份传输待核对，请先查询原任务。",
+  BACKUP_CONFLICT: "备份策略、仓库或请求不匹配。",
   WORKER_INTERRUPTED: "未收到进程的完整响应。请按原请求查证。",
   MAINTENANCE_BUSY: "本站正在修改配置或核对写入身份，请稍后重试。",
 };
@@ -87,7 +91,7 @@ async function dispatch(home: Home, frame: Frame) {
     }
     case "status": return readJobStatus(env, req).view;
     case "verify": return runJob(env, getJob(env, req).view.requestId, "verify");
-    case "retryBackup": return backupRelease(env, req.releaseId, req.requestId);
+    case "retryBackup": return backupRelease(env, req.releaseId, req.requestId, "rpc");
   }
 }
 
@@ -194,11 +198,11 @@ export async function maintenance(home: Home, name: string, sub: string, v: Opti
   // Keep credential rotation and the complete write
   // permission check mutually exclusive. Open the current site under the lock.
   if (["init", "credential", "enable", "disable"].includes(name) ||
-    (name === "restore" && sub === "adopt") || (name === "backup" && sub === "configure")) {
+    (name === "restore" && sub === "adopt") || (name === "backup" && ["configure", "enable", "disable"].includes(sub))) {
     try {
       return await lockedBackup(path.join(home.directory, "maintenance.lock"), () => operate(home, name, sub, v));
     } catch (error) {
-      if (safeCode(error) === "BACKUP_BUSY") throw new Fault("MAINTENANCE_BUSY");
+      if (!(error instanceof Fault) && safeCode(error) === "BACKUP_BUSY") throw new Fault("MAINTENANCE_BUSY");
       throw error;
     }
   }
@@ -267,7 +271,7 @@ async function operate(home: Home, name: string, sub: string, v: Options) {
     return reconcile(env, needed(v, "request-id"), needed(v, "parent"), needed(v, "candidate"));
   }
   if (name === "backup") {
-    if (sub === "retry") return backupRelease(env, needed(v, "release"), needed(v, "request-id"));
+    if (sub === "retry") return backupRelease(env, needed(v, "release"), needed(v, "request-id"), "operator");
     return backupCommand(sub, routed, env);
   }
   ensure(false, "INVALID_REQUEST");

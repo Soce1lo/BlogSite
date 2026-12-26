@@ -32,6 +32,12 @@ async function temporary(t: TestContext) {
   return dir;
 }
 
+function archiveBase(archive: Awaited<ReturnType<typeof createRecoveryPackage>>) {
+  const { releaseId, snapshotDigest, artifactDigest } = archive.receipt;
+  return { releaseId, snapshotDigest, artifactDigest, builderDigest: archive.build.builderDigest,
+    recoveryDigest: archive.recoveryDigest };
+}
+
 async function fixture(dir: string, releaseId = release): Promise<RecoveryInput> {
   const files: Bundle["files"] = new Map();
   const cover = Buffer.from("89504e470d0a1a0a", "hex");
@@ -164,9 +170,8 @@ test("已保存的异地备份复查失败会报告错误，保留原核验事�
   const directory = await temporary(t);
   const input = await fixture(directory);
   const archive = await createRecoveryPackage(input);
-  const { siteId, snapshotDigest, artifactDigest } = archive.receipt;
-  const base = { releaseId: release, snapshotDigest, artifactDigest, builderDigest: archive.build.builderDigest,
-    recoveryDigest: archive.recoveryDigest };
+  const { siteId } = archive.receipt;
+  const base = archiveBase(archive);
   const job = recoveredJob({ ...archive.receipt, backup: { local: "saved", ecs: "saved" } }, base, archive.build.sourceCommit);
   const journal = new Journal(path.join(directory, "journal.sqlite"));
   t.after(() => journal.close());
@@ -187,7 +192,7 @@ test("已保存的异地备份复查失败会报告错误，保留原核验事�
     async delivery() { assert.fail("contact Pages"); },
   };
   const before = journal.find({ releaseId: release });
-  await assert.rejects(backupRelease(env, release, "recheck"), { code: "BACKUP_UNAVAILABLE" });
+  await assert.rejects(backupRelease(env, release, "recheck", "rpc"), { code: "BACKUP_UNAVAILABLE" });
   assert.deepEqual(journal.find({ releaseId: release }), before);
   assert.deepEqual(journal.base(), base);
   assert.equal((await backupForSite(env).status(siteId, release))?.state, "failed");
@@ -270,7 +275,7 @@ test("保留预演按正式历史合并最近 30 版、发布月、年份、重�
   const releases: RetentionRelease[] = Array.from({ length: 60 }, (_, index) => ({
     releaseId: index.toString(16).padStart(40, "0"),
     verifiedAt: new Date(Date.UTC(2026, 11 - Math.floor(index / 3), 27 - index % 3)).toISOString(),
-    backup: index === 58 ? "pending" : "saved",
+    backup: index === 58 ? "pending" : index === 56 ? "notConfigured" : "saved",
   }));
   const result = planBackupRetention({ releases: releases.toReversed(), important: [releases[59].releaseId] });
   assert.equal(result.dryRun, true);
@@ -280,6 +285,7 @@ test("保留预演按正式历史合并最近 30 版、发布月、年份、重�
   assert.deepEqual(result.keep.find((entry) => entry.releaseId === releases[58].releaseId)?.reasons, ["unbacked"]);
   assert.deepEqual(result.keep.find((entry) => entry.releaseId === releases[59].releaseId)?.reasons, ["important"]);
   assert.ok(result.candidates.includes(releases[57].releaseId));
+  assert.deepEqual(result.keep.find(item => item.releaseId === releases[56].releaseId)?.reasons, ["local-only"]);
   assert.equal(result.keep.length + result.candidates.length, releases.length);
 });
 
@@ -567,4 +573,94 @@ test("真实本机 restic 读回指定快照、导出、重复补传与缺失数
   await assert.rejects(backup.verify(request.siteId, saved.snapshotId), BackupError);
   await assert.rejects(backup.retryBackup({ ...request, requestId: "backup-corrupt" }), BackupError);
   assert.equal((await backup.status(request.siteId, release))?.state, "failed");
+});
+
+test("备份策略只切换异地传输，不改变发布授权、历史事实或目标", async t => {
+  const directory = await temporary(t);
+  const journal = new Journal(path.join(directory, "state.sqlite"));
+  t.after(() => journal.close());
+  const archive = await createRecoveryPackage(await fixture(directory));
+  const { siteId } = archive.receipt;
+  const base = archiveBase(archive);
+  const archived = recoveredJob({ ...archive.receipt, backup: { local: "saved", ecs: "saved" } }, base, archive.build.sourceCommit);
+  const configured: Site = { siteId, mode: "rehearsal", target, enabled: true, sourceCommit: archive.build.sourceCommit,
+    backup: { executable: "/missing/restic", location: { kind: "local", path: path.join(directory, "absent") } } };
+  journal.adopt(base, archived, configured);
+  const noCredentials = async (): Promise<never> => assert.fail("no credential or network access");
+  const env: Runtime = { site: configured, directory, journal, credentials: {
+    get: noCredentials, set: noCredentials, delete: noCredentials
+  }, stillAuthorized: noCredentials, delivery: noCredentials };
+  const cmd = (action: string, args: Record<string, string> = {}) =>
+    backupCommand(action, args, { ...env, site: journal.site()! });
+  const expected = { repository: target.repository, "base-url": target.baseUrl };
+  const prior = journal.find({ releaseId: release });
+  const dir = path.join(directory, "backup-state", "test", siteId);
+  await mkdir(dir, { recursive: true, mode: 0o700 });
+  const transfer = path.join(dir, release + ".json");
+  const record = { releaseId: release, recoveryDigest: archive.recoveryDigest, snapshotId: "4".repeat(64) };
+  await writeFile(transfer, JSON.stringify({ ...record, state: "pending" }), { mode: 0o600 });
+  await assert.rejects(cmd("disable", expected), { code: "BACKUP_BUSY" });
+  const saved = { ...record, state: "saved" };
+  await writeFile(transfer, JSON.stringify(saved));
+  await assert.rejects(cmd("disable", {}), { code: "BACKUP_CONFLICT" });
+  await assert.rejects(cmd("disable", { ...expected, repository: "sample/wrong" }), { code: "TARGET_MISMATCH" });
+  assert.equal(((await cmd("policy")) as { policy: string }).policy, "automatic");
+  await cmd("disable", expected);
+  await cmd("disable", expected);
+  assert.equal(((await cmd("policy")) as { policy: string }).policy, "local-only");
+  assert.equal(journal.site()!.enabled, true);
+  assert.deepEqual(journal.site()!.pausedBackup, configured.backup);
+  assert.equal(journal.site()!.backup, undefined);
+  assert.deepEqual(journal.base(), base);
+  assert.deepEqual(journal.find({ releaseId: release }), prior);
+  assert.throws(() => journal.configure(configured), { code: "BACKUP_CONFLICT" });
+  assert.deepEqual(await cmd("status", { release }), { releaseId: release, local: "saved", ecs: "saved", transfer: saved });
+  for (const action of ["list", "retention", "check", "verify", "export"]) {
+    await assert.rejects(cmd(action), { code: "BACKUP_DISABLED" });
+  }
+  await assert.rejects(backupRelease(env, release, "no-upload", "operator"), { code: "BACKUP_DISABLED" });
+  assert.deepEqual(journal.find({ releaseId: release }), prior);
+  await cmd("enable", expected);
+  await cmd("enable", expected);
+  assert.deepEqual(journal.site(), configured);
+  assert.deepEqual(journal.find({ releaseId: release }), prior);
+  await journal.useBackup(async () => {
+    await assert.rejects(cmd("disable", expected), { code: "BACKUP_BUSY" });
+    assert.deepEqual(journal.site(), configured);
+  });
+  await cmd("disable", expected);
+  assert.equal(((await cmd("policy")) as { policy: string }).policy, "local-only");
+});
+
+test("异地传输交接与历史复核期间禁止停用，重启策略不能授权旧客户端追补", async t => {
+  const directory = await temporary(t);
+  const archive = await createRecoveryPackage(await fixture(directory));
+  const { siteId } = archive.receipt;
+  const base = archiveBase(archive);
+  const site: Site = { siteId, mode: "rehearsal", target, enabled: true, sourceCommit: archive.build.sourceCommit,
+    backup: { location: { kind: "local", path: directory } } };
+  for (const ecs of ["pending", "saved", "notConfigured"] as const) {
+    const journal = new Journal(":memory:");
+    t.after(() => journal.close());
+    const job = recoveredJob({ ...archive.receipt, backup: { local: "saved", ecs } }, base, site.sourceCommit);
+    if (ecs === "notConfigured") job.view.allowedActions.push("retryBackup"); // historical Publisher
+    journal.adopt(base, job, site);
+    if (ecs === "pending") {
+      await assert.rejects(journal.setBackupEnabled(false, async () => {}), { code: "BACKUP_BUSY" });
+    } else if (ecs === "saved") {
+      journal.claim(job.view.requestId, "verify");
+      await assert.rejects(journal.setBackupEnabled(false, async () => {}), { code: "TARGET_BUSY" });
+    } else {
+      const paused = await journal.setBackupEnabled(false, async () => {});
+      const forbidden = async (): Promise<never> => assert.fail("unexpected external action");
+      const stale: Runtime = { directory, site: paused, journal, credentials: {
+        get: forbidden, set: forbidden, delete: forbidden
+      }, delivery: forbidden, stillAuthorized: forbidden };
+      await journal.setBackupEnabled(true, async () => {});
+      await assert.rejects(backupRelease(stale, release, "stale-client", "rpc"), { code: "BACKUP_NOT_ALLOWED" });
+      await assert.rejects(backupRelease(stale, release, "bad.id", "operator"), { code: "BACKUP_CONFLICT" });
+      assert.deepEqual(journal.find({ releaseId: release }), job);
+      assert.equal((await journal.setBackupEnabled(false, async () => {})).enabled, true);
+    }
+  }
 });

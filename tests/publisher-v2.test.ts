@@ -4,7 +4,7 @@ import { cp, mkdtemp, rename, readFile, rm, symlink, writeFile } from "node:fs/p
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { digest, type Snapshot } from "../publisher/protocol";
 import { Journal, type Job, type Site } from "../publisher/v2/journal";
 import { readJobStatus, reconcile, verifiedReceipt, type Runtime } from "../publisher/v2/jobs";
@@ -140,7 +140,7 @@ test("令牌轮换和站点启用使用同一跨进程互斥，不能在权限�
   t.after(() => rm(directory, { recursive: true, force: true }));
   await lockedBackup(path.join(directory, "maintenance.lock"), async () => {
     for (const [name, sub] of [["credential", "github"], ["credential", "github-cli"], ["enable", ""],
-      ["disable", ""], ["backup", "configure"]]) {
+      ["disable", ""], ["backup", "configure"], ["backup", "enable"], ["backup", "disable"]]) {
       await assert.rejects(maintenance({ directory } as Home, name, sub, {}), { code: "MAINTENANCE_BUSY" });
     }
   });
@@ -161,12 +161,17 @@ function seeded(name = ":memory:") {
   return journal;
 }
 
-test("两条 SQLite 连接只受理同请求一次，发起进程交接期间禁止核验抢占", async t => {
+async function sharedJournals(t: TestContext) {
   const dir = await mkdtemp(path.join(tmpdir(), "blogsite-test-"));
   const db = path.join(dir, "test.sqlite");
-  const a = seeded(db);
-  const b = new Journal(db);
-  t.after(async () => { a.close(); b.close(); await rm(dir, { recursive: true, force: true }); });
+  const first = seeded(db);
+  const other = new Journal(db);
+  t.after(async () => { first.close(); other.close(); await rm(dir, { recursive: true, force: true }); });
+  return { first, other, dir };
+}
+
+test("两条 SQLite 连接只受理同请求一次，发起进程交接期间禁止核验抢占", async t => {
+  const { first: a, other: b } = await sharedJournals(t);
   const first = job();
   first.launcher = process.pid;
   assert.equal(a.accept(first, expires()).fresh, true);
@@ -298,4 +303,68 @@ test("撤稿、旧址、未列出和附件不能因程序恢复而扩大许可",
   opened.pages[2].visibility = "public";
   assert.throws(() => ensureRecoveryBoundary(source, opened));
   ensureRecoveryBoundary(source, structuredClone(source));
+});
+
+test("切换策略拒绝在途交付、跨进程构建和备份，受理时读取最新策略", async t => {
+  const { first, other, dir } = await sharedJournals(t);
+  const location = { kind: "local" as const, path: dir };
+  const configured = { ...site, backup: { location } };
+  await first.build("before-configure", async () => {
+    assert.throws(() => other.configure(configured), { code: "TARGET_BUSY" });
+    assert.equal(other.site()?.backup, undefined);
+  });
+  first.configure(configured);
+  await first.build("first-build", async () => {
+    await assert.rejects(other.setBackupEnabled(false, async () => {}), { code: "TARGET_BUSY" });
+  });
+  await assert.rejects(first.useBackup(async () => {
+    await assert.rejects(other.setBackupEnabled(false, async () => {}), { code: "BACKUP_BUSY" });
+    throw new Error("mock transfer error");
+  }), /mock transfer/);
+  const request = job();
+  request.view.backup.ecs = "pending";
+  await other.setBackupEnabled(false, async () => {});
+  assert.equal(first.site()?.enabled, true);
+  const { job: accepted } = first.accept(request, expires());
+  assert.equal(accepted.view.backup.ecs, "notConfigured");
+  await assert.rejects(other.setBackupEnabled(true, async () => {}), { code: "TARGET_BUSY" });
+  assert.equal(first.site()?.backup, undefined);
+});
+
+test("扫描过的版本若在切换前重新传输，不能用旧的检查结果停用", async t => {
+  const { first, other, dir } = await sharedJournals(t);
+  first.configure({ ...site, backup: { location: { kind: "local", path: dir } } });
+  const transfer = path.join(dir, "synthetic-transfer.json");
+  await writeFile(transfer, "saved");
+  await assert.rejects(first.setBackupEnabled(false, async () => {
+    assert.equal(await readFile(transfer, "utf8"), "saved");
+    // The metadata changed on another connection, but no lease remains at commit.
+    await other.useBackup(async () => writeFile(transfer, "pending"));
+  }), { code: "BACKUP_BUSY" });
+  assert.equal(await readFile(transfer, "utf8"), "pending");
+  assert.ok(first.site()?.backup);
+  assert.equal(first.site()?.enabled, true);
+});
+
+test("首次配置不能改变在途发布的备份策略", () => {
+  const journal = seeded();
+  try {
+    journal.accept(job(), expires());
+    assert.throws(() => journal.configure({ ...site, backup: { location: { kind: "local", path: "sample" } } }),
+      { code: "TARGET_BUSY" });
+    assert.equal(journal.site()?.backup, undefined);
+  } finally { journal.close(); }
+});
+
+test("未配置和暂停备份均不可创建远程传输，新站点不得凭空启用", async t => {
+  const journal = seeded();
+  t.after(() => journal.close());
+  await assert.rejects(journal.useBackup(async () => assert.fail("unconfigured")), { code: "BACKUP_CONFIG" });
+  await assert.rejects(journal.setBackupEnabled(true, async () => {}), { code: "BACKUP_CONFIG" });
+  assert.equal((await journal.setBackupEnabled(false, async () => {})).enabled, true);
+  const active = { ...site, backup: { location: { kind: "local" as const, path: "sample" } } };
+  journal.configure(active);
+  const pending = job();
+  assert.equal(journal.accept(pending, expires()).job.view.backup.ecs, "pending");
+  await assert.rejects(journal.setBackupEnabled(false, async () => {}), { code: "TARGET_BUSY" });
 });

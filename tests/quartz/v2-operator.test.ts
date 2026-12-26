@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { lstat, readFile, realpath, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -77,6 +77,7 @@ test("v2 CLI 用配对管道在本机合成 gh-pages 交付，跨进程重载同
   assert.equal(init.status, 0);
   const anon = accepted(rpc<{ capabilities: string[]; sites?: unknown[] }>({ protocolVersion: 2, operation: "describe" }));
   assert.ok(anon.capabilities.includes("release"));
+  assert.ok(anon.capabilities.includes("retryBackup"));
   assert.equal(JSON.stringify(anon).includes(initial.target.baseUrl), false);
 
   const unknown: DeviceAuth = { clientId: "client-" + "0".repeat(32), token: "x".repeat(43) };
@@ -84,6 +85,26 @@ test("v2 CLI 用配对管道在本机合成 gh-pages 交付，跨进程重载同
   assert.equal(unauthorized.ok, false);
   assert.equal(unauthorized.code, "UNAUTHORIZED");
   assert.equal(await tip(), initial.baseRelease);
+
+  // A pre-existing backup target becomes unreachable, and the tool is absent.
+  // A local-only publication and offline rebuild must not depend on either.
+  const destination = path.join(f.home, "offline-repository");
+  const config = path.join(f.home, "backup-config.json");
+  const targetArgs = ["--repository", initial.target.repository, "--base-url", initial.target.baseUrl];
+  const backup = (op: string, ...args: string[]) =>
+    JSON.parse(command(["v2", "backup", op, "--home", f.home, ...args]).stdout);
+  assert.equal(backup("policy").policy, "local-only");
+  await mkdir(destination);
+  await writeFile(config, JSON.stringify({ location: { kind: "local", path: destination },
+    executable: path.join(f.home, "restic-not-installed") }), { mode: 0o600 });
+  assert.equal(backup("configure", "--config", config).state, "configured");
+  assert.equal(backup("policy").policy, "automatic");
+  assert.equal(backup("disable", "--repository", "example/another", "--base-url", initial.target.baseUrl).code,
+    "TARGET_MISMATCH");
+  await rm(destination, { recursive: true });
+  assert.equal(backup("disable", ...targetArgs).policy, "local-only");
+  assert.equal(backup("policy").deliveryEnabled, true);
+  assert.equal(backup("disable", ...targetArgs).configured, true);
 
   const invite = command(["v2", "pair", "invite", "--home", f.home]);
   assert.equal(invite.status, 0);
@@ -174,6 +195,10 @@ test("v2 CLI 用配对管道在本机合成 gh-pages 交付，跨进程重载同
   assert.equal(job.onlineVerified, true);
   const receipt = job.receipt;
   assert.ok(receipt);
+  assert.deepEqual(receipt.backup, { local: "saved", ecs: "notConfigured" });
+  assert.deepEqual(job.allowedActions, ["status", "verify"]);
+  assert.equal(backup("status", "--release", receipt.releaseId).transfer, null);
+  await assert.rejects(lstat(path.join(f.home, "backup-state")), { code: "ENOENT" });
   assert.equal(receipt.baseRelease, initial.baseRelease);
   assert.equal(receipt.artifactDigest, preview.artifactDigest);
   assert.equal(receipt.inputDigest, plan.inputDigest);
@@ -220,7 +245,19 @@ test("v2 CLI 用配对管道在本机合成 gh-pages 交付，跨进程重载同
   assert.equal(conflict.code, "REQUEST_CONFLICT");
   const retry = rpc({ ...scope, operation: "retryBackup", releaseId: receipt.releaseId, requestId: "fixture-backup" });
   assert.equal(retry.ok, false);
-  assert.equal(retry.code, "BACKUP_CONFIG");
+  assert.equal(retry.code, "BACKUP_DISABLED");
+  assert.equal(backup("retry", "--release", receipt.releaseId, "--request-id", "backup-test").code, "BACKUP_DISABLED");
+  assert.equal(backup("enable", ...targetArgs).policy, "automatic");
+  assert.equal(backup("policy").deliveryEnabled, true);
+  assert.equal(backup("retry", "--release", receipt.releaseId, "--request-id", "bad.id").code, "BACKUP_CONFLICT");
+  const resumed = accepted(rpc<JobView>(status));
+  assert.deepEqual(resumed.receipt, verified.receipt);
+  assert.deepEqual(resumed.allowedActions, ["status", "verify"]);
+  const late = rpc({ ...scope, operation: "retryBackup", releaseId: receipt.releaseId, requestId: "late" });
+  assert.equal(late.ok, false);
+  assert.equal(late.code, "BACKUP_NOT_ALLOWED");
+  await assert.rejects(lstat(path.join(f.home, "backup-state")), { code: "ENOENT" });
+  assert.equal(backup("disable", ...targetArgs).policy, "local-only");
   assert.equal(await tip(), receipt.releaseId);
   const updated = accepted(rpc<{ baseRelease: string; state: string }>({ ...scope, operation: "baseline" }));
   assert.equal(updated.baseRelease, receipt.releaseId);

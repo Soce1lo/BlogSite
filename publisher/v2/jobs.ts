@@ -9,6 +9,7 @@ import { deliveryInput, type Environment, lookup, packagePath, statePath } from 
 import type { Confirmation, DeliveryInput, Evidence, FrozenPlan, JobView, Receipt, ReceiptPage } from "./ports";
 import { createRecoveryPackage, verifyRecoveryPackage } from "./recovery";
 import { backupForSite } from "./backup-commands";
+import { validateBackupId } from "./backup";
 import type { CredentialStore } from "./private-store";
 import { parseRequest, rejectionCodes } from "./wire";
 
@@ -96,10 +97,10 @@ async function preflight(env: Runtime, clientId: string, confirmation: Confirmat
     sameSet(p.effects.withdrawn, confirmation.confirmedWithdrawals), "REVIEW_REQUIRED");
   const { input } = await deliveryInput(env, draft, draft.builder.sourceCommit, true);
   requireState(await (await env.delivery()).head() === input.expectedHead, "BASE_MISMATCH");
-  const view: JobView = {
+  const view: Omit<JobView, "backup"> = {
     requestId, target, baseRelease, planId, siteId, inputDigest, artifactDigest,
     jobId: "j-" + randomUUID(), stage: "accepted", outcome: "running", pushState: "notStarted",
-    onlineVerified: false, revision: 1, backup: { local: "pending", ecs: site.backup ? "pending" : "notConfigured" },
+    onlineVerified: false, revision: 1,
     allowedActions: ["status"],
   };
   return journal.accept({ clientId, view, confirmation, launcher: process.pid, expectedHead: input.expectedHead,
@@ -132,13 +133,17 @@ export function verifiedReceipt(
   };
 }
 
+function verifiedActions(receipt: Receipt) {
+  return receipt.backup.ecs === "notConfigured" ? ["status", "verify"] : ["status", "verify", "retryBackup"];
+}
+
 export function recoveredJob(receipt: Receipt, base: Base, sourceCommit: string): Job {
   const { requestId, siteId, jobId, target, baseRelease, planId, inputDigest, artifactDigest,
     confirmedAt, confirmedWithdrawals, confirmedReviewIds, revision, backup, commit } = receipt;
   const identity = { requestId, siteId, target, baseRelease, planId, inputDigest, artifactDigest };
   return {
     view: { ...identity, jobId, receipt, stage: "verified", outcome: "completed", pushState: "confirmed",
-      onlineVerified: true, revision, allowedActions: ["status", "verify", "retryBackup"], backup },
+      onlineVerified: true, revision, allowedActions: verifiedActions(receipt), backup },
     confirmation: { ...identity, confirmedAt, confirmedWithdrawals, confirmedReviewIds },
     clientId: "restored", sourceCommit, commit, expectedHead: baseRelease, recoveryDigest: base.recoveryDigest,
   };
@@ -168,7 +173,7 @@ async function promote(env: Runtime, job: Job, input: DeliveryInput, contentDir:
   const snapshotDigest = digest(candidate);
   const output = packagePath(env.directory, commit);
   let receipt = verifiedReceipt(job.confirmation, job.view.jobId, commit, job.view.revision + 1,
-    snapshotDigest, receiptPages(plan), !!env.site.backup);
+    snapshotDigest, receiptPages(plan), job.view.backup.ecs === "pending");
   const build = {
     ...builder, builderDigest: plan.builderDigest, candidateDigest: plan.candidateDigest,
     inputDigest: plan.inputDigest, artifactDigest: input.artifactDigest,
@@ -195,22 +200,33 @@ async function promote(env: Runtime, job: Job, input: DeliveryInput, contentDir:
   view.stage = "verified";
   view.onlineVerified = true;
   view.outcome = "completed";
-  view.allowedActions = ["status", "verify", "retryBackup"];
+  view.allowedActions = verifiedActions(receipt);
   delete view.problem;
   delete job.worker;
   env.journal.update(job, false, base);
 }
 
-export async function backupRelease(env: Runtime, releaseId: string, requestId: string) {
-  const config = env.site.backup;
-  requireState(config, "BACKUP_CONFIG");
-  const job = getJob(env, { releaseId });
-  requireState(job.view.receipt && job.recoveryDigest && job.view.onlineVerified, "BACKUP_MISSING");
+export async function backupRelease(
+  env: Runtime, releaseId: string, requestId: string, source: "rpc" | "automatic" | "operator",
+) {
+  validateBackupId(requestId);
+  return env.journal.useBackup(site => {
+    const job = getJob(env, { releaseId });
+    requireState(job.view.receipt && job.recoveryDigest && job.view.onlineVerified, "BACKUP_MISSING");
+    // A client can only retry an approved transfer. Only an explicit maintenance
+    // command may add a backup to a release that was accepted as local-only.
+    if (source !== "operator") requireState(job.view.backup.ecs !== "notConfigured" &&
+      job.view.allowedActions.includes("retryBackup"), "BACKUP_NOT_ALLOWED");
+    return transferRelease({ ...env, site }, releaseId, requestId, job.recoveryDigest);
+  });
+}
+
+async function transferRelease(env: Runtime, releaseId: string, requestId: string, recoveryDigest: string) {
   env.journal.bindBackup(requestId, releaseId);
   const backup = backupForSite(env);
   const recoveryDir = packagePath(env.directory, releaseId);
   const result = await backup.retryBackup({ siteId: env.site.siteId, releaseId, requestId, recoveryDir,
-    recoveryDigest: job.recoveryDigest }).then(() => undefined, safeCode);
+    recoveryDigest }).then(() => undefined, safeCode);
   const latest = getJob(env, { releaseId });
   // A subsequent read error belongs to the transfer record, not the
   // already verified receipt. Report it to the caller without rewriting history.
@@ -222,6 +238,7 @@ export async function backupRelease(env: Runtime, releaseId: string, requestId: 
   const view = latest.view;
   view.backup.ecs = result ? "failed" : "saved";
   view.receipt!.backup = view.backup;
+  view.allowedActions = verifiedActions(view.receipt!);
   if (result) view.problem = { code: result };
   else delete view.problem;
   env.journal.update(latest, false);
@@ -310,6 +327,6 @@ export async function runJob(env: Runtime, req: string, action: "release" | "ver
     journal.update(job, held);
     return v;
   }
-  if (env.site.backup) return backupRelease(env, job.commit!, "backup-" + randomUUID());
+  if (v.backup.ecs === "pending") return backupRelease(env, job.commit!, "backup-" + randomUUID(), "automatic");
   return v;
 }

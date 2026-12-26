@@ -62,6 +62,10 @@ blogsite v2 disable --repository "$repository" --base-url "$base_url"
 blogsite v2 pair revoke --client-id "$client_id"
 ```
 
+### 本机快照与异地备份
+
+每次发布核验成功后都保留完整的本机恢复包。`blogsite v2 backup policy` 可分别核对备份策略和 GitHub 交付开关。仅暂停异地传输时使用 `blogsite v2 backup disable` 并指定仓库和站点地址。详见[本机快照与历史备份](backup-recovery.md)和 [ADR 0005](adr/0005-local-snapshots.md)。
+
 ## 作者批准与交付
 
 日常使用插件的站点发布视图。只交选中的公开内容和逐件批准的附件。确认前复核原文版本、来源许可、未保存编辑、目录变化、依赖、完整撤稿和风险项。离线缓存可以预览，不能跳过线上基准核对。未列出内容可从链接和公开 Git 历史中取得。
