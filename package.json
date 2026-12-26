@@ -9,6 +9,7 @@
     "pnpm": ">=11.0.0"
   },
   "scripts": {
+    "desktop:status": "node scripts/desktop-status.mjs",
     "dev": "pnpm check:publish && node --import tsx publisher/site-command.ts dev",
     "build": "pnpm check:publish && node --import tsx publisher/site-command.ts build",
     "preview": "node --import tsx publisher/site-command.ts preview",

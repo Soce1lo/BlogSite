@@ -132,6 +132,7 @@ test("真实 Quartz 通过无凭据 HTTP 校验全部公开字节、迁址、撤
 });
 
 test("真实 Chromium 等待冷启动后验证中文搜索、图谱、明暗、图像和移动目录，保留迁址查询与片段", async (t) => {
+  if (process.env.BLOGSITE_TEST_BROWSER !== "1") return t.skip("独立浏览器验收须单独启用");
   const executablePath = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
   const installed = await access(executablePath).then(() => true, () => false);
   if (!installed) return t.skip("此环境未安装 Publisher 使用的 Google Chrome");
@@ -139,5 +140,5 @@ test("真实 Chromium 等待冷启动后验证中文搜索、图谱、明暗、�
   assert.deepEqual(await verifyBrowser({
     ...f.input,
     target: { ...f.input.target, baseUrl: f.previewUrl },
-  }, { executablePath }), []);
+  }), []);
 });

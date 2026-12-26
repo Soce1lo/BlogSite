@@ -302,7 +302,13 @@ process.stdout.write("[]");
   assert.equal(observed.knownHosts, "blogsite-restic " + key + "\n");
   assert.match(observed.config, /^HostName archive\.example\.test$/m);
   assert.match(observed.config, /^StrictHostKeyChecking yes$/m);
-  assert.match(observed.config, /^IdentityAgent none$/m);
+  for (const option of [
+    "IgnoreUnknown UseKeychain", "IdentityAgent none", "AddKeysToAgent no", "UseKeychain no",
+    "CertificateFile none", "PKCS11Provider none", "PreferredAuthentications publickey",
+    "HostbasedAuthentication no", "GSSAPIAuthentication no", "ControlPath none",
+  ]) {
+    assert.ok(observed.config.split("\n").includes(option));
+  }
   assert.doesNotMatch(observed.config, new RegExp(password));
 
   const remote = config.location;

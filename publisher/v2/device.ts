@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypt
 import { readdir, rename } from "node:fs/promises";
 import path from "node:path";
 import type { Target } from "../protocol";
-import { deletePrivateFile, privateDirectory, readPrivateFile, writePrivateFile, type CredentialStore } from "./keychain";
+import { deletePrivateFile, privateDirectory, readPrivateFile, writePrivateFile, type CredentialStore } from "./private-store";
 
 export class DeviceError extends Error {
   constructor(readonly code: "UNAUTHORIZED" | "IO_ERROR") {
@@ -15,6 +15,7 @@ export type DeviceBinding = { clientId: string; siteId: string; target: Target }
 export type DevicePairing = DeviceBinding & DeviceAuth;
 
 type Invitation = { siteId: string; target: Target; expiresAt: number };
+export const deviceDirectory = "devices-local-v1";
 const invitationLifetime = 10 * 60 * 1000;
 const secretPattern = /^[a-zA-Z0-9_-]{43}$/u;
 const clientPattern = /^client-[a-f0-9]{32}$/u;
@@ -38,7 +39,7 @@ export function createDeviceStore({ directory, credentials, now = Date.now }: {
   credentials: CredentialStore;
   now?: () => number;
 }) {
-  const root = path.resolve(directory, "devices-v2");
+  const root = path.resolve(directory, deviceDirectory);
   const invitations = path.join(root, "invitations");
   const clients = path.join(root, "clients");
 
@@ -150,9 +151,12 @@ export function createDeviceStore({ directory, credentials, now = Date.now }: {
       if (typeof clientId !== "string" || !clientPattern.test(clientId)) throw new DeviceError("UNAUTHORIZED");
       return access(async () => {
         const revoked = await claim(clientPath(clientId));
-        if (revoked) await deletePrivateFile(revoked);
+        // Only the caller that atomically claimed this binding owns its
+        // verifier. Concurrent revocations must not race the same unlink.
+        if (!revoked) return false;
         await credentials.delete(clientId);
-        return Boolean(revoked);
+        await deletePrivateFile(revoked);
+        return true;
       });
     },
   };

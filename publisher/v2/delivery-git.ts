@@ -1,14 +1,14 @@
 import { spawn } from "node:child_process";
-import { access, lstat, mkdir, mkdtemp, realpath, rename, rm, writeFile } from "node:fs/promises";
-import { userInfo, tmpdir } from "node:os";
+import { lstat, mkdir, mkdtemp, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
-import { outsideLibrary } from "../files";
+import { file, outsideLibrary } from "../files";
 import { root, sha256, type Target } from "../protocol";
 import {
-  DeliveryError, commitPattern, githubBranch, githubTarget, readArtifact, requireDelivery, verifyArtifact,
+  DeliveryError, commitPattern, githubBranch, githubTarget, isRepositoryToken, readArtifact, requireDelivery, verifyArtifact,
 } from "./delivery-artifact";
+import { withDesktopPush } from "./desktop-state.mjs";
 import type { DeliveryInput } from "./ports";
-import { productionTarget, trialTarget as liveTrialTarget } from "../site/engagement";
 
 const gitBinary = "/usr/bin/git";
 const credentialHelper = `!f() {
@@ -22,18 +22,14 @@ const credentialHelper = `!f() {
     esac
   done
   test "$proto" = https && test "$host" = github.com && test "$repo" = "$BLOGSITE_GIT_REPOSITORY" || return 0
-  if test -n "$BLOGSITE_GH_PATH"; then
-    printf 'protocol=%s\\nhost=%s\\npath=%s\\n\\n' "$proto" "$host" "$repo" |
-      "$BLOGSITE_GH_PATH" auth git-credential get
-  else
-    printf 'username=x-access-token\\npassword=%s\\n\\n' "$BLOGSITE_GIT_TOKEN"
-  fi
+  printf 'username=x-access-token\\npassword=%s\\n\\n' "$BLOGSITE_GIT_TOKEN"
 }; f`;
 
 // Git applies the old/new OID pair in the receive-pack update atomically. Check the old
 // OID advertised for this particular push so a branch deleted between ls-remote and
 // receive-pack cannot be recreated by an otherwise valid plain fast-forward push.
 const prePushHook = `#!/bin/sh
+unset BLOGSITE_GIT_TOKEN BLOGSITE_GIT_REPOSITORY
 set -eu
 IFS=' ' read -r local_ref local_oid remote_ref remote_oid
 test "$local_oid" = "$BLOGSITE_GIT_CANDIDATE"
@@ -43,37 +39,8 @@ if IFS= read -r extra; then exit 1; fi
 `;
 
 type HttpsRemote = { url: string; protocol: "https"; repository: string };
-type Remote = (HttpsRemote & ({ token: string } | { cli: string; readOnly: boolean } | { readOnly: true })) |
+type Remote = (HttpsRemote & ({ token: string } | { readOnly: true })) |
   { url: string; protocol: "file" };
-
-export { liveTrialTarget };
-
-export async function maintenanceCli() {
-  for (const executable of ["/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh"]) {
-    if (await access(executable).then(() => true, () => false)) return executable;
-  }
-  throw new DeliveryError("GITHUB_CLI_UNAVAILABLE");
-}
-
-export function maintenanceCliEnv() {
-  return {
-    HOME: userInfo().homedir, PATH: "/usr/bin:/bin", LANG: "C", LC_ALL: "C",
-    GH_HOST: "github.com", GH_PROMPT_DISABLED: "1", GH_NO_UPDATE_NOTIFIER: "1",
-    GH_NO_EXTENSION_UPDATE_NOTIFIER: "1", GH_TELEMETRY: "false", NO_COLOR: "1",
-  };
-}
-
-export async function maintenanceRemote(target: Target, permission: "readOnly" | "trialPush" | "approvedProduction") {
-  requireDelivery(["readOnly", "trialPush", "approvedProduction"].includes(permission), "UNAUTHORIZED");
-  const trusted = githubTarget(target);
-  const expected = permission === "trialPush" ? liveTrialTarget.repository : productionTarget.repository;
-  requireDelivery(trusted.repository === expected, "LIVE_ACCEPTANCE_TARGET_INVALID");
-  const cli = await maintenanceCli();
-  return {
-    url: `https://github.com/${expected}.git`, repository: expected + ".git",
-    protocol: "https" as const, cli, readOnly: permission === "readOnly",
-  };
-}
 
 const inside = (parent: string, child: string) => {
   const relative = path.relative(parent, child);
@@ -81,15 +48,16 @@ const inside = (parent: string, child: string) => {
 };
 
 export function productionRemote(target: Target, token: string): Remote {
+  const trusted = githubTarget(target);
   requireDelivery(
-    /^(?:github_pat_|ghs_)[a-zA-Z\d_]{16,300}$/u.test(token),
+    isRepositoryToken(token),
     "DELIVERY_AUTH_REQUIRED",
   );
   return {
-    url: `https://github.com/${target.repository}.git`,
+    url: `https://github.com/${trusted.repository}.git`,
     protocol: "https",
     token,
-    repository: target.repository + ".git",
+    repository: trusted.repository + ".git",
   };
 }
 
@@ -141,14 +109,19 @@ async function git(
 ) {
   const env: NodeJS.ProcessEnv = {
     PATH: "/usr/bin:/bin",
+    HOME: "/dev/null",
+    XDG_CONFIG_HOME: "/dev/null",
+    CURL_HOME: "/dev/null",
     LANG: "C",
     LC_ALL: "C",
     TZ: "UTC",
+    GIT_CONFIG_NOSYSTEM: "1",
     GIT_CONFIG_SYSTEM: "/dev/null",
     GIT_CEILING_DIRECTORIES: path.dirname(cwd),
     GIT_CONFIG_GLOBAL: "/dev/null",
     GIT_TERMINAL_PROMPT: "0",
     GIT_ASKPASS: "/usr/bin/false",
+    SSH_ASKPASS: "/usr/bin/false",
     GIT_OPTIONAL_LOCKS: "0",
     GIT_ALLOW_PROTOCOL: remote?.protocol ?? "",
     GIT_AUTHOR_NAME: "BlogSite Publisher",
@@ -160,9 +133,8 @@ async function git(
     "credential.helper=", "http.followRedirects=false",
     "core.hooksPath=" + (hook?.dir ?? "/dev/null"),
   ];
-  if (remote?.protocol === "https" && ("token" in remote || "cli" in remote)) {
-    if ("token" in remote) env.BLOGSITE_GIT_TOKEN = remote.token;
-    else Object.assign(env, maintenanceCliEnv(), { BLOGSITE_GH_PATH: remote.cli });
+  if (remote?.protocol === "https" && "token" in remote) {
+    env.BLOGSITE_GIT_TOKEN = remote.token;
     env.BLOGSITE_GIT_REPOSITORY = remote.repository;
     config.push("credential.useHttpPath=true", "credential.helper=" + credentialHelper);
   }
@@ -248,7 +220,7 @@ export class GitDelivery {
 
   async head() {
     const { code, stdout } = await git(this.directory, [
-      "ls-remote", "--exit-code", "--refs", this.remote.url, githubBranch,
+      "--git-dir=/dev/null", "ls-remote", "--exit-code", "--refs", this.remote.url, githubBranch,
     ], { remote: this.remote, codes: [0, 2] });
     requireDelivery(code === 0, "DELIVERY_HEAD_MISSING");
     const result = /^([a-f0-9]{40})\trefs\/heads\/gh-pages\n$/u.exec(stdout.toString("utf8"));
@@ -268,7 +240,17 @@ export class GitDelivery {
   private async preparedRepository(commit: string) {
     const repository = path.join(this.directory, commit);
     const info = await lstat(repository).catch(() => null);
-    requireDelivery(info?.isDirectory() && (info.mode & 0o077) === 0, "DELIVERY_GIT_FAILED");
+    requireDelivery(info?.isDirectory() && info.uid === process.getuid?.() && (info.mode & 0o077) === 0,
+      "DELIVERY_GIT_FAILED");
+    // A prepared tree persists between invocations. Accept only intrinsic bare
+    // repository settings before giving its Git process a delivery credential.
+    const config = await file(repository, "config", 1024).catch(() => null);
+    const [section, ...settings] = config?.toString().trimEnd().split("\n") ?? [];
+    const bareSetting = /^(?:repositoryformatversion = 0|bare = true|(?:filemode|ignorecase|precomposeunicode) = (?:true|false))$/u;
+    requireDelivery(
+      section === "[core]" && settings.length && settings.every((setting) => bareSetting.test(setting.trim())),
+      "DELIVERY_GIT_FAILED",
+    );
     return repository;
   }
 
@@ -336,14 +318,21 @@ export class GitDelivery {
     try {
       const hookFile = path.join(hookDir, "pre-push");
       await writeFile(hookFile, prePushHook, { flag: "wx", mode: 0o700 });
-      onAttempt?.();
-      try {
-        await git(repository, [
-          "push", "--no-follow-tags", "--recurse-submodules=no", this.remote.url, commit + ":" + githubBranch,
-        ], { remote: this.remote, hook: { dir: hookDir, commit, parent } });
-      } catch {
-        // Delivery must never be attempted twice. Only the observed branch head resolves a lost acknowledgment.
-      }
+      const send = async () => {
+        onAttempt?.();
+        try {
+          await git(repository, [
+            "push", "--no-follow-tags", "--recurse-submodules=no", this.remote.url, commit + ":" + githubBranch,
+          ], { remote: this.remote, hook: { dir: hookDir, commit, parent } });
+        } catch {
+          // Only an observed branch head resolves a lost acknowledgment.
+        }
+      };
+      // Claim after remote checks and atomically exclude any concurrent
+      // browser launch through the last write. Local fixtures never touch
+      // the account-wide record.
+      if (this.remote.protocol === "https") await withDesktopPush(send);
+      else await send();
       const observed = await this.head().catch(() => null);
       requireDelivery(observed === commit, "DELIVERY_PUSH_UNKNOWN");
     } finally {

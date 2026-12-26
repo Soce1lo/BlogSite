@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -18,7 +18,7 @@ test("macOS 离线安装、独立运行、共用运行时、回滚和完整性�
   const home = path.join(temp, "home");
   const root = path.join(home, "Library/Application Support/BlogSite");
   const entry = path.join(root, "bin", "blogsite");
-  const helper = path.join(root, "bin", "blogsite-keychain");
+  const rpcEntry = path.join(root, "bin", "blogsite-rpc");
   const firstBundle = path.join(temp, "first-bundle");
   const secondBundle = path.join(temp, "second-bundle");
   const environment = {
@@ -40,22 +40,31 @@ test("macOS 离线安装、独立运行、共用运行时、回滚和完整性�
 
   pack("fixture-1", firstBundle);
   assert.deepEqual((await readdir(firstBundle)).sort(), [".installation.json", "app", "install", "runtime"]);
+  assert.deepEqual(await readdir(path.join(firstBundle, "runtime", "bin")), ["node"]);
   assert.deepEqual(call(path.join(firstBundle, "install"), ["add"]), { installed: "fixture-1" });
   await assert.rejects(lstat(path.join(root, "current")), { code: "ENOENT" });
   assert.deepEqual(call(path.join(firstBundle, "install"), ["activate", "fixture-1"]), { active: "fixture-1" });
-  assert.equal(execFileSync(helper, [], {
-    input: JSON.stringify({ operation: "selftest", account: "publisher" }),
-    env: environment, encoding: "utf8", timeout: 10_000,
-  }), "");
   await rename(firstBundle, firstBundle + "-moved");
-  const stat = await lstat(entry);
-  assert.equal(stat.isFile(), true);
-  assert.equal(stat.nlink, 1);
-  assert.equal(stat.mode & 0o777, 0o700);
+  for (const launcher of [entry, rpcEntry]) {
+    const stat = await lstat(launcher);
+    assert.equal(stat.isFile(), true);
+    assert.equal(stat.nlink, 1);
+    assert.equal(stat.mode & 0o777, 0o700);
+  }
+  const describe = spawnSync(rpcEntry, ["rpc"], {
+    cwd: temp, env: environment, encoding: "utf8", timeout: 15_000,
+    input: JSON.stringify({ protocolVersion: 2, operation: "describe" }) + "\n",
+  });
+  assert.equal(describe.status, 0);
+  assert.equal(JSON.parse(describe.stdout).paired, false);
+  assert.deepEqual(JSON.parse(describe.stdout).sites, []);
   const compiled = path.join(root, "versions", "fixture-1");
+  assert.equal(await readFile(path.join(compiled, "publisher/private-rpc.mjs"), "utf8"), 'import "./cli.mjs";\n');
   const app = await readFile(path.join(compiled, "publisher/cli.mjs"), "utf8");
   assert.doesNotMatch(app, /gh auth|\["auth","token"\]|\b(?:GH_TOKEN|GITHUB_TOKEN)\b/u);
+  assert.doesNotMatch(app, /SecItem(?:Add|CopyMatching)|blogsite-keychain|git-credential[ "]+get|\/bin\/gh\b/u);
   const installed = JSON.parse(await readFile(path.join(compiled, ".installation.json"), "utf8"));
+  assert.equal(installed.formatVersion, 2);
   const buildIdentity = JSON.parse(await readFile(path.join(compiled, ".build-identity.json"), "utf8"));
   assert.deepEqual(buildIdentity, { publisherVersion: installed.publisherVersion, sourceCommit: installed.sourceCommit });
   assert.match(buildIdentity.publisherVersion, /^[0-9]/u);

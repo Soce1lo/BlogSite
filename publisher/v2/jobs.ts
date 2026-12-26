@@ -9,7 +9,7 @@ import { deliveryInput, type Environment, lookup, packagePath, statePath } from 
 import type { Confirmation, DeliveryInput, Evidence, FrozenPlan, JobView, Receipt, ReceiptPage } from "./ports";
 import { createRecoveryPackage, verifyRecoveryPackage } from "./recovery";
 import { backupForSite } from "./backup-commands";
-import type { CredentialStore } from "./keychain";
+import type { CredentialStore } from "./private-store";
 import { parseRequest, rejectionCodes } from "./wire";
 
 export interface Runtime extends Environment {

@@ -1,5 +1,6 @@
 import { productionTarget } from "../site/engagement";
 import type { Target } from "../protocol";
+import { requireIdleDesktop } from "./desktop-state.mjs";
 import { verifyBrowser } from "./browser";
 import {
   artifactEntries, assertDeliveryInput, DeliveryError, githubTarget, requireDelivery,
@@ -49,6 +50,7 @@ export function createGitHubDeliveryPort(trusted: Target, git: GitDelivery, page
     },
     async push(commit, expectedHead, onAttempt) {
       requireDelivery(!readOnly, "LIVE_ACCEPTANCE_READ_ONLY");
+      await requireIdleDesktop();
       await pages.verifyConfiguration();
       await git.push(commit, expectedHead, onAttempt);
     },

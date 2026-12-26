@@ -1,0 +1,280 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { spawn, execFileSync } from "node:child_process";
+import { EventEmitter, once } from "node:events";
+import { chmod, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
+import { hostDiagnostics, supervise, withChromium } from "../publisher/v2/desktop-guard.mjs";
+import { archiveReviewedRun, claimDesktop, desktopStatus, requireIdleDesktop } from "../publisher/v2/desktop-state.mjs";
+import { processTree, processSnapshot } from "../publisher/v2/desktop-processes.mjs";
+
+async function state(t) {
+  const dir = await mkdtemp(path.join(await realpath(tmpdir()), "blogsite-test-guard-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+const never = () => new Promise(() => {});
+const tick = { pollMs: 8, runMs: 700, connectMs: 250, closeMs: 10 };
+const row = (pid, parent, group, identity = "owned-" + pid) =>
+  ({ pid, parent, group, identity: createHash("sha256").update(identity).digest("hex"), birth: "Mon Dec 21 12:00:00 2026", rss: 40, cpu: 1 });
+
+function fixture() {
+  const owner = 700001, child = owner + 1, stranger = owner + 2;
+  const table = new Map([row(owner, process.pid, owner), row(child, owner, owner),
+    row(stranger, process.pid, stranger)].map(v => [v.pid, v]));
+  const sent = [];
+  const host = {
+    pid: owner,
+    onExit(notify) { this.exit = notify; },
+    onDiagnostic(notify) { this.log = notify; },
+    async connect() { return this; },
+    controlReleased: async () => true,
+    async close() { table.delete(owner); table.get(child).parent = 1; },
+  };
+  const driver = {
+    launches: 0,
+    async launch() { this.launches++; return host; },
+    snapshot: async () => new Map(table),
+    signal(pid, signal) {
+      assert.equal(pid, child);
+      sent.push([pid, signal]);
+      if (signal === "SIGKILL") table.delete(pid);
+    },
+  };
+  return { host, driver, owner, child, stranger, sent, table };
+}
+
+test("跨项目互斥，首次故障和回收结果可被另一个进程读取，日志不存诊断原文", async t => {
+  const root = await state(t);
+  const f = fixture();
+  const before = process.listenerCount("SIGTERM");
+  const run = supervise("blogsite", f.driver, async host => {
+    assert.equal((await desktopStatus(root)).state, "active");
+    await assert.rejects(claimDesktop("plugin-fixture", root), { code: "DESKTOP_BUSY" });
+    host.log("untrusted path and payload. [pid:FA");
+    host.log("TAL:synthetic] private-data");
+    host.log("SIGABRT");
+    return never();
+  }, { testRoot: root, ...tick });
+  await assert.rejects(run, { code: "DESKTOP_FATAL" });
+  const stateAfter = await desktopStatus(root);
+  assert.equal(stateAfter.state, "blocked");
+  assert.equal(stateAfter.cleaned, true);
+  assert.equal(stateAfter.project, "blogsite");
+  assert.equal(stateAfter.reason, "DESKTOP_FATAL");
+  const result = execFileSync(process.execPath, ["--input-type=module", "-e", [
+    'import { desktopStatus } from "./publisher/v2/desktop-state.mjs";',
+    'console.log(JSON.stringify(await desktopStatus(process.argv[1])));',
+  ].join("\n"), root], { encoding: "utf8" });
+  assert.deepEqual(JSON.parse(result), stateAfter);
+  await assert.rejects(supervise("plugin-fixture", f.driver, never, { testRoot: root, ...tick }),
+    { code: "DESKTOP_BLOCKED" });
+  assert.equal(f.driver.launches, 1);
+  assert.equal(f.table.size, 1);
+  assert.ok(f.table.has(f.stranger));
+  assert.deepEqual(f.sent, [[f.child, "SIGTERM"], [f.child, "SIGKILL"]]);
+  assert.equal(process.listenerCount("SIGTERM"), before);
+  await assert.rejects(archiveReviewedRun("not-the-run", root), { code: "DESKTOP_REVIEW_REQUIRED" });
+  await archiveReviewedRun(stateAfter.runId, root);
+  assert.equal((await desktopStatus(root)).state, "idle");
+  assert.ok((await readdir(root)).includes(stateAfter.runId + ".stop.json"));
+  for (const name of await readdir(root)) {
+    const log = await readFile(path.join(root, name), "utf8");
+    assert.doesNotMatch(log, /untrusted|private-data|127\.0\.0\.1/u);
+  }
+});
+
+test("目标仅支持两个受控用途，从未授予真实桌面宿主启动能力", async t => {
+  const root = await state(t);
+  const f = fixture();
+  await assert.rejects(supervise("obsidian", f.driver, never, { testRoot: root }),
+    { code: "DESKTOP_HOST_PROHIBITED" });
+  await assert.rejects(withChromium({ name: () => "electron" }, "plugin-fixture", never),
+    { code: "DESKTOP_HOST_PROHIBITED" });
+  assert.equal(f.driver.launches, 0);
+  assert.deepEqual(await readdir(root), []);
+});
+
+test("安全退出后下一项目可运行，两个验收记录分别保留", async t => {
+  const root = await state(t);
+  for (const project of ["blogsite", "plugin-fixture"]) {
+    const f = fixture();
+    f.host.close = async () => { f.table.delete(f.owner); f.table.delete(f.child); };
+    assert.equal(await supervise(project, f.driver, async () => 42, { testRoot: root, ...tick }), 42);
+    assert.equal((await desktopStatus(root)).state, "idle");
+    assert.deepEqual(f.sent, []);
+  }
+  assert.equal((await readdir(root)).filter(n => n.endsWith(".result.json")).length, 2);
+});
+
+test("异常退出、授权阻塞、超时和资源异常都止于首次尝试", async t => {
+  for (const [name, prepare, exercise] of [
+    ["DESKTOP_EARLY_EXIT", () => {}, host => host.exit()],
+    ["DESKTOP_AUTH_WAIT", () => {}, host => host.log("AuthorizationCopyRights")],
+    ["DESKTOP_SANDBOX_FAILED", () => {}, host => host.log("sandbox initialization failed")],
+    ["DESKTOP_HELPER_CRASH", () => {}, host => host.log("Helper crashed\nHelper crashed\n")],
+    ["DESKTOP_RESOURCE_LIMIT", f => { f.table.get(f.child).rss = 3 * 1024 * 1024; }],
+    ["DESKTOP_RESOURCE_LIMIT", f => { f.table.get(f.child).cpu = 500; }],
+    ["DESKTOP_TIMEOUT", () => {}],
+    ["DESKTOP_CONNECT_TIMEOUT", f => { f.host.connect = never; }],
+    ["DESKTOP_START_FAILED", f => { f.driver.launch = async () => { f.driver.launches++; throw Error("private"); }; }],
+    ["DESKTOP_CONTROL_BUSY", f => { f.host.controlReleased = async () => false; }, () => 1],
+    ["DESKTOP_CLOSE_FAILED", f => { f.host.close = async () => { f.table.clear(); throw Error("close"); }; }, () => 1],
+  ]) {
+    const root = await state(t);
+    const f = fixture();
+    prepare(f);
+    await assert.rejects(supervise("plugin-fixture", f.driver, exercise ?? never,
+      { ...tick, testRoot: root, connectMs: 30, runMs: 110 }), { code: name });
+    assert.equal(f.driver.launches, 1);
+    assert.equal((await desktopStatus(root)).reason, name);
+    await assert.rejects(requireIdleDesktop(root), { code: "DESKTOP_BLOCKED" });
+  }
+  const errors = [];
+  hostDiagnostics(v => errors.push(v))("SIGTRAP");
+  assert.deepEqual(errors, ["DESKTOP_FATAL"]);
+});
+
+test("同 PID 不同启动身份和同组未知成员均不被误伤，也不签发退出证明", async () => {
+  for (const reuse of [true, false]) {
+    const f = fixture();
+    const owned = processTree(f.owner, f.driver.snapshot, f.driver.signal);
+    await owned.sample();
+    f.table.delete(f.owner);
+    f.table.delete(f.child);
+    const stranger = reuse ? row(f.child, 1, f.owner, "reused") : row(f.stranger, 1, f.owner);
+    f.table.set(stranger.pid, stranger);
+    assert.equal(await owned.reap(1), false);
+    assert.deepEqual(f.sent, []);
+  }
+});
+
+test("多进程争抢只有一个所有者，缺失退出证据及损坏记录不可自动放行", async t => {
+  const root = await state(t);
+  const attempt = await Promise.allSettled(["blogsite", "plugin-fixture"].map(p => claimDesktop(p, root)));
+  assert.equal(attempt.filter(x => x.status === "fulfilled").length, 1);
+  const lock = path.join(root, "active.json");
+  const first = JSON.parse(await readFile(lock, "utf8"));
+  await writeFile(lock, JSON.stringify({ ...first, pid: 2147483647 }));
+  assert.equal((await desktopStatus(root)).reason, "DESKTOP_OWNER_LOST");
+  await assert.rejects(claimDesktop("plugin-fixture", root), { code: "DESKTOP_BLOCKED" });
+  await assert.rejects(archiveReviewedRun(first.runId, root), { code: "DESKTOP_REVIEW_REQUIRED" });
+  await writeFile(lock, "{");
+  await assert.rejects(claimDesktop("plugin-fixture", root), { code: "DESKTOP_STATE_UNSAFE" });
+  await chmod(root, 0o755);
+  await assert.rejects(desktopStatus(root), { code: "DESKTOP_STATE_UNSAFE" });
+  const other = await state(t);
+  const link = path.join(other, "link");
+  await symlink(root, link);
+  await assert.rejects(desktopStatus(link), { code: "DESKTOP_STATE_UNSAFE" });
+});
+
+test("可控的合成 Node 子树验证真实进程回收，不运行任何桌面宿主", {
+  skip: process.env.BLOGSITE_TEST_PROCESS_TREE !== "1", timeout: 15000,
+}, async t => {
+  const root = await state(t);
+  let child;
+  const driver = {
+    async launch() {
+      child = spawn(process.execPath, ["-e",
+        'const p=require("node:child_process").spawn(process.execPath,["-e","setTimeout(()=>{},5000)"],{stdio:"ignore"});' +
+        'process.stdin.once("data",()=>process.exit(0));' +
+        'process.stdout.write(String(p.pid)+"\\n");setTimeout(()=>process.exit(0),6000);',
+      ], { cwd: root, detached: true, env: { PATH: "/usr/bin:/bin" }, stdio: ["pipe", "pipe", "ignore"] });
+      const [line] = await once(child.stdout, "data");
+      return { pid: child.pid, onExit: cb => child.once("exit", cb), onDiagnostic() {},
+        connect: async () => Number(line.toString().trim()),
+        controlReleased: async () => true,
+        close: async () => {
+          const done = once(child, "exit");
+          child.stdin.end("close");
+          await done;
+        } };
+    },
+  };
+  const second = await supervise("blogsite", driver, async id => {
+    assert.ok((await processSnapshot()).has(id));
+    return id;
+  }, { testRoot: root, closeMs: 300, runMs: 3500 });
+  await sleep(70);
+  assert.equal((await processSnapshot()).has(second), false);
+  assert.equal((await desktopStatus(root)).state, "idle");
+});
+
+test("监护进程收到中断时先传递停止原因，关闭失败也不重试", async t => {
+  const root = await state(t);
+  const f = fixture();
+  const lifecycle = new EventEmitter();
+  let during;
+  f.host.close = async () => {
+    f.table.clear();
+    for (let i = 0; i < 25; i++) {
+      await sleep(5);
+      during = await desktopStatus(root).catch(() => undefined);
+      if (during?.reason) return;
+    }
+  };
+  await assert.rejects(supervise("plugin-fixture", f.driver, () => {
+    lifecycle.emit("SIGTERM");
+    return never();
+  }, { testRoot: root, ...tick, closeMs: 700, lifecycle }), { code: "DESKTOP_INTERRUPTED" });
+  assert.equal(during.reason, "DESKTOP_INTERRUPTED");
+  assert.equal(during.cleaned, false);
+  assert.equal((await desktopStatus(root)).cleaned, true);
+  assert.equal(lifecycle.listenerCount("SIGTERM"), 0);
+});
+
+test("启动完成前的致命输出、检查阶段页面崩溃、断开及关闭期间异常信号均会冻结", async t => {
+  for (const fault of ["startup", "page", "connection", "close"]) {
+    const root = await state(t);
+    const f = fixture();
+    const browser = new EventEmitter();
+    const context = Object.assign(new EventEmitter(), { pages: () => [] });
+    let exercised = false;
+    f.driver.launch = async events => {
+      if (fault === "startup") events.diagnostic("[FATAL:synthetic] at startup");
+      f.host.connect = async () => browser;
+      f.host.close = async () => {
+        f.table.clear();
+        if (fault === "close") events.exit(null, "SIGABRT");
+      };
+      return f.host;
+    };
+    await assert.rejects(supervise("blogsite", f.driver, (client, watch) => {
+      exercised = true;
+      watch(context);
+      const page = new EventEmitter();
+      context.emit("page", page);
+      if (fault === "page") page.emit("crash");
+      if (fault === "connection") client.emit("disconnected");
+      throw new Error("ordinary wrapped check error");
+    }, { testRoot: root, ...tick }), {
+      code: { startup: "DESKTOP_FATAL", page: "DESKTOP_RENDERER_CRASH",
+        connection: "DESKTOP_CONNECTION_LOST", close: "DESKTOP_EARLY_EXIT" }[fault],
+    });
+    assert.equal(exercised, fault !== "startup");
+    assert.equal((await desktopStatus(root)).state, "blocked");
+  }
+});
+
+test("普通页面断言失败会在证明退出后回收资料，严重故障保留现场", async t => {
+  for (const simulatedCrash of [false, true]) {
+    const root = await state(t);
+    const f = fixture();
+    let disposed = 0;
+    f.driver.dispose = async () => {
+      assert.equal(f.table.size, 1);
+      disposed++;
+    };
+    await assert.rejects(supervise("blogsite", f.driver, async host => {
+      if (simulatedCrash) host.log("SIGTRAP");
+      throw Error("assertion");
+    }, { testRoot: root, ...tick }), simulatedCrash ? { code: "DESKTOP_FATAL" } : /assertion/);
+    assert.equal(disposed, simulatedCrash ? 0 : 1);
+    assert.equal((await desktopStatus(root)).state, simulatedCrash ? "blocked" : "idle");
+  }
+});

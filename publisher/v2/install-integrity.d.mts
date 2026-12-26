@@ -1,6 +1,7 @@
 export const manifestName: string;
 export const buildIdentityName: string;
 export interface InstallManifest {
+  formatVersion: 2;
   version: string;
   node: string;
   appDigest: string;

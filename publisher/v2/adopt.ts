@@ -8,7 +8,7 @@ import { builderDigest } from "../workspace";
 import quartz from "../quartz-version.json" with { type: "json" };
 import { type Runtime, attachWorkspace, recoveredJob, verifiedReceipt } from "./jobs";
 import { packagePath } from "./plans";
-import { privateDirectory } from "./keychain";
+import { privateDirectory } from "./private-store";
 import { createRecoveryPackage, prepareRecoveryPackage, verifyRecoveryPackage } from "./recovery";
 import { publisherVersion } from "./wire";
 import { readInstalledBuildIdentity } from "./install-identity";
