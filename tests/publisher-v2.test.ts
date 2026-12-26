@@ -7,7 +7,7 @@ import { Readable } from "node:stream";
 import test from "node:test";
 import { digest, type Snapshot } from "../publisher/protocol";
 import { Journal, type Job, type Site } from "../publisher/v2/journal";
-import { getJob, reconcile, status, type Runtime } from "../publisher/v2/jobs";
+import { readJobStatus, reconcile, verifiedReceipt, type Runtime } from "../publisher/v2/jobs";
 import { ensureRecoveryBoundary } from "../publisher/v2/plans";
 import { directoryFrame, readFrame } from "../publisher/v2/wire";
 import { boundHome, defaultHome, requireTargetHome, trialHome } from "../publisher/v2/runtime";
@@ -187,22 +187,51 @@ test("状态查询不重发，推送结果未知须按原父和候选提交显�
   t.after(() => journal.close());
   const current = job();
   journal.accept(current, expires());
-  assert.equal(status(getJob({ journal, site } as Runtime, current.view)).outcome, "needsAttention");
+  assert.equal(readJobStatus({ journal, site } as Runtime, current.view).view.outcome, "needsAttention");
   current.commit = next;
   current.view.pushState = "unknown";
   current.view.stage = "pushing";
   journal.update(current, true);
   let head = "c".repeat(40);
   const env = { journal, site, delivery: async () => ({ head: async () => head }) } as Runtime;
+  const interrupted = readJobStatus(env, current.view).view;
+  assert.equal(interrupted.problem?.code, "WORKER_INTERRUPTED");
+  assert.equal(readJobStatus(env, current.view).view.revision, interrupted.revision);
   await assert.rejects(reconcile(env, current.view.requestId, parent, next), { code: "BASE_MISMATCH" });
   assert.ok(journal.held());
   head = parent;
   await assert.rejects(reconcile(env, current.view.requestId, parent, "d".repeat(40)), { code: "TASK_CHANGED" });
   const result = await reconcile(env, current.view.requestId, parent, next);
   assert.equal(result.pushState, "notApplied");
+  assert.ok(result.revision > interrupted.revision);
+  assert.equal(readJobStatus(env, current.view).view.revision, result.revision);
   assert.equal(journal.held(), undefined);
   assert.equal(journal.base().releaseId, parent);
   assert.equal(journal.accept(current, expires()).fresh, false);
+});
+
+test("查询过程中核验进程刚写完回执并退出时，不用过期读取伪造同修订中断", t => {
+  const journal = seeded();
+  t.after(() => journal.close());
+  const worker = job();
+  worker.worker = process.pid;
+  worker.ownerStarted = Date.now();
+  worker.view.stage = "verifying";
+  worker.view.pushState = "confirmed";
+  worker.commit = next;
+  journal.accept(worker, expires());
+  const observed = journal.find(worker.view)!;
+  const proof = verifiedReceipt(worker.confirmation, worker.view.jobId, next, worker.view.revision + 1,
+    digest("verified"), [], false);
+  delete worker.worker;
+  Object.assign(worker.view, { stage: "verified", outcome: "completed", receipt: proof, onlineVerified: true,
+    backup: proof.backup });
+  journal.update(worker, false);
+  // Simulate a reader resuming after the observed owner has exited.
+  observed.ownerStarted = Date.now() - process.uptime() * 1000 - 86400000;
+  t.mock.method(journal, "find", () => observed, { times: 1 });
+  const latest = readJobStatus({ journal, site } as Runtime, worker.view).view;
+  assert.deepEqual(latest, worker.view);
 });
 
 test("重启后复用旧进程号只能接管核验，不能重新交付", t => {
@@ -212,9 +241,12 @@ test("重启后复用旧进程号只能接管核验，不能重新交付", t => 
   current.worker = process.pid;
   current.ownerStarted = Date.now() - process.uptime() * 1000 - 86400000;
   journal.accept(current, expires());
-  assert.equal(status(journal.find(current.view)!).outcome, "needsAttention");
+  const interrupted = readJobStatus({ journal, site } as Runtime, current.view).view;
+  assert.equal(interrupted.outcome, "needsAttention");
   assert.throws(() => journal.claim(current.view.requestId, "release"), { code: "PLAN_ALREADY_ACCEPTED" });
-  assert.equal(journal.claim(current.view.requestId, "verify").worker, process.pid);
+  const claimed = journal.claim(current.view.requestId, "verify");
+  assert.equal(claimed.worker, process.pid);
+  assert.ok(claimed.view.revision > interrupted.revision);
 });
 
 test("待纠正的 B 在暂停后只能点名 B 重新启用，不能推进 A 或清除原请求", async t => {

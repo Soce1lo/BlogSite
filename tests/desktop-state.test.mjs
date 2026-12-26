@@ -46,7 +46,8 @@ test("只有记录确实不存在才空闲，其他权限或格式错误都会�
   await chmod(lock, 0o600);
   assert.equal((await desktopStatus(root)).runId, lease.runId);
   const publicDirectory = path.join(root, "public");
-  await mkdir(publicDirectory, { mode: 0o755 });
+  await mkdir(publicDirectory);
+  await chmod(publicDirectory, 0o755);
   await assert.rejects(desktopStatus(publicDirectory), unsafe);
 });
 

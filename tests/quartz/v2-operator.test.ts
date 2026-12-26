@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFile, realpath, writeFile } from "node:fs/promises";
+import { lstat, readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -179,6 +179,24 @@ test("v2 CLI 用配对管道在本机合成 gh-pages 交付，跨进程重载同
   assert.equal(receipt.inputDigest, plan.inputDigest);
   assert.equal(receipt.releaseId, receipt.commit);
   assert.notEqual(receipt.releaseId, initial.baseRelease);
+  assert.equal(await tip(), receipt.releaseId);
+  // Rehearse the newly published content, with neither a local account nor a checkout baseline.
+  const archive = path.join(f.home, "releases", receipt.releaseId);
+  const fresh = path.join(f.home, "other-account");
+  const { recoveryDigest } = JSON.parse(await readFile(path.join(archive, "recovery.json"), "utf8"));
+  const drill = command(["v2", "restore", "rehearse", "--from", archive, "--release", receipt.releaseId,
+    "--digest", recoveryDigest, "--home", fresh]);
+  assert.equal(drill.status, 0, drill.stdout);
+  const report = JSON.parse(drill.stdout);
+  assert.equal(report.artifactDigest, receipt.artifactDigest);
+  assert.equal(report.snapshotDigest, receipt.snapshotDigest);
+  assert.equal(report.releaseId, receipt.releaseId);
+  assert.equal(report.onlineVerified, false);
+  assert.equal(report.externalEffects, false);
+  assert.equal(report.pages, initial.pages.length);
+  assert.ok(report.staticFiles > report.pages);
+  assert.ok(report.rebuilt);
+  await assert.rejects(lstat(fresh), { code: "ENOENT" });
   assert.equal(await tip(), receipt.releaseId);
   const ancestry = spawnSync("/usr/bin/git", ["--git-dir", f.remote, "rev-parse", receipt.releaseId + "^"], {
     cwd: f.home, encoding: "utf8", env: { GIT_CONFIG_SYSTEM: "/dev/null", GIT_CONFIG_GLOBAL: "/dev/null" },

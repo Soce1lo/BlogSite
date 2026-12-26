@@ -56,6 +56,14 @@ export type Job = {
   replaces?: string; ownerStarted?: number;
 };
 
+// A read can already have exposed the interrupted state at N + 1. Reclaiming
+// or reconciling that task must publish a different, strictly newer revision.
+export function visibleRevision(job: Job) {
+  const { view, worker, launcher, ownerStarted } = job;
+  return view.outcome === "running" && !alive(worker ?? launcher, ownerStarted)
+    ? view.revision + 1 : view.revision;
+}
+
 function decode<T>(value: unknown) {
   return value && typeof value === "object" && "data" in value
     ? JSON.parse(String(value.data)) as T : undefined;
@@ -241,8 +249,8 @@ export class Journal {
       return { job, fresh: true };
     });
   }
-  private save(job: Job, held: boolean) {
-    job.view.revision++;
+  private save(job: Job, held: boolean, after = job.view.revision) {
+    job.view.revision = after + 1;
     if (job.view.receipt) job.view.receipt.revision = job.view.revision;
     this.db.prepare("UPDATE jobs SET commit_id=?,held=?,data=? WHERE req=?").run(
       job.commit ?? null, held ? 1 : null, canonical(job), job.view.requestId);
@@ -257,10 +265,11 @@ export class Journal {
       if (action === "release") {
         requireState(job.view.stage === "accepted" && job.view.outcome === "running" && !job.worker, "PLAN_ALREADY_ACCEPTED");
       } else requireState(!alive(job.launcher, job.ownerStarted), "TARGET_BUSY");
+      const priorRevision = visibleRevision(job);
       delete job.launcher;
       job.worker = process.pid;
       job.ownerStarted = thisProcessStarted;
-      return this.save(job, !job.view.receipt && this.held()?.view.requestId === req);
+      return this.save(job, !job.view.receipt && this.held()?.view.requestId === req, priorRevision);
     });
   }
   update(job: Job, hold: boolean, promote?: Base) {
@@ -272,7 +281,7 @@ export class Journal {
           "BASE_MISMATCH");
         this.set("base", promote);
       }
-      this.save(job, hold);
+      this.save(job, hold, visibleRevision(current));
       if (job.replaces && (job.view.pushState === "confirmed" || !hold)) {
         const previous = this.find({ requestId: job.replaces });
         requireState(previous, "TASK_CHANGED");

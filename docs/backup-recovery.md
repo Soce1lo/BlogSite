@@ -49,6 +49,8 @@ blogsite v2 backup retention --important "$milestone_release_ids"
 
 `release_id` 是完整 Git 提交 SHA。补传只使用该版本已保存的恢复包。重复补传请求使用原请求号，已存在的匹配快照会重新读回核对。Publisher 从指定的完整 restic snapshot ID 禁用缓存恢复到临时目录，逐文件验证后才登记已备份。补传和只读核查均独立于建站、推送与上线。
 
+已登记成功的版本再次补传时，如果仓库暂时不可读，命令会报告本次错误。原发布回执保留此前的核验事实。用 `backup status` 的 `transfer` 查看最近一次传输结果，再用 `backup verify` 复查指定快照。保留预演只承认仍能与仓库中的快照对应的成功记录。
+
 `backup check` 读取仓库全部数据，预计耗时结合仓库大小和远端链路判断。保留预演以 Asia/Shanghai 时区划分已核验发布的月和年。它保留最近 30 版、最近 12 个有发布的月份各一版、每年一版、初始接管版本、当前版本、维护者标记的重要版本和未完成异地备份的版本。多个重要版本用逗号分隔。预演输出保留理由和候选版本。已经配置的仓库需要沿独立迁移流程变更。
 
 ## 在新目录演练恢复
@@ -64,13 +66,25 @@ blogsite v2 restore prepare --from "$export_dir" --digest "$recovery_digest" --o
 blogsite v2 restore verify --from "$new_dir" --digest "$recovery_digest"
 ```
 
-三条 `restore` 命令返回的 `pages` 统计已核验快照中的全部页面，包含未列出页面。`receipt.json` 中的 `pages` 仅记录本批变更，首次接管已有站点时可以为空。
+恢复结果的 `pages` 统计已核验快照中的全部页面，包含未列出页面。`receipt.json` 中的 `pages` 仅记录本批变更，首次接管已有站点时可以为空。
 
 保留独立的配置与凭据获取步骤。`recovery.json` 记录恢复包格式 1、包摘要和逐文件摘要。`content/` 保存完整公开快照，`artifact/manifest.json` 和 `artifact/public/` 保存冻结产物清单和字节。`receipt.json`、`build.json`、`evidence.json` 保存本次发布的有限证据。重新配对、启用交付和接管由维护者通过对应入口执行。
 
+### 离线核对程序升级是否改变站点
+
+从独立保存的记录取得目标发布提交和恢复包摘要。使用待验收版本的管理入口运行下面的命令。它不会打开站点任务库、申请交付权限或访问线上站点。
+
+```sh
+blogsite v2 restore rehearse --from "$new_dir" --release "$release_id" --digest "$recovery_digest"
+```
+
+Publisher 验证整个恢复包后，从包内快照在临时目录制定纯站点计划，使用当前 Quartz 重新构建，核对完整候选快照和全部静态文件摘要，最后回收临时目录。成功返回 `rebuilt: true`、页面与目录数量、未列出页面数量和静态文件数量。`onlineVerified` 和 `externalEffects` 均为 `false`。重建结果不签发回执，也不代替接管所需的远端对账。
+
+发布提交或恢复包摘要不匹配时先核对所选版本。静态文件有差异时，先用 `restore verify` 分辨原包完整性，再独立审阅构建程序和主题变化。不要用仓库中的历史公开副本覆盖已核验快照。
+
 ### 在全新的 Mac 上应急导出
 
-安装 Publisher 和 restic，准备权限为 `0600` 的应急配置、专用 SFTP 身份和独立核对的主机公钥。从异地保存的记录取得站点标识、运行模式、完整 snapshot ID 和恢复包摘要。应急导出直接读取指定快照，可以先于本机站点初始化、配对和本机凭据配置执行。使用至少 12 个字符的应急口令，通过标准输入传入本次命令。导出完成后使用 `restore verify` 核验文件，再按接管流程操作。
+安装 Publisher 和 restic，准备权限为 `0600` 的应急配置、专用 SFTP 身份和独立核对的主机公钥。从异地保存的记录取得站点标识、运行模式、完整 snapshot ID 和恢复包摘要。应急导出直接读取指定快照，可以先于本机站点初始化、配对和本机凭据配置执行。即使本机没有站点配置，包内目标仓库、分支及站点地址也必须与指定的正式站或试验站匹配。使用至少 12 个字符的应急口令，通过标准输入传入本次命令。导出完成后使用 `restore verify` 核验文件，再按接管流程操作。
 
 ```sh
 read -rs backup_passphrase

@@ -3,9 +3,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { tmpdir } from "node:os";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { appendFile, mkdtemp, readFile, rm } from "node:fs/promises";
+import { inventory } from "../../publisher/files";
 import { createRehearsalFixture } from "../support/v2-rehearsal";
 import { adopt, importedTarget } from "../../publisher/v2/adopt";
+import { recoveryCommand } from "../../publisher/v2/backup-commands";
+import { createRecoveryPackage, verifyRecoveryPackage } from "../../publisher/v2/recovery";
 import { openHome, runtime } from "../../publisher/v2/runtime";
 import { getBaseline, makePlan, packagePath, preview } from "../../publisher/v2/plans";
 import { accept, getJob, runJob } from "../../publisher/v2/jobs";
@@ -108,6 +111,20 @@ test("实推送后核验失败，恢复按实际父项保留新稿、逐项撤�
   const remote = await port.head();
   assert.notEqual(remote, liveB);
   assert.equal(env.journal.base().releaseId, base.releaseId);
+  const retry = (verify: Delivery["verify"]) =>
+    runJob({ ...env, delivery: async () => ({ ...port, verify }) }, d.approval.requestId, "verify");
+  const first = await retry(async (_commit, _input, mark) => {
+    mark();
+    throw new Fault("ONLINE_CONTENT_MISMATCH");
+  });
+  assert.equal(first.stage, "verifying");
+  const second = await retry(async () => { throw new Fault("PAGES_DEPLOYMENT_TIMEOUT"); });
+  assert.equal(second.stage, first.stage);
+  assert.equal(second.pushState, "confirmed");
+  assert.equal(second.outcome, "needsAttention");
+  assert.equal(second.problem?.code, "PAGES_DEPLOYMENT_TIMEOUT");
+  assert.ok(second.revision > first.revision && second.allowedActions.includes("verify"));
+  assert.equal(await port.head(), remote);
   const verified = await runJob({ ...env, delivery: async () => ({
     ...port, verify: async (commit, input, mark) => {
       assert.deepEqual(input.earlierParents, [base.releaseId]);
@@ -115,6 +132,7 @@ test("实推送后核验失败，恢复按实际父项保留新稿、逐项撤�
     },
   }) }, d.approval.requestId, "verify");
   assert.equal(verified.stage, "verified", JSON.stringify(verified.problem));
+  assert.ok(verified.revision > second.revision);
   assert.equal(verified.receipt!.releaseId, remote);
   assert.equal(verified.receipt!.pages[0].previousPermalink, route);
   assert.equal(verified.receipt!.artifactDigest, f.artifactDigest);
@@ -132,4 +150,33 @@ test("实推送后核验失败，恢复按实际父项保留新稿、逐项撤�
   });
   assert.deepEqual(plan.effects.updated, ["/n/a/"]);
   assert.equal(await port.head(), remote);
+});
+
+test("旧构建产物可以完整恢复，但程序升级重建有差异时不通过演练", { timeout: 90000 }, async t => {
+  const f = await createRehearsalFixture();
+  const home = await openHome(f.home, true);
+  t.after(async () => {
+    home.journal.close();
+    await f.cleanup();
+  });
+  const env = runtime(home, { ...await importedTarget(f), mode: "rehearsal", remote: f.remote,
+    enabled: true, sourceCommit: f.sourceCommit });
+  const base = await adopt(env, f);
+  const original = await verifyRecoveryPackage(packagePath(f.home, base.releaseId), base.recoveryDigest);
+
+  // Represent an earlier theme using the same pages and addresses.
+  await appendFile(path.join(f.publicDir, "index.html"), "<!-- previous theme -->");
+  const { hashes, artifactDigest } = await inventory(f.publicDir);
+  const from = path.join(f.home, "previous-theme");
+  const prior = await createRecoveryPackage({
+    contentDir: f.snapshot, publicDir: f.publicDir, output: from, artifactDigest, hashes,
+    receipt: { ...original.receipt, artifactDigest }, build: { ...original.build, artifactDigest },
+    ...original.evidence,
+    online: original.evidence.online.map(probe => probe.route === "/" ? { ...probe, sha256: hashes["index.html"] } : probe),
+  });
+  const digest = prior.recoveryDigest;
+  await recoveryCommand("verify", { from, digest });
+  await assert.rejects(recoveryCommand("rehearse", { from, digest, release: base.releaseId }), { code: "SOURCE_CHANGED" });
+  assert.equal(home.journal.base().artifactDigest, base.artifactDigest);
+  assert.equal((await verifyRecoveryPackage(from, digest)).artifact.artifactDigest, artifactDigest);
 });
