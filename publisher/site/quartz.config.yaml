@@ -3,7 +3,7 @@ configuration:
   pageTitleSuffix: ""
   enableSPA: true
   enablePopovers: true
-  prefetch: none
+  prefetch: "hover"
   analytics: null
   locale: zh-CN
   baseUrl: "__SITE__"

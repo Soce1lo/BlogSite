@@ -84,6 +84,7 @@ export function decorate(
   const head = find("head");
   const body = find("body");
   set(find("main"), "id", "main-content");
+  set(find("main"), "tabindex", "-1");
   const base = site.href("/");
   head.childNodes = head.childNodes.filter(
     (child) =>
@@ -125,6 +126,10 @@ export function decorate(
   let canonical = false;
   const resources: string[] = [];
   for (const el of elements(doc)) {
+    if (el.tagName === "link" && get(el, "rel") === "icon") set(el, "data-persist", "true");
+    if (el.tagName === "a" && (get(el, "download") !== undefined || get(el, "target") === "_blank")) {
+      set(el, "data-router-ignore", "");
+    }
     // The LaTeX plugin injects a remote fallback at runtime. Local CSS above is always available.
     if (el.tagName === "script" && mathLoaders.has(get(el, "src")?.split("/").at(-1) ?? "")) {
       const parent = el.parentNode!;
@@ -165,7 +170,15 @@ export function decorate(
       if (assetPath) target.pathname = assetPath;
       ensure(target.pathname.startsWith(base), "BUILD_FAILED", [route]);
       const linked = site.byRoute.get("/" + target.pathname.slice(base.length));
-      if (el.tagName === "a" && linked && !listed(linked)) set(el, "data-no-popover", "true");
+      if (el.tagName === "a" && linked) {
+        // Keep Quartz popovers for other resources. Only listed articles get
+        // an index-backed reader preview, never a second popover with page HTML.
+        if (!listed(linked)) set(el, "data-no-prefetch", "");
+        else if (get(el, "data-no-popover") !== "true" && get(el, "data-router-ignore") === undefined) {
+          set(el, "data-article-preview", "");
+        }
+        set(el, "data-no-popover", "true");
+      }
       if (el.tagName === "a" && target.pathname.endsWith(".xml")) set(el, "data-router-ignore", "");
       attr.value = target.pathname + target.search + target.hash;
       resources.push(

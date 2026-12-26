@@ -52,6 +52,7 @@ test("标准 Quartz 全站预演，实际提供的文件与冻结产物逐项一
     visibility: "public",
     showInDirectory: false,
     firstPublished: "2026-01-07",
+    tags: ["sky", "empty", "switch", "filter"],
     markdown: "可检索的正文",
     assets: [],
   });
@@ -80,10 +81,23 @@ test("标准 Quartz 全站预演，实际提供的文件与冻结产物逐项一
   assert.match(html, /<h2 id="下面是支架"/u);
   assert.match(html, /class="callout note"/u);
   assert.equal(html.match(/<h1[ >]/gu)?.length, 1);
+  assert.equal(html.match(/id="toc-button"/gu)?.length, 1);
+  const tools = html.split('<div class="tools">')[1].split("</div>")[0];
+  assert.match(tools, /id="toc-button" data-open="toc-dialog"/u);
+  const theme = await (await get("static/blogsite.css")).text();
+  assert.match(theme, /@media \(max-width: 800px\)/u);
+  assert.doesNotMatch(theme, /@media\s+\(--/u);
   assert.match(html, /href="\/demo\/n\/b\/#/u);
   assert.match(html, /<img [^>]*src="\/demo\/images\/Paper-Map\.svg"/u);
   assert.match(html, /href="\/demo\/images\/Paper-Map\.svg"/u);
   assert.match(html, /<a [^>]*href="\/demo\/n\/c\/"[^>]*data-no-popover="true"/u);
+  const unlistedLink = html.match(/<a [^>]*href="\/demo\/n\/c\/"[^>]*>/u)![0];
+  assert.match(unlistedLink, /data-no-prefetch/u);
+  assert.doesNotMatch(unlistedLink, /data-article-preview/u);
+  assert.match(html, /<a [^>]*href="\/demo\/n\/b\/#.*?"[^>]*data-article-preview[^>]*data-no-popover="true"/u);
+  assert.match(html, /<link[^>]*rel="icon"[^>]*data-persist="true"/u);
+  assert.equal(html.match(/data-directory-group=/gu)?.length, 3);
+  assert.equal(html.match(/data-graph-action=/gu)?.length, 3);
   assert.equal(await (await get("images/Paper-Map.svg")).text(), image);
   assert.match(html, /href="https:\/\/example.test\/demo\/n\/a\/" rel="canonical"/u);
   assert.doesNotMatch(html, /cdn\.jsdelivr|\/demo\/demo\/|不应显示的目录|灯罩试读|sourceVaultPath/u);
@@ -110,6 +124,26 @@ test("标准 Quartz 全站预演，实际提供的文件与冻结产物逐项一
   }
   assert.match(discovery[1], /https:\/\/example.test\/demo\/notes\/paper-lamp\//u);
   assert.match(discovery[3], /可检索的正文/u);
+  assert.match(discovery[0], /class="sky-chart"[^>]*aria-hidden="true"/u);
+  assert.match(discovery[0], /href="\/demo\/reading\/"[^>]*>全部篇章/u);
+  assert.match(discovery[0], /<b>3<\/b> 篇章/u);
+  const calendar = discovery[0].split('<section class="calendar">')[1].split("</section>")[0];
+  assert.equal(calendar.match(/<li>/gu)?.length, 3);
+  assert.ok(calendar.includes("目录外的文章"));
+  assert.doesNotMatch(calendar, /\/n\/c\/|灯罩试读/u);
+  assert.match(discovery[6], /class="index-head"[^]*?<span>3 篇记录<\/span>/u);
+  assert.equal(discovery[6].match(/class="story-foot"/gu)?.length, 3);
+  assert.equal(discovery[4].match(/class="tag-group"/gu)?.length ?? 0,
+    discovery[4].match(/data-count="\d+" href="#tag-/gu)?.length ?? 0);
+  for (const tag of ["sky", "empty", "switch", "filter"]) {
+    assert.equal(discovery[4].split(`id="tag-${tag}"`).length, 2);
+    assert.ok(discovery[4].includes(`<section id="tag-${tag}" class="tag-group">`));
+  }
+  for (const [route, markup] of [["tags", discovery[4]], ["reading", discovery[6]], ["explore", discovery[7]]]) {
+    assert.ok(markup.includes(`href="/demo/${route}/" data-no-popover="true" aria-current="page"`));
+    assert.equal(markup.match(/class="graph-box"/gu)?.length, 1);
+    assert.equal(markup.match(/id="picks"/gu)?.length, 1);
+  }
   assert.deepEqual(JSON.parse(discovery[3])["n/a/index"].links, ["/demo/n/b/"]);
   const rail = discovery[0].split('id="directory"')[1].split("</nav>")[0];
   assert.doesNotMatch(rail.split("<summary>星垣")[0], /目录外的文章/u);

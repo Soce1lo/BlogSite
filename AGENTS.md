@@ -31,7 +31,11 @@
 
 作者在 KnowledgeVault V2 中选择并授权公开内容，BlogSite 工具不得扫描私人 Vault。只有经作者确认的 `release` 可发起新交付。不得手工推送产物。CI 只检查源码、已有公开副本和合成样例。不要提交 `.env`、私人原文、来源映射、私有附件、凭据、本机路径或恢复包。真实 Obsidian 宿主继续暂停，禁止调用 macOS 钥匙串。操作前核对[正式发布指南](docs/publishing-guide.md)与[桌面停止规则](docs/desktop-acceptance.md)。
 
-涉及页面视觉设计或改版时，若 `.agents/references/frontend-design/SKILL.md` 存在，则按需读取并遵循该参考，同时沿用本项目已有的视觉系统。
+## 前端设计与验收
+
+每次新增或修改页面、组件、样式、布局和交互前，必须先读 [DESIGN.md](DESIGN.md)，调用项目 Skill `blogsite-design-review`（`.agents/skills/blogsite-design-review/SKILL.md`）。若本机未安装，直接执行 DESIGN.md 的完整流程。按需参考 `.agents/references/frontend-design/SKILL.md`，沿用本站视觉系统。
+
+改动后按维护指南完成检查，遵守桌面停止规则，运行 `pnpm design:review`，额外页面附带站内路径。逐张检查桌面、平板和手机截图。遇到错位、留白、层级或溢出问题主动修复并重新验收。严重故障立即按桌面规则停止并交接。视觉结论须附本轮实际证据。只读任务不启动应用、不写文件。
 
 ## Agent skills
 

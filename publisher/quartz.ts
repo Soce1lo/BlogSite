@@ -2,6 +2,7 @@ import { copyFile, cp, mkdir, readdir, readFile, writeFile } from "node:fs/promi
 import path from "node:path";
 import { build } from "esbuild";
 import { renderQuartz } from "./engine";
+import { compileTheme } from "./site/breakpoints";
 import { inventory, write } from "./files";
 import { canonical, ensure, root, type Bundle } from "./protocol";
 import { catalog, slug, type Catalog } from "./site/catalog";
@@ -39,7 +40,8 @@ async function theme(output: string) {
   ]) {
     await copyFile(path.join(root, "deploy/microlight/site", from), path.join(dist, to));
   }
-  await copyFile(path.join(root, "publisher/site/theme.css"), path.join(dist, "blogsite.css"));
+  const themeSource = await readFile(path.join(root, "publisher/site/theme.css"), "utf8");
+  await write(output, "static/blogsite.css", compileTheme(themeSource));
   const client = path.join(dist, "blogsite.js");
   if (await readInstalledBuildIdentity(root)) {
     // The signed-off distribution already bundled this script. Re-minifying

@@ -10,6 +10,7 @@
   },
   "scripts": {
     "desktop:status": "node scripts/desktop-status.mjs",
+    "design:review": "pnpm desktop:status && pnpm check:publish && node --import tsx scripts/design-review.ts",
     "dev": "pnpm check:publish && node --import tsx publisher/site-command.ts dev",
     "build": "pnpm check:publish && node --import tsx publisher/site-command.ts build",
     "preview": "node --import tsx publisher/site-command.ts preview",

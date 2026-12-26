@@ -1,5 +1,10 @@
 import type { Article } from "./catalog";
+import { mediaQuery } from "./breakpoints";
+import { directory } from "./directory";
+import { installNavigationMotion } from "./navigation";
+import { readingPreviews } from "./reading-preview";
 import { graph } from "./graph";
+import { attachTagSky } from "./tag-sky";
 import { initializeComments } from "../../src/scripts/comments";
 import { initializeVisitors } from "../../src/scripts/visitors";
 import { shouldTrackVisit } from "../../src/lib/engagement";
@@ -15,7 +20,7 @@ const one = <T extends HTMLElement = HTMLElement>(query: string) => document.que
 const all = <T extends HTMLElement = HTMLElement>(query: string) => [...document.querySelectorAll<T>(query)];
 const dialog = (id: string) => one<HTMLDialogElement>("#" + id)!;
 const root = document.documentElement;
-const compact = matchMedia("(max-width: 800px)");
+const compact = matchMedia(mediaQuery("compact"));
 const themeKey = "blogsite-theme";
 const mode =
   localStorage.getItem(themeKey) ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
@@ -25,80 +30,16 @@ function updateHistory(state: Record<string, unknown>) {
   history.replaceState({ ...history.state, ...state }, "");
 }
 
-function directory(signal: AbortSignal) {
-  const nav = one("#directory")!;
-  const menu = one("#menu")!;
-  const scope = document.body.dataset.root;
-  const key = "tree:" + scope;
-  const reset = (open: boolean) => {
-    menu.setAttribute("aria-expanded", String(open));
-    document.body.classList.toggle("browse", open);
-    if (open) nav.querySelector("button")?.focus();
-  };
-  menu.onclick = () => reset(!document.body.classList.contains("browse"));
-  document.addEventListener(
-    "click",
-    (e) => {
-      const item = e.target as Element;
-      if (item.closest("a") || !item.closest(".sidebar.left")) reset(false);
-    },
-    { signal },
-  );
-  compact.addEventListener("change", () => reset(false), { signal });
-  let start = 0;
-  nav.ontouchstart = (e) => {
-    start = e.touches[0].clientX;
-  };
-  nav.ontouchend = (e) => {
-    if (start - e.changedTouches[0].clientX > 75) reset(false);
-  };
-  for (const toggle of all<HTMLButtonElement>(".branch > div > button")) {
-    const id = toggle.getAttribute("aria-controls")!;
-    const container = document.getElementById(id)!;
-    const set = (open: boolean) => {
-      toggle.setAttribute("aria-expanded", String(open));
-      container.hidden = !open;
-    };
-    set(
-      toggle.closest<HTMLElement>(".branch")!.dataset.active === "true" ||
-        localStorage.getItem(key + id) === "1",
-    );
-    toggle.onclick = () => {
-      const open = Boolean(container.hidden);
-      set(open);
-      localStorage.setItem(key + id, open ? "1" : "0");
-    };
-  }
-  nav.scrollTop = Number(sessionStorage.getItem(key));
-  nav.onscroll = () => sessionStorage.setItem(key, String(nav.scrollTop));
-  const active = one("#directory [aria-current]");
-  if (active) {
-    const box = active.getBoundingClientRect();
-    const area = nav.getBoundingClientRect();
-    if (box.bottom > area.bottom || box.top < area.top) nav.scrollTop += box.top - area.top - area.height / 2;
-  }
-  // The previous homepage linked to its recent records directly. On phones the matching
-  // section now lives in the directory drawer, so a fragment alone cannot reveal it.
-  function revealRecent() {
-    if (location.hash !== "#output-heading" || document.body.dataset.route !== "/") return;
-    const recent = one<HTMLDetailsElement>("#output-heading")!;
-    if (compact.matches) reset(true);
-    recent.open = true;
-    nav.scrollTop += recent.getBoundingClientRect().top - nav.getBoundingClientRect().top;
-  }
-  revealRecent();
-  window.addEventListener("hashchange", revealRecent, { signal });
-}
-
 function reader(signal: AbortSignal) {
   const button = one("#focus");
   if (button)
     button.onclick = () => {
-      const anchor = document.elementFromPoint(innerWidth / 2, innerHeight / 3);
+      // At the top, let the new toolbar and the breadcrumb take their natural space.
+      const anchor = scrollY > 0 ? document.elementFromPoint(innerWidth / 2, innerHeight / 3) : null;
       const top = anchor?.getBoundingClientRect().top;
       const on = document.body.classList.toggle("focused");
       button.setAttribute("aria-pressed", String(on));
-      button.textContent = on ? "退出专注" : "专注阅读";
+      button.querySelector("span")!.textContent = on ? "退出专注" : "专注阅读";
       if (anchor && top !== undefined) scrollBy(0, anchor.getBoundingClientRect().top - top);
     };
   const copy = one("#copy");
@@ -107,9 +48,9 @@ function reader(signal: AbortSignal) {
       try {
         const link = one<HTMLLinkElement>('link[rel="canonical"]')!.href + location.hash;
         await navigator.clipboard.writeText(link);
-        copy.textContent = "已复制正式地址";
+        copy.querySelector("span")!.textContent = "已复制正式地址";
       } catch {
-        copy.textContent = "请手动复制地址";
+        copy.querySelector("span")!.textContent = "请手动复制地址";
       }
     };
   const picture = dialog("picture");
@@ -134,7 +75,8 @@ function reader(signal: AbortSignal) {
       trigger.onpointermove = (next) => {
         if (Math.abs(next.clientX - e.clientX) < 20) return;
         dragged = true;
-        const left = next.clientX < innerWidth / 2;
+        const tools = trigger.parentElement!.getBoundingClientRect();
+        const left = next.clientX < tools.left + tools.width / 2;
         trigger.classList.toggle("dock-left", left);
         localStorage.setItem("toc-side", left ? "left" : "right");
       };
@@ -179,18 +121,39 @@ function reader(signal: AbortSignal) {
 }
 
 function explore(signal: AbortSignal) {
-  const input = one<HTMLInputElement>("#tag-filter");
+  const input = one<HTMLInputElement>("#tags-filter");
   if (input) {
-    input.oninput = () => {
-      for (const tag of all(".nebula a, .tag-group")) {
-        tag.hidden = !(tag.querySelector("h2") ?? tag)
-          .textContent!.toLowerCase()
-          .includes(input.value.trim().toLowerCase());
-      }
+    const sky = one(".nebula")!;
+    const toggle = one("#tags-switch")!;
+    const labels = all(".nebula a");
+    const groups = all(".tag-group");
+    attachTagSky(sky, signal);
+    // Quartz 在跨页导航时用 pushState，同页标签则保留浏览器的原生定位。
+    const markTarget = () => {
+      const id = location.hash.slice(1);
+      const target = document.getElementById(id)?.closest(".tag-group");
+      for (const group of groups) group.toggleAttribute("data-current", group === target);
     };
-    one("#tag-switch")!.onclick = (e) => {
-      const list = one(".nebula")!.toggleAttribute("hidden");
-      (e.currentTarget as HTMLElement).textContent = list ? "星团视图" : "列表视图";
+    window.addEventListener("hashchange", markTarget, { signal });
+    window.addEventListener("popstate", markTarget, { signal });
+    markTarget();
+    const filterTags = () => {
+      const term = input.value.trim().toLowerCase();
+      sky.classList.toggle("filtering", !!term);
+      labels.forEach((label, index) => {
+        const match = label.querySelector("span")!.textContent!.toLowerCase().includes(term);
+        groups[index].hidden = label.hidden = !match;
+      });
+      one("#tags-empty")!.hidden = labels.some(label => !label.hidden);
+      sky.dispatchEvent(new Event("taglayout"));
+    };
+    input.oninput = filterTags;
+    filterTags();
+    toggle.onclick = () => {
+      sky.hidden = !sky.hidden;
+      toggle.setAttribute("aria-expanded", String(!sky.hidden));
+      toggle.textContent = sky.hidden ? "星团视图" : "列表视图";
+      sky.dispatchEvent(new Event("taglayout"));
     };
   }
   for (const button of all(".folder button")) {
@@ -219,14 +182,15 @@ function explore(signal: AbortSignal) {
   const months = all("#timeline [data-month]");
   const activeMonth = () => {
     const available = rows.filter((row) => !row.hidden);
-    const current =
-      available.filter((row) => row.getBoundingClientRect().top < innerHeight * 0.4).at(-1) ?? available[0];
+    const threshold = compact.matches ? 136 : 76;
+    const current = available.filter(row => row.getBoundingClientRect().top <= threshold).at(-1) ?? available[0];
     for (const m of months) {
       if (current?.dataset.date!.startsWith(m.dataset.month!)) m.setAttribute("aria-current", "true");
       else m.removeAttribute("aria-current");
     }
   };
   window.addEventListener("scroll", activeMonth, { signal, passive: true });
+  window.addEventListener("resize", activeMonth, { signal });
   for (const month of months)
     month.onclick = () => {
       rows
@@ -251,8 +215,18 @@ function explore(signal: AbortSignal) {
         ? b.dataset.updated!.localeCompare(a.dataset.updated!)
         : (sort === "oldest" ? 1 : -1) * a.dataset.date!.localeCompare(b.dataset.date!),
     );
+    // 单篇占满该行，避免两个月份共享同一个跳转位置。排序或筛选后重新配对。
+    const visible = rows.filter(row => !row.hidden);
+    for (let index = 0; index < visible.length;) {
+      const row = visible[index];
+      const neighbour = visible[index + 1];
+      const paired = neighbour?.dataset.date?.slice(0, 7) === row.dataset.date!.slice(0, 7);
+      row.classList.toggle("single", !paired);
+      if (paired) neighbour.classList.remove("single");
+      index += paired ? 2 : 1;
+    }
     one("#timeline ol")!.append(...rows);
-    one("#empty")!.hidden = rows.some((row) => !row.hidden);
+    one("#empty")!.hidden = visible.length > 0;
     activeMonth();
   };
   for (const [name, id] of Object.entries(controls)) {
@@ -374,6 +348,7 @@ function picks(items: Article[]) {
         a = document.createElement("a"),
         p = document.createElement("p");
       a.href = item.href;
+      a.dataset.articlePreview = "";
       a.textContent = item.title;
       p.textContent = item.description;
       li.append(a, p);
@@ -390,9 +365,15 @@ function picks(items: Article[]) {
   };
   if (previous.length) fill(previous.flatMap((href) => items.filter((p) => p.href === href)));
   else next();
-  one("#shuffle")!.onclick = next;
+  one("#shuffle")!.onclick = () => {
+    next();
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      list.animate([{ opacity: 0.35, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], 220);
+    }
+  };
 }
 
+installNavigationMotion();
 let catalog: Promise<Article[]> | undefined;
 document.addEventListener("nav", async () => {
   const lifecycle = new AbortController();
@@ -423,9 +404,17 @@ document.addEventListener("nav", async () => {
   for (const el of all("[data-open]:not(#toc-button)"))
     el.onclick = () => dialog(el.dataset.open!).showModal();
   for (const panel of all<HTMLDialogElement>("dialog")) {
+    panel.addEventListener("keydown", (event) => {
+      // A non-empty search field otherwise consumes the first Escape.
+      if (event.key !== "Escape" || event.isComposing || event.defaultPrevented ||
+          !(event.target instanceof HTMLInputElement) || event.target.type !== "search") return;
+      event.preventDefault();
+      panel.close();
+    }, { signal });
     panel.onclick = (event) => {
       const hit = event.target as Element;
-      if (hit.closest("a, [data-close]") || hit === panel) panel.close();
+      const follows = hit.closest("a") && !(event.metaKey || event.ctrlKey || event.altKey || event.shiftKey);
+      if (follows || hit.closest("[data-close]") || hit === panel) panel.close();
     };
   }
   catalog ??= fetch(document.body.dataset.root + "static/contentIndex.json")
@@ -434,44 +423,71 @@ document.addEventListener("nav", async () => {
   const items = await catalog;
   if (signal.aborted) return;
   picks(items);
+  readingPreviews(items, signal);
   const openSearch = search(items);
   const mini = one(".graph-box .map");
-  if (mini) graph(mini, items, document.body.dataset.route === "/" ? null : location.pathname, true);
+  if (mini) graph(mini, items, document.body.dataset.view === "article" ? location.pathname : null, true, undefined, undefined, signal);
   const wide = dialog("graph-dialog");
   const box = wide.querySelector<HTMLInputElement>("input[type=checkbox]")!;
   const query = wide.querySelector<HTMLInputElement>("input[type=search]")!;
+  const status = wide.querySelector<HTMLElement>(".graph-status")!;
   let restore = history.state?.graphView;
+  let controls: ReturnType<typeof graph> | undefined;
+  const resetQuery = () => {
+    query.value = "";
+    status.textContent = "";
+  };
+  const locate = (recenter = true) => {
+    const hit = controls?.locate(query.value, { recenter });
+    status.textContent = query.value.trim() && !hit ? "没有匹配的节点" : "";
+  };
   const redraw = () => {
-    const locate = graph(
-      wide.querySelector(".map")!,
-      items,
-      null,
-      box.checked,
+    controls?.dispose();
+    wide.classList.toggle("without-tags", !box.checked);
+    controls = graph(
+      wide.querySelector(".map")!, items, null, box.checked,
       (position) => {
         updateHistory({ graphView: { position, tags: box.checked, query: query.value } });
         wide.close();
       },
-      restore?.position,
+      restore?.position, signal,
     );
-    query.oninput = () => locate(query.value);
-    if (!restore) locate(query.value);
+    if (query.value) locate(!restore);
+    else status.textContent = "";
     restore = null;
   };
+  query.oninput = () => locate();
   box.onchange = redraw;
-  wide.ontoggle = () => {
-    if (wide.open && !signal.aborted) redraw();
+  wide.addEventListener("graph-reset", resetQuery, { signal });
+  for (const control of wide.querySelectorAll<HTMLButtonElement>("[data-graph-action]")) {
+    control.onclick = () => {
+      if (control.dataset.graphAction === "reset") controls?.reset();
+      else controls?.zoom(control.dataset.graphAction === "zoom-in" ? 1 : -1);
+    };
+  }
+  wide.addEventListener("close", () => {
+    if (wide.open) return;
+    controls?.dispose();
+    controls = undefined;
+    resetQuery();
+  }, { signal });
+  wide.addEventListener("toggle", () => {
+    if (wide.open && !controls) redraw();
+  }, { signal });
+  const openGraph = () => {
+    wide.showModal();
+    if (!controls) redraw();
   };
+  for (const opener of all('[data-open="graph-dialog"]')) opener.onclick = openGraph;
   if (restore) {
     query.value = restore.query;
     box.checked = restore.tags;
     updateHistory({ graphView: null });
-    wide.showModal();
+    openGraph();
   }
-  if (!("ontoggle" in HTMLDialogElement.prototype)) redraw();
   document.addEventListener(
     "keydown",
     (event) => {
-      if (event.key === "Escape" && document.body.classList.contains("browse")) one("#menu")!.click();
       if (!(event.ctrlKey || event.metaKey)) return;
       const key = event.key.toLowerCase();
       if (key !== "k" && key !== "g") return;
@@ -479,7 +495,7 @@ document.addEventListener("nav", async () => {
       const open = one<HTMLDialogElement>("dialog[open]");
       open?.close();
       if (key === "k" && open?.id !== "search-dialog") openSearch(event.shiftKey ? "#" : "");
-      if (key === "g" && open !== wide) wide.showModal();
+      if (key === "g" && open !== wide) openGraph();
     },
     { signal },
   );
