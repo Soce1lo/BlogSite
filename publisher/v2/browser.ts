@@ -50,10 +50,11 @@ function classifyExternal(url: URL, request: Request) {
 
 export async function verifyBrowser(
   input: DeliveryInput,
-  options: { allowThirdParty?: boolean } = {},
+  options: { allowThirdParty?: boolean; signal?: AbortSignal } = {},
 ) {
   try {
-    return await withChromium(chromium, "blogsite", (browser, watch) => observeBrowser(browser, input, options, watch));
+    return await withChromium(chromium, "blogsite",
+      (browser, watch) => observeBrowser(browser, input, options, watch), options.signal);
   } catch (error) {
     if (error instanceof DesktopStop || error instanceof BrowserVerificationError) throw error;
     throw new DeliveryError("ONLINE_BROWSER_UNAVAILABLE");

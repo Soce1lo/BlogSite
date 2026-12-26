@@ -21,7 +21,9 @@ export function hostDiagnostics(stop) {
   let tail = "", crashes = 0;
   return chunk => {
     const value = tail + String(chunk);
-    if (/\bFATAL\b|GPU process isn.t usable|SIGABRT|SIGTRAP/iu.test(value)) stop("DESKTOP_FATAL");
+    if (/\bFATAL\b|GPU process isn.t usable|\bSIG(?:ABRT|TRAP|SEGV|BUS|ILL|FPE|KILL)\b|\bReceived signal (?:4|5|6|7|8|9|10|11)\b/iu.test(value)) {
+      stop("DESKTOP_FATAL");
+    }
     if (/sandbox initialization failed|failed to initialize sandbox|sandbox_apply:/iu.test(value)) {
       stop("DESKTOP_SANDBOX_FAILED");
     }
@@ -42,9 +44,10 @@ export function hostDiagnostics(stop) {
 // request. There is one launch attempt, owned until the exit check completes.
 export async function supervise(project, driver, exercise, options = {}) {
   const cfg = { ...defaults, ...options };
+  if (options.signal?.aborted) throw new DesktopStop("DESKTOP_TIMEOUT");
   const lease = await claimDesktop(project, options.testRoot);
   let host, tree, timer, monitoring, failure, functionalError, result;
-  let closing = false, cleaned = false, highCpu = 0;
+  let closing = false, closeRequested = false, cleaned = false, highCpu = 0;
   let treeExited = false, controlReleased = false;
   let cancel, written;
   let sealed = false;
@@ -60,14 +63,15 @@ export async function supervise(project, driver, exercise, options = {}) {
     }
   };
   const interrupted = () => stop("DESKTOP_INTERRUPTED");
+  const expired = () => stop("DESKTOP_TIMEOUT");
   const diagnostic = hostDiagnostics(stop);
   const events = {
     stop, diagnostic, cancelled: () => closing || Boolean(failure),
     exit(code, signal) {
-      if (!closing || signal || code !== 0) stop("DESKTOP_EARLY_EXIT");
+      if (!closeRequested || signal || code !== 0) stop("DESKTOP_EARLY_EXIT");
     },
     disconnected() {
-      if (!closing) stop("DESKTOP_CONNECTION_LOST");
+      if (!closeRequested) stop("DESKTOP_CONNECTION_LOST");
     },
   };
   const observe = context => {
@@ -84,7 +88,9 @@ export async function supervise(project, driver, exercise, options = {}) {
     if (rss > cfg.maxRssKiB || highCpu >= 3 || live.size > cfg.maxProcesses) stop("DESKTOP_RESOURCE_LIMIT");
   };
   for (const signal of signals) lifecycle.on(signal, interrupted);
+  options.signal?.addEventListener("abort", expired, { once: true });
   try {
+    if (options.signal?.aborted) throw new DesktopStop("DESKTOP_TIMEOUT");
     const launching = Promise.resolve().then(() => driver.launch(events));
     launching.then(late => {
       if (closing) void late.close().catch(() => {});
@@ -132,7 +138,8 @@ export async function supervise(project, driver, exercise, options = {}) {
     await monitoring;
     if (host) {
       // Sample one last time before the root exits and children are reparented.
-      try { await tree?.sample(); } catch { stop("DESKTOP_MONITOR_FAILED"); }
+      try { if (tree) await monitor(); } catch { stop("DESKTOP_MONITOR_FAILED"); }
+      closeRequested = true;
       try { await timed(host.close(), cfg.closeMs, "DESKTOP_CLOSE_TIMEOUT"); }
       catch { stop("DESKTOP_CLOSE_FAILED"); }
       try {
@@ -150,6 +157,7 @@ export async function supervise(project, driver, exercise, options = {}) {
     // All observation channels have either closed or produced a sticky
     // failure. Do not allow late stream callbacks to race the final record.
     sealed = true;
+    options.signal?.removeEventListener("abort", expired);
     for (const signal of signals) lifecycle.off(signal, interrupted);
     await written;
     const reason = failure?.code ?? (functionalError ? "DESKTOP_CHECK_FAILED" : "DESKTOP_OK");
@@ -160,7 +168,7 @@ export async function supervise(project, driver, exercise, options = {}) {
   return result;
 }
 
-export async function withChromium(chromium, project, exercise) {
+export async function withChromium(chromium, project, exercise, signal) {
   if (chromium.name() !== "chromium" || !["blogsite", "plugin-fixture"].includes(project)) {
     throw new DesktopStop("DESKTOP_HOST_PROHIBITED");
   }
@@ -176,5 +184,5 @@ export async function withChromium(chromium, project, exercise) {
       return launchChrome(chromium, home, events);
     },
     dispose: () => rm(home, { recursive: true, force: true }),
-  }, exercise);
+  }, exercise, { signal });
 }

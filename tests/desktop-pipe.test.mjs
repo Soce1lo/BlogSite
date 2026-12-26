@@ -101,3 +101,24 @@ test("进程先退出且控制管道暂未发出 close 时不签发关闭证明"
   await checked;
   assert.equal(verified, true);
 });
+
+test("请求正常关闭时已经退出或不再能写入管道，必须报告提前中断", async () => {
+  for (const code of ["DESKTOP_EARLY_EXIT", "DESKTOP_CONNECTION_LOST"]) {
+    const child = Object.assign(new EventEmitter(), {
+      pid: 940003, stderr: new PassThrough(), exitCode: null, signalCode: null,
+      stdio: [null, null, null, new PassThrough(), new PassThrough()],
+    });
+    const events = [];
+    const host = launchChrome({}, "/synthetic", {
+      diagnostic() {}, exit() {}, disconnected() {}, stop: reason => events.push(reason),
+    }, () => child);
+    if (code === "DESKTOP_EARLY_EXIT") child.exitCode = 0;
+    else child.stdio[3].destroy();
+    const closing = host.close();
+    child.exitCode = 0;
+    child.emit("close", 0, null);
+    await closing;
+    assert.equal(await host.controlReleased(), true);
+    assert.deepEqual(events, [code]);
+  }
+});

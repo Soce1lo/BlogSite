@@ -97,7 +97,11 @@ export function launchChrome(chromium, home, events, start = spawn) {
     },
     async close() {
       closing = true;
-      if (child.exitCode === null && child.signalCode === null && write.writable) {
+      if (child.exitCode !== null || child.signalCode !== null) {
+        events.stop("DESKTOP_EARLY_EXIT");
+      } else if (!write.writable) {
+        events.stop("DESKTOP_CONNECTION_LOST");
+      } else {
         // No process group signal. If graceful shutdown stalls, the owner
         // checks each PID again before escalating.
         transport.send({ id: shutdownId, method: "Browser.close" });

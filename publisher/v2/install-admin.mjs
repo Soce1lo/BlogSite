@@ -78,6 +78,16 @@ exec "$node" "$app/publisher/cli.mjs" "$@"
 `}`;
 }
 
+async function checkPreflight(app) {
+  // Even the installed manager can add a different, internally consistent
+  // bundle. Its preflight must match the one embedded in both fixed entries.
+  const file = path.join(app, "install-integrity.mjs");
+  const stat = await lstat(file);
+  if (stat.size !== Buffer.byteLength(integritySource) || await readFile(file, "utf8") !== integritySource) {
+    throw new Error("预检代码与固定入口不兼容，请使用已核验的独立安装根。");
+  }
+}
+
 async function installLaunchers(runtime) {
   const nodeHash = await fileHash(path.join(runtime, "bin/node"));
   return { blogsite: launcher(nodeHash, false), "blogsite-rpc": launcher(nodeHash, true) };
@@ -171,6 +181,7 @@ async function install(bundle, root) {
   if (inside(bundlePath, root) || inside(root, bundlePath)) throw new Error("离线包与安装目录不得重叠。");
   await verifyTree(app, manifest.appDigest);
   await verifyAppEntries(app);
+  await checkPreflight(app);
   await verifyRuntime(runtime, manifest.runtimeDigest);
   await secureDirectory(root, true);
   root = await realpath(root);
@@ -211,6 +222,7 @@ async function installedVersion(root, version) {
   const dest = path.join(root, "versions", version);
   const manifest = await loadManifest(path.join(dest, manifestName));
   await verifyVersion(dest, manifest);
+  await checkPreflight(dest);
   const launchers = await installLaunchers(path.join(root, "runtimes", manifest.runtimeDigest));
   for (const [file, contents] of Object.entries(launchers)) {
     if (await launcherState(path.join(root, "bin", file), contents) !== "current") {

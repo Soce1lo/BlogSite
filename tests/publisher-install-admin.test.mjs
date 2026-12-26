@@ -216,3 +216,30 @@ test("新版清单也必须包含 RPC 入口才能安装", async (t) => {
   rejected(manage("add", missing.bundle), /入口缺失/u);
   await assert.rejects(lstat(root), { code: "ENOENT" });
 });
+
+test("同格式但预检代码变化时保留现有安装，新包只在独立根验收", async t => {
+  const { temp, root, current, rpcEntry, manage, launch, launchAdmin, run } = await setup(t);
+  const first = await fixtureBundle(temp, "original");
+  const next = await fixtureBundle(temp, "revised");
+  success(manage("add", first.bundle));
+  success(manage("activate", "original"));
+  const initial = await Promise.all([current, rpcEntry].map(file => readFile(file)));
+  const changed = path.join(next.app, "install-integrity.mjs");
+  await writeFile(changed, (await readFile(changed, "utf8")) + "\n// revised preflight\n");
+  const manifest = { ...next.manifest, appDigest: await treeDigest(next.app) };
+  await writeFile(path.join(next.bundle, manifestName), JSON.stringify(manifest) + "\n");
+  const add = dest => run(process.execPath, [path.join(next.app, "install-admin.mjs"),
+    "add", next.bundle, "--root", dest]);
+  rejected(add(root), /固定安装入口/u);
+  rejected(launchAdmin("install", "add", next.bundle), /预检代码/u);
+  const other = path.join(temp, "separate");
+  assert.deepEqual(success(add(other)), { installed: "revised" });
+  // Model an already staged, individually valid version in a shared root.
+  await cp(path.join(other, "versions/revised"), path.join(root, "versions/revised"),
+    { recursive: true, verbatimSymlinks: true });
+  for (const command of ["verify", "activate"]) {
+    rejected(launchAdmin("install", command, "revised"), /预检代码/u);
+  }
+  assert.deepEqual(await Promise.all([current, rpcEntry].map(file => readFile(file))), initial);
+  assert.equal(success(launch("rpc")).bundle, "original");
+});

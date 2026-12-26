@@ -34,51 +34,65 @@ export async function createDelivery({ directory, target, token }: {
   return createGitHubDeliveryPort(trusted, git, new GitHubPages(trusted, token));
 }
 
-export function createGitHubDeliveryPort(trusted: Target, git: GitDelivery, pages: GitHubPages, readOnly = false): Delivery {
+const visitorChecks = { idle: requireIdleDesktop, online: verifyOnline, browser: verifyBrowser };
+
+export function createGitHubDeliveryPort(
+  trusted: Target, git: GitDelivery, pages: GitHubPages, readOnly = false, checks = visitorChecks,
+): Delivery {
   return {
     head: () => git.head(),
     async checkWriter(expectedHead) {
       requireDelivery(!readOnly, "LIVE_ACCEPTANCE_READ_ONLY");
+      await checks.idle();
       await pages.checkWriter();
       await git.checkWriter(expectedHead);
     },
     async prepare(input) {
       requireDelivery(!readOnly, "LIVE_ACCEPTANCE_READ_ONLY");
       assertDeliveryInput(input, trusted);
+      await checks.idle();
       await pages.verifyConfiguration();
       return git.prepare(input);
     },
     async push(commit, expectedHead, onAttempt) {
       requireDelivery(!readOnly, "LIVE_ACCEPTANCE_READ_ONLY");
-      await requireIdleDesktop();
+      await checks.idle();
       await pages.verifyConfiguration();
       await git.push(commit, expectedHead, onAttempt);
     },
     async verify(commit, input, onVerifying) {
       assertDeliveryInput(input, trusted);
-      const deadline = Date.now() + 20 * 60_000;
-      const checkDeadline = () => requireDelivery(Date.now() < deadline, "PAGES_DEPLOYMENT_TIMEOUT");
+      const limit = 20 * 60_000;
+      const deadline = Date.now() + limit;
+      const controller = new AbortController();
       let timer: ReturnType<typeof setTimeout> | undefined;
       const timeout = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new DeliveryError("PAGES_DEPLOYMENT_TIMEOUT")), 20 * 60_000);
+        timer = setTimeout(() => {
+          controller.abort();
+          reject(new DeliveryError("PAGES_DEPLOYMENT_TIMEOUT"));
+        }, limit);
       });
+      const checkDeadline = () => requireDelivery(!controller.signal.aborted && Date.now() < deadline,
+        "PAGES_DEPLOYMENT_TIMEOUT");
+      async function bounded<T>(start: () => Promise<T>) {
+        checkDeadline();
+        const result = await Promise.race([start(), timeout]);
+        checkDeadline();
+        return result;
+      }
       try {
-        return await Promise.race([timeout, (async () => {
-          const removed = await git.verify(commit, input);
-          checkDeadline();
-          const deployment = await pages.deployment(commit);
-          checkDeadline();
-          onVerifying();
-          requireDelivery(await git.head() === commit, "DELIVERY_HEAD_CHANGED");
-          checkDeadline();
-          const online = await verifyOnline(input, removed);
-          checkDeadline();
-          const warnings = await verifyBrowser(input);
-          checkDeadline();
-          requireDelivery(await git.head() === commit, "DELIVERY_HEAD_CHANGED");
-          await pages.verifyConfiguration();
-          return { deployment, online, warnings };
-        })()]);
+        await bounded(() => checks.idle());
+        const removed = await bounded(() => git.verify(commit, input));
+        const deployment = await bounded(() => pages.deployment(commit));
+        onVerifying();
+        requireDelivery(await bounded(() => git.head()) === commit, "DELIVERY_HEAD_CHANGED");
+        const online = await bounded(() => checks.online(input, removed));
+        // Network reads may expire independently. The browser owner must
+        // acknowledge cancellation and finish cleanup before retiring this job.
+        const warnings = await checks.browser(input, { signal: controller.signal });
+        requireDelivery(await bounded(() => git.head()) === commit, "DELIVERY_HEAD_CHANGED");
+        await bounded(() => pages.verifyConfiguration());
+        return { deployment, online, warnings };
       } finally {
         clearTimeout(timer);
       }

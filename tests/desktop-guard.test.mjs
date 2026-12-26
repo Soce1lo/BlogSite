@@ -278,3 +278,73 @@ test("普通页面断言失败会在证明退出后回收资料，严重故障�
     assert.equal((await desktopStatus(root)).state, simulatedCrash ? "blocked" : "idle");
   }
 });
+
+test("关闭请求之前仍监测退出、断管、失联与资源超限", async t => {
+  for (const [phenomenon, reason] of [
+    ["exit", "DESKTOP_EARLY_EXIT"], ["pipe", "DESKTOP_CONNECTION_LOST"],
+    ["lost", "DESKTOP_OWNER_LOST"], ["rss", "DESKTOP_RESOURCE_LIMIT"],
+  ]) {
+    const f = fixture(), root = await state(t);
+    let events, sampled = 0;
+    f.driver.launch = async callbacks => { events = callbacks; return f.host; };
+    f.driver.snapshot = async () => {
+      if (++sampled === 2) {
+        if (phenomenon === "exit") events.exit(0, null);
+        if (phenomenon === "pipe") events.disconnected();
+        if (phenomenon === "lost") f.table.delete(f.owner);
+        if (phenomenon === "rss") f.table.get(f.child).rss = 3 * 1024 * 1024;
+      }
+      return new Map(f.table);
+    };
+    f.host.close = async () => { f.table.clear(); events.exit(0, null); events.disconnected(); };
+    await assert.rejects(supervise("plugin-fixture", f.driver, async () => true,
+      { ...tick, pollMs: 1000, testRoot: root }), { code: reason });
+    assert.equal((await desktopStatus(root)).reason, reason);
+  }
+});
+
+test("子树回收期间新出现的后代也先收到 TERM 并拥有独立宽限", async () => {
+  const f = fixture(), late = f.child + 10;
+  const timeline = [];
+  const tree = processTree(f.owner, f.driver.snapshot, (pid, signal) => {
+    timeline.push({ pid, signal, time: performance.now() });
+    if (pid === f.child && signal === "SIGTERM") f.table.set(late, row(late, f.child, f.owner));
+    if (signal === "SIGKILL") f.table.delete(pid);
+  });
+  await tree.sample();
+  f.table.delete(f.owner);
+  f.table.get(f.child).parent = 1;
+  assert.equal(await tree.reap(15), true);
+  for (const pid of [f.child, late]) {
+    const events = timeline.filter(event => event.pid === pid);
+    assert.deepEqual(events.map(e => e.signal), ["SIGTERM", "SIGKILL"]);
+    assert.ok(events[1].time - events[0].time >= 14);
+  }
+});
+
+test("单次 Helper 致命信号跨块到达也会立即停止", () => {
+  for (const message of ["signal SIGSEGV", "SIGBUS", "Received signal 11 SEGV_MAPERR", "Received signal 6"]) {
+    const codes = [];
+    const read = hostDiagnostics(code => codes.push(code));
+    const mid = Math.floor(message.length / 2);
+    read(message.slice(0, mid));
+    read(message.slice(mid) + "\n");
+    assert.deepEqual(codes, ["DESKTOP_FATAL"]);
+  }
+});
+
+test("总核验截止时间终止浏览器检查，退出证据写好后才返回", async t => {
+  const f = fixture(), root = await state(t);
+  const controller = new AbortController();
+  let controlChecked = false;
+  f.host.close = async () => { await sleep(10); f.table.clear(); };
+  f.host.controlReleased = async () => { controlChecked = true; return true; };
+  await assert.rejects(supervise("blogsite", f.driver, async () => {
+    controller.abort();
+    return true;
+  }, { ...tick, testRoot: root, signal: controller.signal }), { code: "DESKTOP_TIMEOUT" });
+  const record = await desktopStatus(root);
+  assert.equal(controlChecked, true);
+  assert.equal(record.cleaned, true);
+  assert.equal(record.reason, "DESKTOP_TIMEOUT");
+});

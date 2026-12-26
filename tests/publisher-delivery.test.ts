@@ -7,7 +7,7 @@ import path from "node:path";
 import test, { type TestContext } from "node:test";
 import { inventory } from "../publisher/files";
 import type { Snapshot, Target } from "../publisher/protocol";
-import { createDelivery, createPublicReader, createRehearsalDelivery } from "../publisher/v2/delivery";
+import { createDelivery, createGitHubDeliveryPort, createPublicReader, createRehearsalDelivery } from "../publisher/v2/delivery";
 import { GitHubPages } from "../publisher/v2/pages";
 import { GitDelivery, deliveryDirectory, productionRemote, rehearsalRemote } from "../publisher/v2/delivery-git";
 import type { DeliveryInput } from "../publisher/v2/ports";
@@ -370,4 +370,56 @@ test("Pages 遵守限流响应，超出轮询窗口时保留率限失败", async
   const blocked = simulatedGitHub({ rateDelay: "80" });
   await assert.rejects(blocked.pages.deployment(commit), { code: "PAGES_RATE_LIMIT" });
   assert.deepEqual(blocked.waits, []);
+});
+
+test("已有桌面停止记录先于 Pages 检查，不能准备或推送新提交", async t => {
+  const f = await fixture(t);
+  let calls = 0;
+  const unexpected = async () => { calls++; throw Error("unexpected external work"); };
+  const git = { prepare: unexpected, push: unexpected, checkWriter: unexpected } as unknown as GitDelivery;
+  const pages = { verifyConfiguration: unexpected, checkWriter: unexpected } as unknown as GitHubPages;
+  const port = createGitHubDeliveryPort(rehearsal, git, pages, false, {
+    idle: async () => { throw Object.assign(Error(), { code: "DESKTOP_BLOCKED" }); },
+    online: unexpected, browser: unexpected,
+  });
+  const blocked = { code: "DESKTOP_BLOCKED" };
+  await assert.rejects(port.checkWriter!(commit), blocked);
+  await assert.rejects(port.prepare(f.input), blocked);
+  await assert.rejects(port.push(commit, f.parent), blocked);
+  await assert.rejects(port.verify(commit, f.input, () => { calls++; }), blocked);
+  assert.equal(calls, 0);
+});
+
+test("总时限到达时不得先结束任务，监督器完成清理前不释放核验", async t => {
+  const f = await fixture(t);
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1000 });
+  const entered = Promise.withResolvers<void>();
+  const aborted = Promise.withResolvers<void>();
+  const reaped = Promise.withResolvers<void>();
+  const log: string[] = [];
+  const git = { verify: async () => [], head: async () => commit } as unknown as GitDelivery;
+  const pages = {
+    deployment: async () => ({ id: 1, runId: 2, commit, status: "success" }),
+    verifyConfiguration: async () => { log.push("unexpected"); },
+  } as unknown as GitHubPages;
+  const port = createGitHubDeliveryPort(rehearsal, git, pages, false, {
+    idle: async () => {},
+    online: async () => { t.mock.timers.tick(20 * 60_000 - 1); return []; },
+    browser: async (_, { signal } = {}) => {
+      assert.ok(signal && !signal.aborted);
+      signal.addEventListener("abort", () => { log.push("cancel"); aborted.resolve(); }, { once: true });
+      entered.resolve();
+      await reaped.promise;
+      log.push("cleanup");
+      throw Object.assign(Error(), { code: "DESKTOP_TIMEOUT" });
+    },
+  });
+  const verify = port.verify(commit, f.input, () => {}).finally(() => log.push("retire"));
+  await entered.promise;
+  t.mock.timers.tick(1);
+  await aborted.promise;
+  assert.deepEqual(log, ["cancel"]);
+  reaped.resolve();
+  await assert.rejects(verify, { code: "DESKTOP_TIMEOUT" });
+  assert.deepEqual(log, ["cancel", "cleanup", "retire"]);
 });

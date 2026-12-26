@@ -88,27 +88,39 @@ export function processTree(rootPid, snapshot = processSnapshot, signal = proces
       if (first) return false;
       // Bound the whole sweep, including repeated identity checks. Never
       // continue signaling after the supervising RPC's cleanup allowance.
-      const deadline = Date.now() + 14000;
-      for (const action of ["SIGTERM", "SIGKILL"]) {
-        const until = Date.now() + graceMs;
-        if (Date.now() >= deadline) return false;
-        let current = await sample();
-        while (current.live.size && Date.now() < until) {
-          await sleep(50);
-          current = await sample();
-        }
-        if (!current.live.size) return !uncertain;
-        for (const item of [...current.live.values()].reverse()) {
-          if (Date.now() >= deadline) return false;
-          const check = (await sample()).live.get(item.pid);
-          if (check?.identity === item.identity && Date.now() < deadline) {
-            try { signal(item.pid, action); }
-            catch (error) { if (error.code !== "ESRCH") uncertain = true; }
+      const deadline = performance.now() + 14000;
+      const graceEnd = performance.now() + graceMs;
+      const termAt = new Map();
+      const completed = new Set();
+      while (performance.now() < deadline) {
+        const { live } = await sample();
+        if (!live.size) return !uncertain;
+        if ([...live.values()].every(item => completed.has(item.identity))) return false;
+        if (performance.now() >= graceEnd) {
+          // Membership may change during cleanup. A late helper gets its own
+          // TERM and full grace period, even when its parent is due for KILL.
+          for (const item of [...live.values()].reverse()) {
+            const id = item.identity;
+            const sent = termAt.get(id);
+            if (completed.has(id) || (sent !== undefined && performance.now() - sent < graceMs)) continue;
+            if (performance.now() >= deadline) return false;
+            const check = (await sample()).live.get(item.pid);
+            if (check?.identity !== id || performance.now() >= deadline) continue;
+            try {
+              if (signal(item.pid, sent === undefined ? "SIGTERM" : "SIGKILL") === false) {
+                completed.add(id);
+                uncertain = true;
+              } else if (sent === undefined) termAt.set(id, performance.now());
+              else completed.add(id);
+            } catch (error) {
+              completed.add(id);
+              if (error.code !== "ESRCH") uncertain = true;
+            }
           }
         }
+        await sleep(Math.min(100, Math.max(5, graceMs)));
       }
-      await sleep(Math.min(350, graceMs));
-      return (await sample()).live.size === 0 && !uncertain;
+      return false;
     },
   };
 }
