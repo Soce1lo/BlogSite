@@ -2,6 +2,8 @@
 
 接续 [ADR 0002](0002-quartz-pages.md)。[BlogSite #8](https://github.com/Soce1lo/BlogSite/issues/8) 和 [插件 #81](https://github.com/Soce1lo/obsidian-knowledge-vault-v2-plugin/issues/81) 约定一套公开交接语义。插件决定哪些编辑源允许交接，Publisher 决定实际交付的静态版本。
 
+异地传输的启用条件由 [ADR 0005](0005-local-snapshots.md) 更新。公开稿交接和仓库副本的职责见 [ADR 0006](0006-retire-vault-sync.md)。
+
 ## 运行边界
 
 作者在插件里确认一批明确变化。Mac 客户端按需启动独立安装的固定程序，管理请求只走进程管道。回环 HTTP 仅用于临时网站预览。无需注册常驻服务。一次性邀请绑定站点，维护者可撤销授权。手机与未配置设备继续管理本地范围，不因同步历史获得交付权限。

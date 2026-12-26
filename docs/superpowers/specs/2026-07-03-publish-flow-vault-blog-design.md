@@ -1,5 +1,7 @@
 # BlogSite 发布流程与 Vault 对接优化设计
 
+> 历史记录。文中的 Astro 来源同步入口已移除，命令不再适用。当前操作见[正式发布指南](../../publishing-guide.md)。
+
 ## 背景
 
 当前 BlogSite 已经完成真实 Vault 内容接入，并能通过本地 `pnpm sync:vault` 生成公开副本，再由 GitHub Actions 构建发布。最近一次发布暴露出两个问题：

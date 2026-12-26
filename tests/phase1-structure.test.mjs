@@ -9,9 +9,9 @@ const requiredFiles = [
   "astro.config.mjs",
   "docs/codex-maintenance-guide.md",
   "docs/publishing-guide.md",
-  "docs/vault-sync-guide.md",
+  "docs/publisher-v2.md",
+  "docs/backup-recovery.md",
   "package.json",
-  "publish.config.ts",
   "public/favicon.svg",
   "public/images/.gitkeep",
   "src/content.config.ts",
@@ -49,11 +49,6 @@ test("三个内容集合保留初始示例内容", () => {
     const entries = readdirSync(directory).filter((file) => file.endsWith(".md"));
     assert.ok(entries.includes(exampleFiles[collection]), `${collection} 应保留示例内容`);
   }
-});
-
-test("发布配置不包含本机绝对路径", () => {
-  const config = readFileSync("publish.config.ts", "utf8");
-  assert.doesNotMatch(config, /\/Users\//, "发布配置不得包含本机绝对路径");
 });
 
 test("Astro 日落后仅保留兼容性构建，源码分支不再部署网站", () => {

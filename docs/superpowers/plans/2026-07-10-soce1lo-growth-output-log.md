@@ -1,5 +1,7 @@
 # Soce1lo Growth Output Log Implementation Plan
 
+> 历史记录。文中的 Astro 来源同步入口已移除，命令不再适用。当前操作见[正式发布指南](../../publishing-guide.md)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 将 BlogSite 实现为 Soce1lo 的成长输出日志，让首页按时间展示经过授权的思考、学习与项目成果，并保持 Obsidian Vault 只读和现有发布门禁完整。

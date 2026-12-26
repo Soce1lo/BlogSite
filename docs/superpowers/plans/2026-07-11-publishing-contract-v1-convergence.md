@@ -1,5 +1,7 @@
 # Publishing Contract V1 Convergence Implementation Plan
 
+> 历史记录。文中的 Astro 来源同步入口已移除，命令不再适用。当前操作见[正式发布指南](../../publishing-guide.md)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 在不重构 Vault 组织、不拆分现有同步器、不更换网站框架且不改变公开 URL 的前提下，把当前发布字段收敛为 BlogSite 内唯一权威的 V1 契约，并让 manifest、操作文档和 Vault 来源目录局部约定明确引用它。

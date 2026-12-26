@@ -1,11 +1,25 @@
 # BlogSite Publisher v2 维护手册
 
-从[安装包](publisher-install.md)启动用户级工具。文中 `blogsite` 指安装根下的 `bin/blogsite`，可以在当前终端把该目录加入 PATH。开发版 `pnpm publisher` 保留 v1 入口。指定 Mac 可使用同一套任务库，插件只调用固定安装位置的 `rpc`。正式交付前检查[发布指南](publishing-guide.md)，以下命令只在对应目标和操作已经获得授权时使用。
+正式操作按[发布指南](publishing-guide.md)选择入口。本手册中的 `blogsite` 指[用户级安装](publisher-install.md)的 `bin/blogsite`。插件只调用同一安装根的 `bin/blogsite-rpc rpc`。维护计划与插件计划分别归发起方所有。各节按任务选用，首次接管、停用交付和备份切换都需要相应授权。
+
+## 已接管站点
+
+先核对当前账号、安装版本和站点。以下命令用于已有的正式任务库。打开 SQLite 可能写入日志或升级表，`describe` 在缺库时可能创建数据目录。要求文件零写入时只用已有记录或获准的公开查询。
+
+```sh
+export PATH="$HOME/Library/Application Support/BlogSite/bin:$PATH"
+blogsite install verify
+blogsite v2 describe
+blogsite v2 backup policy
+blogsite v2 baseline
+```
+
+`describe` 核对站点及 `deliveryEnabled`，管理端结果不能证明具体设备已配对。`backup policy` 独立报告异地传输策略。`baseline` 读取远端头并对照已核验基准。`verified` 可继续确认，`cached` 仅可预演，缺失或分歧时暂停。既有站点不重复初始化，不重复登记令牌或签发邀请码。普通文章操作直接看[作者批准与交付](#作者批准与交付)。
 
 ## 首次接管
 
 1. 确认站点、分支、GitHub Pages 根目录发布来源和当前完整 SHA。独立保管已核验内容目录、静态网站、两份摘要和源代码提交。使用切站归档时应选已绑定实际提交的 `verified-content`，不能用仍带 Astro 基准的旧候选。恢复包接管见下节。
-2. 为指定仓库配置独立细粒度令牌。Contents 读写，Pages、Deployments 和 Actions 只读，保留必要的元数据读取。权限按仓库限制，另由 GitHub 的分支规则保护产物历史。建议禁止删除、强推和非线性历史。工具不修改远端仓库设置。通过安全输入提供凭据，不放入命令行参数、文件或终端历史。
+2. 为指定仓库配置独立细粒度令牌。Contents 读写，Pages、Deployments 和 Actions 只读，保留必要的元数据读取。权限按仓库限制，另由 GitHub 的分支规则保护产物历史。建议禁止删除、强推和非线性历史。工具不修改远端仓库设置。由维护者通过终端安全输入交给 Publisher，不放入命令行参数、普通文件或终端历史。
 3. Mac 上采用独立的用户级数据目录。正式目标锁定为 Soce1lo/BlogSite 的 gh-pages 和 https://soce1lo.github.io/BlogSite/ 。试验目标仅接受已约定的独立仓库，使用 `--mode trial` 的独立数据目录。临时仿真限定测试目录、虚构域名和本机裸仓库。真实账户不能通过切换工作区绕过待查证任务。
 
 ```sh
@@ -26,13 +40,13 @@ blogsite v2 baseline
 
 ### 交付身份
 
-只接受维护者通过标准输入提供的专仓凭据。停用时没有凭据可以匿名读取公开 Git 基准。不能使用系统凭据或 GitHub CLI 登录进行授权，旧身份选择命令会被拒绝。切换版本后先核对原站点及旧任务，再配置专仓令牌和启用交付。不要在已有站点重复执行初始化。
+只接受维护者通过标准输入提供的专仓凭据。停用时没有凭据可以匿名读取公开 Git 基准。不能使用系统凭据或 GitHub CLI 登录进行授权，旧身份选择命令会被拒绝。只有首次接管、旧凭据架构迁移或授权轮换才需要登记令牌。已启用站点须按授权先暂停交付、核对在途任务，才能轮换令牌。格式 2 的兼容升级保留现有站点授权。
 
 凭据以 0600 本机明文文件保存，使用独立账号和磁盘加密。Git 不读取系统及用户配置，也不提供交互式回退。固定的 HTTPS 凭据脚本只为目标仓库应答。令牌会在受控 Git 子进程的环境中短暂可见，固定的推送检查脚本在执行检查前立即清除它。不要使用打印环境或进程参数的调试工具。站点启用仍验证仓库写入权限、Pages 配置、远端头和无写入推演。
 
 [桌面验收与故障交接](desktop-acceptance.md)规定跨会话停止和回收方式。遇到已有停止记录时不继续交付。尚未完成访客核验时按原任务查证。
 
-### 单独核对构建程序
+## 单独核对构建程序
 
 首次导入历史静态树，或更新安装版本后，先制作纯站点计划。查看预览、影响项、站点前缀、未列出范围和全部摘要。
 
@@ -48,23 +62,23 @@ blogsite v2 approve-builder --plan "$plan_id" --input-digest "$input_digest" --a
 blogsite v2 preview close --plan "$plan_id"
 ```
 
-### 配对及启用
+维护者结束预览时应关闭自己的计划，即使验收未通过也要确认进程、租约和监听已退出。`approve-builder` 仅记录已核对的构建身份，不生成发布提交或回执。
 
-```sh
-blogsite v2 pair invite
-blogsite v2 enable --repository "$repository" --base-url "$base_url"
-```
+## 配对及启用
 
-邀请在指定 Mac 上输入插件设置页。不要将邀请码或令牌发送到仓库、讨论、日志及同步目录。确认插件展示的真实仓库、分支和网址。正常编辑不启动 Publisher。关闭客户端后已受理任务可以继续，重启后主动查询原任务。需要暂停或撤销时使用下列维护入口。
+以下命令分别用于新增设备和启用站点，按需选择。使用本站已核对的 `repository` 和 `base_url`，仅在明确授权后执行。
 
-```sh
-blogsite v2 disable --repository "$repository" --base-url "$base_url"
-blogsite v2 pair revoke --client-id "$client_id"
-```
+- 新增设备时用 `blogsite v2 pair invite`。
+- 启用交付时用 `blogsite v2 enable --repository "$repository" --base-url "$base_url"`，将核对远端权限、发布源和实际分支头。
 
-### 本机快照与异地备份
+首次绑定在指定 Mac 的插件设置页输入邀请码。不要将邀请码或令牌发送到仓库、讨论、日志及同步目录。确认插件展示的真实仓库、分支和网址。正常编辑不启动 Publisher。关闭客户端后已受理任务可以继续，重启后主动查询原任务。
 
-每次发布核验成功后都保留完整的本机恢复包。`blogsite v2 backup policy` 可分别核对备份策略和 GitHub 交付开关。仅暂停异地传输时使用 `blogsite v2 backup disable` 并指定仓库和站点地址。详见[本机快照与历史备份](backup-recovery.md)和 [ADR 0005](adr/0005-local-snapshots.md)。
+- 暂停正式交付时用 `blogsite v2 disable --repository "$repository" --base-url "$base_url"`。仅暂停异地备份时请用下节的备份开关。
+- 撤销指定设备时用 `blogsite v2 pair revoke --client-id "$client_id"`。撤销与停用站点分别授权。
+
+## 本机快照与异地备份
+
+每次发布核验成功后都保留完整的本机恢复包。受理时按 `policy` 决定是否自动传输。`configured` 仅表示有仓库绑定，历史 `ecs=saved` 只描述对应版本。`blogsite v2 backup policy` 可分别核对备份策略和 GitHub 交付开关。仅暂停异地传输时使用 `blogsite v2 backup disable` 并指定仓库和站点地址。详见[本机快照与历史备份](backup-recovery.md)和 [ADR 0005](adr/0005-local-snapshots.md)。
 
 ## 作者批准与交付
 
@@ -79,9 +93,9 @@ blogsite v2 release --confirmation "$approval_file" --confirm "$artifact_digest"
 ## 中断与异常
 
 - `blogsite v2 status --request-id "$request_id"` 仅查原任务。超时、首次响应丢失和请求查不到时都禁止换号重发。重复受理返回原任务。
-- `blogsite v2 verify --request-id "$request_id"` 查证已准备的提交或已交付版本。若执行进程在首次推送前已停止，关闭已证实未执行的任务。已尝试推送时先核对完整远端头，再检查对应部署、访客内容和发现范围。
+- `blogsite v2 verify --request-id "$request_id"` 按原任务的 `allowedActions` 查证已准备的提交或已交付版本。操作可能启动受管浏览器、写入修订或完成首次核验。首次核验可能触发该批受理时确定的异地传输。若执行进程在首次推送前已停止，关闭已证实未执行的任务。已尝试推送时先核对完整远端头，再检查对应部署、访客内容和发现范围。
 - 重复核验保留已经到达的最远阶段。即使本次在更早的部署检查中失败，仍可按原请求继续核验。中断状态占用独立的修订号，后续接管核验或显式对账产生更高的修订号。
-- 远端仍为预期父提交且推送结果未知时，保留互斥。维护者根据原请求、候选 SHA、远端历史、相关部署和运行进程，明确确认没有在途写入并且原提交未生效后，才可以显式对账。下列操作不会推送。若候选已在远端，转为独立核验。其他头提交保持阻断。
+- 远端仍为预期父提交且推送结果未知时，保留互斥。维护者根据原请求、候选 SHA、远端历史、相关部署和运行进程，明确确认没有在途写入并且原提交未生效后，才可以显式对账。下列操作不会推送。若候选已在远端，转为独立核验，执行前须满足相同的核验和桌面安全条件。其他头提交保持阻断。
 
 ```sh
 blogsite v2 reconcile --request-id "$request_id" --parent "$expected_head" --candidate "$prepared_commit" \
@@ -104,6 +118,6 @@ blogsite v2 restore adopt --from "$bundle" --digest "$recovery_digest" --mode pr
 
 ## 验收入口
 
-- `pnpm test`、`pnpm check:publish`、`pnpm exec tsc --noEmit`、`pnpm test:quartz`、`pnpm build` 和 `pnpm build:astro`。本地测试使用受控的虚构内容、临时 Git 远端及回环站点。
-- Mac 测试可设置 `BLOGSITE_TEST_INSTALL=1` 和指向可信 restic 可执行文件的 `BLOGSITE_TEST_RESTIC`。独立安装后的全链路测试可为 `tests/quartz/v2-operator.test.ts` 设置 `BLOGSITE_TEST_ENTRY` 指向隔离的安装入口。
-- 在[插件 PR](https://github.com/Soce1lo/obsidian-knowledge-vault-v2-plugin/pull/85)对应检出中显式设置 `BLOGSITE_PUBLISHER_CHECKOUT` 指向已准备 Quartz 的 BlogSite 检出，执行 `npm test`。真实设备、远程站点及异地服务器单独记录。
+- 按[维护检查矩阵](codex-maintenance-guide.md#完整检查)执行源码验证。独立演练只使用合成材料、临时 Git 和回环站点。真实宿主、手机、远程站点及异地服务器分别记证。
+- Mac 安装测试可设 `BLOGSITE_TEST_INSTALL=1`，本机合成备份用 `BLOGSITE_TEST_RESTIC` 指向可信的 restic 程序。可以为 `tests/quartz/v2-operator.test.ts` 设置 `BLOGSITE_TEST_ENTRY` 指向隔离安装根下的 `bin/blogsite`。真实浏览器测试遵循[独立授权和监督要求](desktop-acceptance.md)。
+- 选择要验证的 [KnowledgeVault V2 插件](https://github.com/Soce1lo/obsidian-knowledge-vault-v2-plugin/blob/main/docs/acceptance.md) 与 BlogSite 检出，记录两边的提交。在插件目录将 `BLOGSITE_PUBLISHER_CHECKOUT` 指向已准备 Quartz 的 BlogSite 检出绝对路径，再运行 `npm test` 和 `npm run build`。无该变量时联调用例可能跳过。

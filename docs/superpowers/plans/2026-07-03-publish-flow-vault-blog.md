@@ -1,5 +1,7 @@
 # Publish Flow Vault Blog Implementation Plan
 
+> 历史记录。文中的 Astro 来源同步入口已移除，命令不再适用。当前操作见[正式发布指南](../../publishing-guide.md)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Make the BlogSite publish flow safer and more executable by tightening publish checks, adding Vault blog organization fields, generating publish manifests, and documenting the agent runbook.

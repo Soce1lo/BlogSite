@@ -2,30 +2,29 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
-const requiredFiles = [
-  "scripts/check-publish-content.ts",
-  "scripts/copy-assets.ts",
-  "scripts/normalize-markdown.ts",
-  "scripts/sync-from-vault.ts",
-  "scripts/utils/frontmatter.ts",
-  "scripts/utils/path.ts",
-  "scripts/utils/slug.ts",
-  "scripts/utils/vault-index.ts",
-  "reports/asset-warnings.md",
-  "reports/sync-report.md",
-  "reports/wikilink-warnings.md",
-];
-
-test("Phase 2 必需文件完整", () => {
-  for (const file of requiredFiles) {
-    assert.equal(existsSync(file), true, `缺少 ${file}`);
+test("仓库保留公开副本校验和 Publisher 交接，不提供私人来源扫描入口", () => {
+  for (const file of [
+    "scripts/check-publish-content.ts",
+    "contracts/publishing/protocol/v1/schema.json",
+    "contracts/publishing/protocol/v2/schema.json",
+  ]) {
+    assert.ok(existsSync(file), `缺少 ${file}`);
+  }
+  for (const retired of [
+    "publish.config.ts",
+    "scripts/sync-from-vault.ts",
+    "scripts/prepare-vault-sync.ts",
+    "contracts/publishing/v1/schema.json",
+  ]) {
+    assert.equal(existsSync(retired), false, retired);
   }
 });
 
 test("package scripts 使用本地 TypeScript 实现", () => {
   const packageJson = JSON.parse(readFileSync("package.json", "utf8"));
 
-  assert.equal(packageJson.scripts["sync:vault"], "tsx scripts/sync-from-vault.ts");
+  assert.equal(Object.hasOwn(packageJson.scripts, "sync:vault"), false);
+  assert.doesNotMatch(JSON.stringify(packageJson.scripts), /sync-from-vault|sync:vault/);
   assert.equal(
     packageJson.scripts["check:publish"],
     "tsx scripts/check-publish-content.ts",

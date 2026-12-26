@@ -1,5 +1,7 @@
 # BlogSite V1 计划要求：Astro + Obsidian 发布系统
 
+> 历史记录。文中的 Astro 来源同步入口已移除，命令不再适用。当前操作见[正式发布指南](docs/publishing-guide.md)。
+
 ## 1. 项目目标
 
 创建一个独立的 Astro 博客发布仓库，用于从已有 Obsidian KnowledgeVault 中“采摘”明确标记为可发布的内容，并生成静态博客。

@@ -12,9 +12,9 @@
 
 | 核对项 | 微光集固定版本 | BlogSite 迁移验收 |
 | --- | --- | --- |
-| 发布资格和可见性 | `ExplicitPublish` 接受 `publish: true` 及其字符串形式。通过发布门槛后，`draft` 或未列出路径会从公开发现集合过滤，详情仍可生成。默认未列出路径包含 `Work/**`。 [发布过滤器][filter] · [发现过滤][visibility] · [默认目录规则][policy] | 草稿不生成详情。已发布的 `unlisted` 可通过链接访问，应排除在首页、列表、搜索、标签、RSS 与自动阅读导航之外。迁移时分别映射发布状态和可见性，测试全部三种结果。 [发布契约](../contracts/publishing/v1/contract.md) · [站点术语](../GLOSSARY.md) · [详情和发现过滤](../src/lib/content.ts) |
-| 稳定 URL 和元数据 | Quartz 从内容相对文件路径生成 slug，别名另外输出。 [构建源码][build] · [Quartz README][quartz-readme] | 保留 `/BlogSite/{blog,notes,projects}/<slug>/`、公开附件链接与 RSS。源稿移动不改变 URL。首次发布日期、类型、主题、系列和系列顺序继续按发布契约映射。 [发布契约](../contracts/publishing/v1/contract.md) · [部署配置](../.github/workflows/deploy.yml) |
-| Vault 与索引输入 | Compose 直接挂载笔记目录，通过 Quartz 策略筛选，并把成功构建快照交给 Go。 [Compose][compose] · [发布与热更新][readme] | 静态构建输入仍为审阅过的公开副本。关系、统计、摘要和搜索均从公开集合派生。用合成样例验证 Daily、私有笔记、未授权来源、私有路径及其链接关系不进入可公开获取的产物，CI 不读取真实 Vault。 [发布指南](publishing-guide.md) · [发布契约](../contracts/publishing/v1/contract.md) · [现有探索索引](../src/lib/explore.ts) |
+| 发布资格和可见性 | `ExplicitPublish` 接受 `publish: true` 及其字符串形式。通过发布门槛后，`draft` 或未列出路径会从公开发现集合过滤，详情仍可生成。默认未列出路径包含 `Work/**`。 [发布过滤器][filter] · [发现过滤][visibility] · [默认目录规则][policy] | 草稿不生成详情。已发布的 `unlisted` 可通过链接访问，应排除在首页、列表、搜索、标签、RSS 与自动阅读导航之外。迁移时分别映射发布状态和可见性，测试全部三种结果。 [现行交接协议](../contracts/publishing/protocol/v2/contract.md) · [站点术语](../GLOSSARY.md) · [详情和发现过滤](../src/lib/content.ts) |
+| 稳定 URL 和元数据 | Quartz 从内容相对文件路径生成 slug，别名另外输出。 [构建源码][build] · [Quartz README][quartz-readme] | 保留 `/BlogSite/{blog,notes,projects}/<slug>/`、公开附件链接与 RSS。源稿移动不改变 URL。首次发布日期、类型、主题、系列和系列顺序继续按发布契约映射。 [现行交接协议](../contracts/publishing/protocol/v2/contract.md) · [现行交付方式](publishing-guide.md) |
+| Vault 与索引输入 | Compose 直接挂载笔记目录，通过 Quartz 策略筛选，并把成功构建快照交给 Go。 [Compose][compose] · [发布与热更新][readme] | 静态构建输入仍为审阅过的公开副本。关系、统计、摘要和搜索均从公开集合派生。用合成样例验证 Daily、私有笔记、未授权来源、私有路径及其链接关系不进入可公开获取的产物，CI 不读取真实 Vault。 [发布指南](publishing-guide.md) · [现行交接协议](../contracts/publishing/protocol/v2/contract.md) · [现有探索索引](../src/lib/explore.ts) |
 
 ### 静态构建实测
 

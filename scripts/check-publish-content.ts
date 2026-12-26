@@ -1,11 +1,10 @@
-import { readFile, stat } from "node:fs/promises";
+import { lstat, readFile } from "node:fs/promises";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import matter from "gray-matter";
-import publishConfig from "../publish.config";
 import { hasDraftProvenanceMismatch } from "../src/lib/content";
 import { splitFencedCodeSegments } from "./utils/markdown";
-import { isDailySourcePath, toPosixPath, walkFiles } from "./utils/path";
+import { isDailySourcePath, isPathInside, toPosixPath, walkFiles } from "./utils/path";
 
 export interface PublishIssue {
   file: string;
@@ -33,12 +32,28 @@ function addIssue(
   issues.push({ file, code, message });
 }
 
-async function fileExists(filePath: string): Promise<boolean> {
-  try {
-    return (await stat(filePath)).isFile();
-  } catch {
-    return false;
+async function requireCopyDirectory(directory: string) {
+  if (!(await lstat(directory)).isDirectory()) throw new Error("公开副本目录必须是实际目录");
+}
+
+async function imageState(image: string, roots: string[]) {
+  const root = roots.find((dir) => isPathInside(dir, image));
+  if (!root) return "unsafe";
+
+  // Check the root and every component without following links to other trees.
+  let current = root;
+  for (const part of ["", ...path.relative(root, image).split(path.sep)]) {
+    current = path.join(current, part);
+    const entry = await lstat(current).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT" || error.code === "ENOTDIR") return null;
+      throw error;
+    });
+    if (!entry) return "missing";
+    if (entry.isSymbolicLink()) return "unsafe";
+    if (current === image) return entry.isFile() ? "found" : "missing";
+    if (!entry.isDirectory()) return "missing";
   }
+  return "missing";
 }
 
 function imageReferences(markdown: string): string[] {
@@ -98,6 +113,7 @@ export async function checkPublishContent(
   const publicPath = path.resolve(options.publicPath);
   const errors: PublishIssue[] = [];
   const warnings: PublishIssue[] = [];
+  await requireCopyDirectory(contentPath);
   const files = await walkFiles(contentPath, { extensions: [".md", ".mdx"] });
   const seenSlugs = new Map<string, string>();
 
@@ -204,7 +220,10 @@ export async function checkPublishContent(
       for (const reference of imageReferences(proseSegment)) {
         const imagePath = resolveImageReference(reference, absolutePath, publicPath);
         if (!imagePath) continue;
-        if (!(await fileExists(imagePath))) {
+        const state = await imageState(imagePath, [contentPath, publicPath]);
+        if (state === "unsafe") {
+          addIssue(errors, relativePath, "unsafe-image-path", "图片必须位于公开目录且不经过符号链接");
+        } else if (state === "missing") {
           addIssue(warnings, relativePath, "missing-image", `图片不存在: ${reference}`);
         }
       }
@@ -223,9 +242,10 @@ function isDirectExecution(): boolean {
 
 if (isDirectExecution()) {
   try {
+    await requireCopyDirectory(fileURLToPath(new URL("../src", import.meta.url)));
     const result = await checkPublishContent({
-      contentPath: publishConfig.contentOutputPath,
-      publicPath: path.dirname(publishConfig.imageOutputPath),
+      contentPath: fileURLToPath(new URL("../src/content/", import.meta.url)),
+      publicPath: fileURLToPath(new URL("../public/", import.meta.url)),
     });
     for (const issue of [...result.errors, ...result.warnings]) {
       const level = result.errors.includes(issue) ? "ERROR" : "WARN";

@@ -1,6 +1,6 @@
-# 本机预演公开知识库
+# 公开副本与合成样例的本机预演
 
-BlogSite 在本机用 Quartz 5 构建一份可直接检查的完整静态网站。生产使用同一份已核验的构建文件，交付与回退按[发布指南](publishing-guide.md)执行。下面的命令不访问私人笔记库，不安装常驻服务，不提交、不推送，也不改变 Pages 发布源。
+本页只演示开发环境的离线交接与快照格式。下列工作区独立于生产任务库，不读取私人笔记，不签发上线回执。正式内容预览和发布请使用[正式发布指南](publishing-guide.md)。生产程序升级用[纯站点计划](publisher-v2.md#单独核对构建程序)核对正在交付的基准。
 
 ## 第一次运行
 
@@ -36,7 +36,7 @@ publisher_cli preview --state "$work/demo" --plan "$plan_id" --input-digest "$in
 
 打开最后一行 JSON 的 `previewUrl`。预览只监听 `127.0.0.1` 的随机端口，按 Ctrl+C 停止。先看甲的新正文，再顺着链接检查乙的旧版，丙能从原地址直达且不进入搜索。`build` 可省略，`preview` 会按需生成同一产物。重复预览时核对 `artifactDigest` 一致。计划两小时后失效。
 
-## 用原站公开稿检查迁移
+## 核对仓库中的公开副本
 
 可对照[桌面首页](screenshots/quartz-home.png)、[文章与反链](screenshots/quartz-reading.png)、[手机正文目录](screenshots/quartz-mobile-toc.png)和[手机深色阅读](screenshots/quartz-mobile-dark.png)。
 
@@ -50,12 +50,12 @@ site_input="$(node -p 'require(process.argv[1]).inputDigest' "$work/site.json")"
 publisher_cli preview --state "$work/legacy" --plan "$site_plan" --input-digest "$site_input"
 ```
 
-- 旧地址继续使用 `/BlogSite/` 下的原详情路径和尾斜杠。公开目录暂沿用文章、笔记和项目。后续授权目录通过[交接协议](../contracts/publishing/protocol/v1/contract.md)更新。
+- 公开副本保留 `/BlogSite/` 下的文章、笔记、项目路径和尾斜杠。正式目录调整由插件按[发布协议 v2](../contracts/publishing/protocol/v2/contract.md)交接。
 - 从首页搜索 I2C，打开正文「物理层」，通过反链打开 SPI，后退核对阅读位置。宽屏右侧显示正文目录，窄屏用浮动按钮。全图可按 `⌘/Ctrl+G` 打开。通过「视界」查看年月和筛选，或从「流光」按标签浏览。
 - 本机检查只表示静态产物可读。搜索、图谱、RSS 和站点地图只消费公开集合。预览关闭第三方计数与评论请求，保留原链接和订阅身份。它不检查第三方服务状态。
 - 每项计划的 `content/` 是冻结候选，`build/public/` 是浏览器实际读取的产物。`build/manifest.json` 保存在站点之外。`baseline/content/` 始终保留原版本。没有公网核验的本机候选不能成为线上事实。
 
-## 导出与恢复
+## 导出并重新导入演练基准
 
 ```sh
 publisher_cli export --state "$work/demo" --out "$work/archive" > "$work/export.json"

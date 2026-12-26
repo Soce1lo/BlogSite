@@ -1,5 +1,7 @@
 # Phase 3 执行报告
 
+> 历史记录。文中的 Astro 来源同步入口已移除，命令不再适用。当前操作见[正式发布指南](publishing-guide.md)。
+
 ## 范围
 
 本阶段接入真实 Vault 中明确标记为可发布的博客文档，目标集合为 `blog`。当前公开 slug 包括 `logseq-to-obsidian-migration` 和 `logseq-to-obsidian-migration-guide`。

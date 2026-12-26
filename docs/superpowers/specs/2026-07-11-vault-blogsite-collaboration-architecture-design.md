@@ -193,7 +193,7 @@ contracts/
 
 ## 发布协议 V1
 
-当前已实现 V1 的作者字段、必填与可选关系、枚举、默认行为、字段依赖和示例，统一以 [`contracts/publishing/v1/`](../../../contracts/publishing/v1/) 中的 `contract.md`、`schema.json` 和 `examples/` 为准。本架构文档只保留系统分层、责任边界和未来迁移设计，不再复制当前契约模型。
+本文记录当时的来源字段设计。该同步入口及其专用契约已按 [ADR 0006](../../adr/0006-retire-vault-sync.md) 移除。现行交接字段见[发布协议 v2](../../../contracts/publishing/protocol/v2/contract.md)。
 
 在责任边界上，V1 元数据只描述公开分类、路由候选、授权状态和展示语义，不代表 Vault 目录，也不得由 BlogSite 自动改写。稳定公开身份仍是未来迁移问题，不应把当前 URL 候选误当作永久身份。
 

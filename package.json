@@ -21,7 +21,6 @@
     "publisher:setup": "node publisher/setup.mjs",
     "test:quartz": "node --import tsx --test --test-concurrency=1 tests/quartz/*.test.ts",
     "check:phase1": "node --test tests/phase1-structure.test.mjs",
-    "sync:vault": "tsx scripts/sync-from-vault.ts",
     "check:publish": "tsx scripts/check-publish-content.ts",
     "prepare:publish": "pnpm build"
   },

@@ -17,7 +17,7 @@ pnpm publisher preview --state <目录> --plan <计划> --input-digest <摘要> 
 以上 v1 操作仅供本机预演，不推送。预览仅监听本机，按 Ctrl+C 停止。
 
 Publisher v2 · 在指定 Mac 按次启动
-blogsite rpc                         读入一帧已配对请求
+blogsite-rpc rpc                     插件固定的进程管道入口
 blogsite v2 describe                 查询本机维护状态
 blogsite v2 pair invite              发放本站的一次性邀请码
 blogsite v2 pair revoke --client-id <客户端>
@@ -28,7 +28,8 @@ blogsite v2 preview --plan <计划> --input-digest <摘要>
 blogsite v2 preview close --plan <计划>
 blogsite v2 status --request-id <原请求>
 blogsite v2 verify --request-id <原请求>
-blogsite v2 backup status --release <正式版本>
+blogsite v2 backup policy            查询当前备份策略和交付开关
+blogsite v2 backup status --release <正式版本>  查询本机保存的历史结果
 blogsite v2 restore rehearse --from <恢复包> --digest <恢复包摘要> --release <发布版本>
 正式交付、接管、核验和应急恢复见 docs/publisher-v2.md。工具不读取私人 Vault。`;
 
