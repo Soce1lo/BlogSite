@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isPublicGiscusRead } from "../publisher/v2/browser";
-import { analytics, commentBudget, counterResult, discussionResult, isCounterRead, isDiscussionRead, matchesWidget, PendingReads } from "../publisher/v2/engagement-reads";
+import { analytics, commentBudget, counterResult, discussionResult, giscusResource, isCounterRead, isDiscussionRead, matchesWidget, PendingReads } from "../publisher/v2/engagement-reads";
 import { counterReadUrl } from "../src/lib/engagement";
 import { services } from "../publisher/site/engagement";
 
@@ -29,7 +29,18 @@ test("验收只放行目标计数和本站生成的时间范围，保留跨时�
   assert.equal(isCounterRead(new URL(analytics + "/count"), "GET", new Set(["/count"]), now), false);
 });
 
-test("评论框加载共用访客的 15 秒上限，后续请求只用剩余时间且不会无限等待", () => {
+test("组件诊断只返回固定的资源类别，路径、查询和文章标识不进入日志", () => {
+  for (const [path, expected] of [
+    ["/client.js", "client"], ["/zh-CN/widget?term=private", "widget"],
+    ["/api/discussions?term=private", "discussion"], ["/default.css", "default-style"],
+    ["/_next/static/css/private.css", "widget-style"], ["/_next/static/chunks/webpack-123.js", "bootstrap"],
+    ["/_next/static/chunks/pages/widget-123.js", "widget-script"],
+    ["/_next/static/chunks/123-private.js", "chunk"], ["/_next/static/build/_ssgManifest.js", "manifest"],
+    ["/api/oauth?private", "widget-resource"], ["/", "widget-resource"],
+  ]) assert.equal(giscusResource(new URL(path, origin)), expected);
+});
+
+test("评论框验收共用 15 秒预算，后续请求只用剩余时间且不会无限等待", () => {
   assert.equal(commentBudget(16_000, 1000), 15_000);
   assert.equal(commentBudget(16_000, 9300), 6700);
   assert.equal(commentBudget(16_000, 15_999.8), 1);

@@ -11,7 +11,7 @@ export function initializeComments(signal?: AbortSignal): void {
   button.hidden = false;
 
   const media = window.matchMedia("(prefers-color-scheme: dark)");
-  let state: "idle" | "loading" | "ready" | "failed" = "idle";
+  let state: "idle" | "loading" | "slow" | "ready" | "failed" = "idle";
   let timeout: ReturnType<typeof setTimeout> | undefined;
   let client: HTMLScriptElement | undefined;
   let sentTheme = "";
@@ -31,19 +31,20 @@ export function initializeComments(signal?: AbortSignal): void {
     frame.contentWindow.postMessage({ giscus: { setConfig: { theme: nextTheme } } }, "https://giscus.app");
     sentTheme = nextTheme;
   };
-  const fail = () => {
+  const offerRetry = (reason: "slow" | "failed") => {
+    if (signal?.aborted || state === "failed" || (reason === "slow" && state !== "loading")) return;
     clearTimeout(timeout);
-    if (state === "failed" || signal?.aborted) return;
-    state = "failed";
+    state = reason;
     section.removeAttribute("aria-busy");
-    // The failed frame can show a second, untranslated error at its default
-    // height. Preserve the frame until an explicit retry, and never collapse
-    // it while the reader is interacting with it.
-    if (!container.contains(document.activeElement)) container.hidden = true;
+    // A slow widget still needs a visible box for its ResizeObserver. Only
+    // collapse a confirmed error, and never hide a frame the reader is using.
+    if (reason === "failed" && !container.contains(document.activeElement)) container.hidden = true;
     button.disabled = false;
     button.hidden = false;
     button.textContent = "重试加载";
-    status.textContent = "评论暂时无法加载，可稍后重试，或通过上方链接前往 GitHub。";
+    status.textContent = reason === "slow"
+      ? "评论加载较慢，可以继续等待或重试。"
+      : "评论暂时无法加载，可稍后重试，或通过上方链接前往 GitHub。";
     status.hidden = false;
   };
 
@@ -55,7 +56,7 @@ export function initializeComments(signal?: AbortSignal): void {
     // later, followed by another resize. Keep retry visible until a fresh load.
     // Empty threads and account messages belong to the widget itself.
     if (typeof error === "string" && /failed to fetch|networkerror|network error|load failed|fetch failed/iu.test(error)) {
-      fail();
+      offerRetry("failed");
       return;
     }
     if (state === "failed" || !Number.isFinite(resizeHeight) || resizeHeight <= 0) return;
@@ -68,7 +69,7 @@ export function initializeComments(signal?: AbortSignal): void {
   }, { signal });
 
   button.addEventListener("click", () => {
-    if (state === "loading") return;
+    if (state === "loading" || state === "ready") return;
     state = "loading";
     sentTheme = "";
     button.textContent = "加载评论";
@@ -103,9 +104,9 @@ export function initializeComments(signal?: AbortSignal): void {
       loading: "eager",
     });
     client.addEventListener("error", (event) => {
-      if (event.currentTarget === client) fail();
+      if (event.currentTarget === client) offerRetry("failed");
     }, { once: true, signal });
-    timeout = setTimeout(fail, 15000);
+    timeout = setTimeout(() => offerRetry("slow"), 15_000);
     // Keep the script outside .giscus: the official client replaces that container's contents.
     section.append(client);
   }, { signal });

@@ -9,7 +9,7 @@ import { desktopRoot, desktopStatus, DesktopStop } from "./desktop-state.mjs";
 import { DeliveryError, requireDelivery } from "./delivery-artifact";
 import type { DeliveryInput } from "./ports";
 import {
-  analytics, commentBudget, comments, counterResult, discussionResult, isCounterRead, isDiscussionRead,
+  analytics, commentBudget, comments, counterResult, discussionResult, giscusResource, isCounterRead, isDiscussionRead,
   isGiscusWidget, isPublicGiscusRead, matchesWidget, PendingReads, type Discussion,
 } from "./engagement-reads";
 
@@ -37,7 +37,10 @@ function classifyExternal(url: URL, request: Request) {
 
 type BrowserInput = Pick<DeliveryInput, "previous" | "candidate" | "intent" | "target"> &
   Partial<Pick<DeliveryInput, "artifactDigest">>;
-type ServiceEvent = { phase: string; part: string; outcome: string; status?: number };
+type ServiceEvent = {
+  phase: string; part: string; outcome: string; status?: number;
+  durationMs?: number; budgetMs?: number;
+};
 interface BrowserOptions {
   allowThirdParty?: boolean;
   signal?: AbortSignal;
@@ -112,12 +115,11 @@ async function observeBrowser(browser: Browser, input: BrowserInput, options: Br
   const permittedCounts = new Set(["/counter/TOTAL.json", ...input.candidate.pages
     .filter(p => p.visibility === "public").map(p => "/counter/" + encodeURIComponent(href(p.permalink).pathname) + ".json")]);
   let check = "browser-setup";
-  function note(url: URL, outcome: string, status?: number) {
+  function note(url: URL, outcome: string, status?: number, timing?: Pick<ServiceEvent, "durationMs" | "budgetMs">) {
     if (!options.onServiceEvent) return;
     const part = url.origin === analytics ? (url.pathname.endsWith("/TOTAL.json") ? "total" : "article") :
-      url.pathname === "/client.js" ? "client" : isGiscusWidget(url) ? "widget" :
-        url.pathname === "/api/discussions" ? "discussion" : "widget-resource";
-    options.onServiceEvent({ phase: check, part, outcome, status });
+      giscusResource(url);
+    options.onServiceEvent({ phase: check, part, outcome, status, ...timing });
   }
   const visible = input.candidate.pages.filter((page) => page.visibility === "public");
   const hidden = input.candidate.pages.filter((page) => page.visibility === "unlisted");
@@ -146,23 +148,29 @@ async function observeBrowser(browser: Browser, input: BrowserInput, options: Br
 
   async function readService(route: Route, url: URL, discussion: boolean) {
     const warning = url.origin === analytics ? "THIRD_PARTY_ANALYTICS_UNAVAILABLE" : "THIRD_PARTY_COMMENTS_UNAVAILABLE";
+    const started = performance.now();
+    const deadline = url.origin === comments ? active?.deadline : undefined;
+    const record = (outcome: string, status?: number) => note(url, outcome, status, {
+      durationMs: Math.round(performance.now() - started),
+      budgetMs: deadline === undefined ? 5000 : Math.max(0, Math.ceil(deadline - started)),
+    });
     try {
       const headers = await route.request().allHeaders();
       if (discussion && (headers.cookie || headers.authorization || headers["proxy-authorization"])) {
-        note(url, "credentials-blocked");
+        record("credentials-blocked");
         warnings.add(warning);
         return route.abort("aborted");
       }
       delete headers.cookie;
       delete headers.authorization;
       delete headers["proxy-authorization"];
-      const timeout = url.origin === comments && active ? commentBudget(active.deadline) : 5000;
+      const timeout = deadline === undefined ? 5000 : commentBudget(deadline);
       const response = await route.fetch({ headers, maxRedirects: 0, timeout });
       const status = response.status();
       try {
         if (discussion) {
           const result = discussionResult(status, await response.json().catch(() => null));
-          note(url, result, status);
+          record(result, status);
           if (result !== "unavailable" && active) {
             await route.fulfill({ response });
             active.confirmed = true;
@@ -170,7 +178,7 @@ async function observeBrowser(browser: Browser, input: BrowserInput, options: Br
           }
         } else if (url.origin === analytics) {
           const result = counterResult(status, await response.json().catch(() => null), url.pathname === "/counter/TOTAL.json");
-          note(url, result.kind, status);
+          record(result.kind, status);
           // The frozen DOM stores the stable counter address, not a build-time date.
           counterValues.set(url.origin + url.pathname, result);
           if (result.kind !== "unavailable") {
@@ -178,7 +186,7 @@ async function observeBrowser(browser: Browser, input: BrowserInput, options: Br
             return;
           }
         } else {
-          note(url, "http", status);
+          record("http", status);
           if (response.ok()) {
             await route.fulfill({ response });
             return;
@@ -188,7 +196,7 @@ async function observeBrowser(browser: Browser, input: BrowserInput, options: Br
         await response.dispose();
       }
     } catch (error) {
-      note(url, /timeout/iu.test(String(error)) ? "timeout" : "transport");
+      record(/timeout/iu.test(String(error)) ? "timeout" : "transport");
     }
     warnings.add(warning);
     await route.abort("aborted");

@@ -14,8 +14,8 @@ export function isCounterRead(url: URL, method: string, allowedPaths: ReadonlySe
       url.search === counterQuery(now) || url.search === counterQuery(now - 60_000));
 }
 
-// Match the reader's 15 s loading budget across the client, iframe and
-// discussion, never three separate timeouts. Playwright treats zero as infinite.
+// The verifier stops at the reader's slow-loading threshold. All requests
+// share this deadline. Playwright treats zero as infinite.
 export function commentBudget(deadline: number, now = performance.now()) {
   const remaining = Math.ceil(deadline - now);
   if (remaining <= 0 || !Number.isFinite(remaining)) throw new Error("Comment load timeout");
@@ -43,6 +43,22 @@ export class PendingReads {
 
 export function isGiscusWidget(url: URL) {
   return url.origin === comments && /^\/[a-z\d-]+\/widget$/iu.test(url.pathname);
+}
+
+// Only fixed labels leave the verifier. Never log URLs or values derived from
+// a discussion identifier. Classification does not grant network access.
+export function giscusResource(url: URL) {
+  const path = url.pathname;
+  if (path === "/client.js") return "client";
+  if (isGiscusWidget(url)) return "widget";
+  if (path === "/api/discussions") return "discussion";
+  if (path === "/default.css") return "default-style";
+  if (path.endsWith(".css")) return "widget-style";
+  if (path.endsWith("Manifest.js")) return "manifest";
+  if (path.startsWith("/_next/static/chunks/webpack-")) return "bootstrap";
+  if (path.startsWith("/_next/static/chunks/pages/widget-")) return "widget-script";
+  if (path.startsWith("/_next/static/chunks/")) return "chunk";
+  return "widget-resource";
 }
 
 export function isPublicGiscusRead(url: URL, method: string, resourceType: string) {

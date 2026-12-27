@@ -8,7 +8,7 @@ import { digest, validateSnapshot } from "../publisher/protocol";
 import { productionTarget, services } from "../publisher/site/engagement";
 import { screens } from "./utils/design-checks";
 import { verifyBrowser } from "../publisher/v2/browser";
-import { analytics, comments, isCounterRead, isDiscussionRead, isGiscusWidget, isPublicGiscusRead,
+import { analytics, comments, giscusResource, isCounterRead, isDiscussionRead, isGiscusWidget, isPublicGiscusRead,
   matchesWidget } from "../publisher/v2/engagement-reads";
 import { withChromium } from "../publisher/v2/desktop-guard.mjs";
 import { desktopStatus, DesktopStop, requireIdleDesktop } from "../publisher/v2/desktop-state.mjs";
@@ -138,9 +138,12 @@ async function publisher(release: string) {
 }
 
 async function checkArticle(context: BrowserContext, page: Page,
-  sample: Awaited<ReturnType<typeof samplePages>>[number], output: string, block: boolean) {
+  sample: Awaited<ReturnType<typeof samplePages>>[number], output: string, scenario: "normal" | "blocked" | "slow") {
   const { kind, url, width, height } = sample;
-  const key = block ? "blocked" : kind;
+  const key = scenario === "normal" ? kind : scenario;
+  const block = scenario === "blocked";
+  const gate = scenario === "slow" ? Promise.withResolvers<void>() : undefined;
+  let held = false, clients = 0, widgets = 0;
   let filter = block;
   const events: string[] = [];
   let topic: { term: string; page: string } | undefined;
@@ -165,6 +168,17 @@ async function checkArticle(context: BrowserContext, page: Page,
     if (!counter && !widget && !discussion) return route.abort("aborted");
     const headers = await req.allHeaders();
     if (headers.cookie || headers.authorization || headers["proxy-authorization"]) return route.abort("aborted");
+    if (widget) {
+      const part = giscusResource(remote);
+      if (part === "client") clients++;
+      if (part === "widget") widgets++;
+      // Delay one already permitted script locally. Do not slow the server,
+      // block the whole site, replace responses, or trigger another click.
+      if (gate && !held && part === "bootstrap") {
+        held = true;
+        await gate.promise;
+      }
+    }
     return route.continue();
   });
   page.on("response", res => {
@@ -198,7 +212,22 @@ async function checkArticle(context: BrowserContext, page: Page,
   const term = await section.getAttribute("data-term");
   if (!term || !/^(?:blog|notes|projects)\/[\w/-]+$/u.test(term)) throw new Error();
   topic = { term, page: url.href };
-  await load.click();
+  let waiting: { elapsedMs: number; keptFrame: boolean; notice: boolean } | undefined;
+  const start = performance.now();
+  try {
+    await load.click();
+    if (gate) {
+      await section.locator("[data-comments-load]:enabled:visible").waitFor({ timeout: 18_000 });
+      waiting = {
+        elapsedMs: Math.round(performance.now() - start),
+        keptFrame: held && await section.locator("[data-comments-container]:not([hidden]) iframe.giscus-frame").count() === 1,
+        notice: await section.locator("[data-comments-status]:visible").filter({ hasText: "等待" }).count() === 1,
+      };
+      if (held) await section.screenshot({ path: path.join(output, "waiting.png") });
+    }
+  } finally {
+    gate?.resolve();
+  }
   let retryShown: boolean | undefined;
   let singleError: boolean | undefined;
   if (block) {
@@ -213,6 +242,7 @@ async function checkArticle(context: BrowserContext, page: Page,
   }
   const ready = (!block || retryShown) &&
     await editor.waitFor({ state: "visible", timeout: 14000 }).then(() => true, () => false);
+  const elapsedMs = Math.round(performance.now() - start);
   const seen = await signal.jsonValue();
   await signal.dispose();
   const counts = await page.locator("[data-visitor-count]").evaluateAll(nodes => nodes.map(node => ({
@@ -224,17 +254,23 @@ async function checkArticle(context: BrowserContext, page: Page,
   if (ready && !await frame.locator(".gsc-comment").count()) {
     await section.screenshot({ path: path.join(output, key + ".png") });
   }
-  const ok = ready && !shown && frames === 1 && theme && (!block || singleError === true) && !events.includes("premature") &&
+  const discussionRead = events.includes("discussion:200") || (events.includes("discussion:404") && seen.notFound > 0);
+  const recovered = !gate || (waiting?.keptFrame === true && waiting.notice && waiting.elapsedMs >= 15_000 &&
+    clients === 1 && widgets === 1 && seen.heights > 0 && !seen.network && discussionRead);
+  const ok = ready && recovered && !shown && frames === 1 && theme && (!block || singleError === true) &&
+    !events.includes("premature") && !events.includes("pixel-blocked") &&
     counts.length === 2 && counts[1].numeric && counts[1].visible &&
     (counts[0].numeric && counts[0].visible || !counts[0].visible && events.includes("count:404"));
-  return { key, width, ok, ready, retryShown, singleError, statusShown: shown, frames, theme, counts, seen, events };
+  return { key, width, ok, ready, retryShown, singleError, waiting, elapsedMs, clients, widgets,
+    statusShown: shown, frames, theme, counts, seen, events };
 }
 
 async function main() {
   await requireIdleDesktop();
   if (process.argv[2] === "--counter" && process.argv.length === 4) return inspectCounter(process.argv[3]);
   if (process.argv[2] === "--publisher" && process.argv.length === 4) return publisher(process.argv[3]);
-  if (process.argv.length !== 2) throw new Error();
+  const slow = process.argv[2] === "--slow-comments" && process.argv.length === 3;
+  if (!slow && process.argv.length !== 2) throw new Error();
   const samples = await samplePages();
   if (!samples.length) throw new Error();
   if (samples.length !== examples.length) console.log("仅核验当前有公开篇章的集合");
@@ -248,8 +284,10 @@ async function main() {
       if (status.state !== "active" || status.pid !== process.pid) throw new DesktopStop("DESKTOP_OWNER_LOST");
       runId = status.runId;
       console.log(runId, output);
-      for (const [i, sample] of [...samples, samples[0]].entries()) {
-        stage = i === samples.length ? "blocked" : sample.kind;
+      const cases = slow ? [samples[0]] : [...samples, samples[0]];
+      for (const [i, sample] of cases.entries()) {
+        const scenario = slow ? "slow" : i === samples.length ? "blocked" : "normal";
+        stage = scenario === "normal" ? sample.kind : scenario;
         const context = await browser.newContext({
           viewport: { width: sample.width, height: sample.height }, serviceWorkers: "block",
           isMobile: sample.width < 800, hasTouch: sample.width < 1000, colorScheme: sample.width < 800 ? "dark" : "light",
@@ -258,7 +296,7 @@ async function main() {
         context.setDefaultTimeout(5000);
         try {
           await context.routeWebSocket("**/*", socket => socket.close());
-          const result = await checkArticle(context, await context.newPage(), sample, output, i === samples.length);
+          const result = await checkArticle(context, await context.newPage(), sample, output, scenario);
           results.push(result);
           console.log(JSON.stringify(result));
           if (!result.ok) process.exitCode = 1;

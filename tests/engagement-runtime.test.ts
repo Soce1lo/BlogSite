@@ -12,7 +12,7 @@ function stub(t: test.TestContext, name: string, value: unknown) {
   });
 }
 
-test("评论读取先返回高度再失败时可重试，旧 iframe 和过期脚本不能覆盖新状态", t => {
+function commentsFixture(t: test.TestContext) {
   const button = Object.assign(new EventTarget(), { hidden: true, disabled: false, textContent: "" });
   const status = { hidden: true, textContent: "" };
   const scripts: EventTarget[] = [];
@@ -30,10 +30,12 @@ test("评论读取先返回高度再失败时可重试，旧 iframe 和过期脚
   const controls = new Map<string, unknown>([
     ["[data-comments-load]", button], ["[data-comments-status]", status], ["[data-comments-container]", container],
   ]);
+  const attributes = new Set<string>();
   const section = {
     dataset: { term: "notes/example" },
     append(script: EventTarget) { scripts.push(script); frame = { contentWindow: clientWindow() }; },
-    querySelector: (key: string) => controls.get(key), setAttribute() {}, removeAttribute() {},
+    querySelector: (key: string) => controls.get(key),
+    setAttribute(key: string) { attributes.add(key); }, removeAttribute(key: string) { attributes.delete(key); },
   };
   const view = Object.assign(new EventTarget(), {
     location: new URL("https://example.test/"), matchMedia: () => Object.assign(new EventTarget(), { matches: false }),
@@ -54,6 +56,76 @@ test("评论读取先返回高度再失败时可重试，旧 iframe 和过期脚
   initializeComments(life.signal);
   assert.equal(scripts.length, 0);
   const click = () => button.dispatchEvent(new Event("click"));
+  return { click, button, status, container, scripts, posted, message, life,
+    busy: () => attributes.has("aria-busy"), focus: () => { interacting = true; } };
+}
+
+test("慢加载到 15 秒时保留可见 iframe，迟到的组件自行恢复且不重发请求", t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { click, button, status, container, scripts, posted, message, busy } = commentsFixture(t);
+  click();
+  const current = container.querySelector();
+  t.mock.timers.tick(14_999);
+  assert.ok(busy() && button.disabled && !container.hidden);
+  t.mock.timers.tick(1);
+  assert.equal(container.hidden, false, "慢加载时不能隐藏依赖 ResizeObserver 的组件");
+  assert.ok(!busy() && !button.disabled && !button.hidden && !status.hidden);
+  assert.match(status.textContent, /等待/u);
+  assert.equal(button.textContent, "重试加载");
+  message({ resizeHeight: 0 });
+  message({ resizeHeight: 350 }, undefined, "https://other.test");
+  assert.ok(!button.hidden);
+  t.mock.timers.tick(5_000);
+  message({ resizeHeight: 350 });
+  message({ error: "Discussion not found" });
+  assert.ok(status.hidden && button.hidden && !container.hidden && !busy());
+  assert.equal(container.querySelector(), current);
+  assert.equal(posted.length, 1);
+  assert.equal(scripts.length, 1);
+});
+
+test("慢加载时手动重试隔离旧组件，网络错误保留重试，离页后定时器失效", t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { click, button, status, container, scripts, message, busy, life } = commentsFixture(t);
+  click();
+  const first = container.querySelector()!.contentWindow;
+  t.mock.timers.tick(15_000);
+  click();
+  click();
+  assert.equal(scripts.length, 2);
+  message({ resizeHeight: 190 }, first);
+  scripts[0].dispatchEvent(new Event("error"));
+  assert.ok(busy() && button.disabled);
+  t.mock.timers.tick(15_000);
+  message({ error: "Failed to fetch" });
+  message({ resizeHeight: 230 });
+  assert.ok(container.hidden && !status.hidden && !button.disabled && !busy());
+  assert.match(status.textContent, /无法加载/u);
+  click();
+  life.abort();
+  const text = status.textContent;
+  t.mock.timers.tick(30_000);
+  assert.equal(container.querySelector(), null);
+  assert.equal(status.textContent, text);
+  assert.equal(scripts.length, 3);
+});
+
+test("明确的脚本错误立即显示失败提示，计时结束和迟到的高度不能改回等待或就绪", t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { click, button, status, container, scripts, message, busy } = commentsFixture(t);
+  click();
+  scripts[0].dispatchEvent(new Event("error"));
+  assert.ok(!busy() && !button.disabled && !button.hidden && !status.hidden && container.hidden);
+  const text = status.textContent;
+  assert.match(text, /无法加载/u);
+  t.mock.timers.tick(20_000);
+  message({ resizeHeight: 400 });
+  assert.ok(!status.hidden && !button.hidden && container.hidden);
+  assert.equal(status.textContent, text);
+});
+
+test("评论读取先返回高度再失败时可重试，旧 iframe 和过期脚本不能覆盖新状态", t => {
+  const { click, button, status, container, scripts, posted, message, life, focus } = commentsFixture(t);
   click();
   click();
   assert.equal(scripts.length, 1);
@@ -77,7 +149,7 @@ test("评论读取先返回高度再失败时可重试，旧 iframe 和过期脚
   message({ resizeHeight: 284 });
   assert.ok(status.hidden && button.hidden);
   assert.equal(posted.length, 2);
-  interacting = true;
+  focus();
   message({ error: "NetworkError when attempting to fetch resource." });
   assert.equal(container.hidden, false);
   assert.equal(button.hidden, false);

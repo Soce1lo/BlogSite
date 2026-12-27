@@ -11,7 +11,8 @@
 - 上报使用 GoatCounter 官方稳定的像素接口，不加载其 `count.js`（该脚本会另外上报查询字段 `q`）。最终请求只包含路径、公开标题、来源 origin 与缓存随机值；不采集屏幕尺寸或点击事件，已知 WebDriver 与嵌入预览不计数。此方式仍不能保证识别所有机器人。
 - `unlisted`、草稿和 404 页面不启用统计、计数或评论。公开文章的 `blog`、`notes`、`projects` 共用相同实现。
 - 评论放在文章与延伸阅读之后，点击“加载评论”才连接 giscus；不自动要求登录，不自动创建 Discussion，不代替访客发布内容。
-- 组件可能先报告高度，再读取讨论。当前 iframe 报告网络错误时显示“重试加载”，后续高度变化不能取消重试。没有讨论时仍显示首条留言入口。切换文章或重试后不接收旧 iframe 的消息。
+- 点击 15 秒后还没有收到有效高度时，显示慢加载提示和“重试加载”，保持原 iframe 可见。组件依赖[尺寸观察器](https://github.com/giscus/giscus/blob/3d6430237108ca4ee3eb6a1a20595201c09c72d5/components/Widget.tsx#L63-L73)报告高度。迟到的组件可继续显示，不自动创建第二个实例，也不需要再次点击。
+- 组件可能先报告高度，再读取讨论。脚本加载失败或当前 iframe 明确报告网络错误时显示失败提示和手动重试入口。后续高度变化不能取消失败提示。没有讨论时仍显示首条留言入口。切换文章或重试后不接收旧 iframe 的消息。
 - 旧文章的评论按首次公开地址取 `集合/slug` 精确映射，例如 `blog/example`。更换域名、Pages 前缀或文章标题不会串帖；主动改址后按快照中的原始地址保留关联。新 Discussion 由 giscus 在第一次有人留言时创建。
 - 评论使用本站 token 生成的静态明暗主题 CSS，保留现有字体、纸感背景、辅助色与细线。GitHub 登录与留言由 giscus 提供。
 - 正式 HTTPS 页面使用本站定制主题。
@@ -71,14 +72,17 @@ SITE_URL=https://soce1lo.github.io BASE_PATH=/BlogSite pnpm preview:astro
 
 ## 上线验收与回滚
 
-先核对[桌面停止规则](desktop-acceptance.md)、同账号活动和 `pnpm desktop:status`。下面两种检查各自占用一次受管浏览器，只在授权范围内逐项运行。诊断不签发正式发布回执。
+先核对[桌面停止规则](desktop-acceptance.md)、同账号活动和 `pnpm desktop:status`。下面每项检查各自占用一次受管浏览器，只在授权范围内逐项运行。诊断不签发正式发布回执。
 
 - `pnpm check:engagement` 只从正式公开索引选择文章、笔记和项目各一篇，在桌面、平板、手机视口观察计数、按需加载、主题样式与评论输入区。额外在一个隔离环境里拦截匿名讨论请求，检查网络错误提示和手动重试。截图与结果保存在命令给出的 `output/playwright/design-engagement-*/`。不登录、不发评论、不写访问像素。
+- `pnpm check:engagement --slow-comments` 在一篇公开文章上，只在验收浏览器内暂缓放行一个 giscus 启动脚本。等到 15 秒的慢加载提示出现，记录原 iframe 是否保留，放行后检查同一组件是否恢复。全程只点击一次加载。该命令用于验证恢复行为，不能衡量访客实际遇到慢加载的频率。若上游脚本结构变化而未能拦到指定资源，检查不通过。
 - `pnpm check:engagement --publisher "$release_id"` 使用当前正式版本在本机已核验的发布快照，运行 Publisher 的访客浏览检查。版本号取自已核验的 `v2 baseline` 的 `baseRelease`。只输出检查阶段、资源种类、状态和告警，不打印完整请求、用户信息或评论正文。出现第一方错误或第三方告警时命令失败，按报告定位。
 
 验收在关闭环境前等待已经发起的读取结束。全站计数和成功返回的单页计数都应与显示值一致。单页未命中并返回明确的零值 JSON 时保留隐藏状态。全站接口 404、限流、无效数字和网络错误仍然提示异常。像素发送条件和字段使用合成事件测试，真实统计入库需另查服务端报表。
 
 Publisher 完成浏览器检查后，将分阶段结果写入[同一监督目录](desktop-acceptance.md)的 `<运行号>.services.json`。对照同一运行号的退出结果和产物摘要阅读。最多保留 128 项操作，只含阶段、资源类别、结果码、HTTP 状态及相对耗时，不记录 URL、请求头、令牌、标题或评论。评论的脚本、框架和讨论读取共用 15 秒预算，计数上限为 5 秒。复查会生成新运行记录，原发布回执和历史告警不变。
+
+排查时按 `part` 区分入口脚本、iframe、启动脚本、组件脚本、其他脚本块、清单、样式和讨论查询。对比单项读取耗时 `durationMs`、该项开始时的剩余预算 `budgetMs` 与整轮相对时间 `elapsedMs`。Publisher 用 Playwright 转发和校验读取，常规互动检查由浏览器直接加载允许的资源。两者都只做匿名读取。验收超时仍会告警，不会因读者可以继续等待就判为通过。
 
 评论验收只在指定的公开文章点击加载后，允许对应 giscus 组件匿名读取同一仓库、分类及原始文章标识的首屏数据。禁止携带凭据、写入和登录。只有明确的 `Discussion not found` 响应才按空讨论处理，仍须在 iframe 内看到输入框或已有评论。仅有高度消息不能证明讨论读取成功。参见 giscus 的[讨论读取](https://github.com/giscus/giscus/blob/main/services/giscus/discussions.ts)和[组件消息](https://github.com/giscus/giscus/blob/main/components/Widget.tsx)。
 
