@@ -91,11 +91,16 @@ async function inspectCounter(route: string) {
         if (reads[0].count !== null) await counter.waitFor({ state: "visible" });
         for (const { name, width, height } of screens) {
           await page.setViewportSize({ width, height });
-          const result = await counter.evaluate(el => {
+          const result = await counter.evaluate(async el => {
+            // Let the sticky navigation repaint after each viewport change,
+            // as in design-review. A synchronous layout read can precede paint.
+            await document.fonts.ready;
+            for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
             const box = el.getBoundingClientRect();
+            const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
             return {
               value: el.querySelector("[data-visitor-value]")?.textContent ?? "",
-              visible: !!box.width && !!box.height && box.top >= 0 && box.bottom <= innerHeight,
+              visible: !!box.width && !!box.height && box.top >= 0 && box.bottom <= innerHeight && el.contains(hit),
               fits: box.left >= 0 && box.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth,
             };
           });
