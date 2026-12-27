@@ -113,9 +113,12 @@ async function checkArticle(context: BrowserContext, page: Page,
   topic = { term, page: url.href };
   await load.click();
   let retryShown: boolean | undefined;
+  let singleError: boolean | undefined;
   if (block) {
     retryShown = await page.locator("[data-comments-load]:enabled:visible").waitFor({ timeout: 9000 }).then(() => true, () => false);
     if (retryShown) {
+      singleError = await page.locator("[data-comments-status]").isVisible() &&
+        await page.locator("[data-comments-container]").isHidden();
       await section.screenshot({ path: path.join(output, "retry.png") });
       filter = false;
       await load.click();
@@ -134,10 +137,10 @@ async function checkArticle(context: BrowserContext, page: Page,
   if (ready && !await frame.locator(".gsc-comment").count()) {
     await section.screenshot({ path: path.join(output, key + ".png") });
   }
-  const ok = ready && !shown && frames === 1 && theme && !events.includes("premature") &&
+  const ok = ready && !shown && frames === 1 && theme && (!block || singleError === true) && !events.includes("premature") &&
     counts.length === 2 && counts[1].numeric && counts[1].visible &&
     (counts[0].numeric && counts[0].visible || !counts[0].visible && events.includes("count:404"));
-  return { key, width, ok, ready, retryShown, statusShown: shown, frames, theme, counts, seen, events };
+  return { key, width, ok, ready, retryShown, singleError, statusShown: shown, frames, theme, counts, seen, events };
 }
 
 async function main() {

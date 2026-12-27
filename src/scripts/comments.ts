@@ -36,6 +36,10 @@ export function initializeComments(signal?: AbortSignal): void {
     if (state === "failed" || signal?.aborted) return;
     state = "failed";
     section.removeAttribute("aria-busy");
+    // The failed frame can show a second, untranslated error at its default
+    // height. Preserve the frame until an explicit retry, and never collapse
+    // it while the reader is interacting with it.
+    if (!container.contains(document.activeElement)) container.hidden = true;
     button.disabled = false;
     button.hidden = false;
     button.textContent = "重试加载";
@@ -74,6 +78,7 @@ export function initializeComments(signal?: AbortSignal): void {
     section.setAttribute("aria-busy", "true");
     client?.remove();
     container.replaceChildren();
+    container.hidden = false;
     // giscus reports its frame height when visible. Reveal the reserved area on the
     // reader's click, before the async script arrives, never on a late network event.
     container.scrollIntoView({ block: "nearest", behavior: "instant" });
@@ -116,6 +121,7 @@ export function initializeComments(signal?: AbortSignal): void {
     observer.disconnect();
     client?.remove();
     container.replaceChildren();
+    container.hidden = false;
     section.removeAttribute("data-initialized");
   }, { once: true });
 }

@@ -19,7 +19,10 @@ test("评论读取先返回高度再失败时可重试，旧 iframe 和过期脚
   const posted: unknown[] = [];
   const clientWindow = () => ({ postMessage: (message: unknown) => posted.push(message) });
   let frame: { contentWindow: ReturnType<typeof clientWindow> } | null = null;
+  let interacting = false;
   const container = {
+    hidden: false,
+    contains: () => interacting,
     querySelector: () => frame,
     replaceChildren() { frame = null; },
     scrollIntoView() {},
@@ -62,8 +65,11 @@ test("评论读取先返回高度再失败时可重试，旧 iframe 和过期脚
   message({ error: "Failed to fetch" });
   message({ resizeHeight: 20 });
   assert.ok(!status.hidden && !button.disabled && !button.hidden);
+  assert.ok(container.hidden);
+  assert.equal(container.querySelector()?.contentWindow, first);
   assert.equal(button.textContent, "重试加载");
   click();
+  assert.equal(container.hidden, false);
   assert.equal(scripts.length, 2);
   message({ error: "Failed to fetch" }, first);
   scripts[0].dispatchEvent(new Event("error"));
@@ -71,6 +77,10 @@ test("评论读取先返回高度再失败时可重试，旧 iframe 和过期脚
   message({ resizeHeight: 284 });
   assert.ok(status.hidden && button.hidden);
   assert.equal(posted.length, 2);
+  interacting = true;
+  message({ error: "NetworkError when attempting to fetch resource." });
+  assert.equal(container.hidden, false);
+  assert.equal(button.hidden, false);
   life.abort();
   click();
   assert.equal(scripts.length, 2);
