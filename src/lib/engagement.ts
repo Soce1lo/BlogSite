@@ -53,6 +53,30 @@ export function counterUrl(config: GoatCounterConfig, path: string): string {
   return `${config.origin}/counter/${encodeURIComponent(path)}.json`;
 }
 
+const dayMs = 86_400_000;
+const counterInterval = 4 * 3_600_000;
+const utcDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+// GoatCounter keys successful and missing results by path, start and end.
+// It can serve an expired result while revalidating. Use one shared lifetime
+// range per four hours, independent of the build date, visitor and page URL.
+// All six possible start dates (Jan 1–6, 1970) predate the site. Tomorrow's
+// UTC midnight includes every hour of today, including the current hour.
+export function counterQuery(now: number): string {
+  const slot = Math.floor((now % dayMs) / counterInterval);
+  return `?start=${utcDate(slot * dayMs)}&end=${utcDate(now + dayMs)}`;
+}
+
+export function counterReadUrl(address: string, now = Date.now()): string {
+  const url = new URL(address);
+  if (url.protocol !== "https:" || !/^[a-z0-9-]+\.goatcounter\.com$/u.test(url.hostname) ||
+      url.username || url.password || url.port || url.search || url.hash ||
+      !/^\/counter\/(?:TOTAL|%2F[^/]*)\.json$/u.test(url.pathname)) {
+    throw new Error("无效的公开计数地址");
+  }
+  return url.origin + url.pathname + counterQuery(now);
+}
+
 export function formatVisitCount(payload: unknown): string | null {
   if (!payload || typeof payload !== "object" || !("count" in payload)) return null;
   const count = payload.count;
@@ -70,9 +94,10 @@ export async function fetchVisitCount(
   fetcher: typeof fetch = fetch,
 ): Promise<string | null> {
   try {
-    const response = await fetcher(url, {
+    const response = await fetcher(counterReadUrl(url), {
       credentials: "omit",
       referrerPolicy: "no-referrer",
+      redirect: "error",
       signal: AbortSignal.timeout(5000),
     });
     // New paths return 404; network errors and disabled counters are not zero visits.

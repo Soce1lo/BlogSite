@@ -9,7 +9,7 @@ import { desktopRoot, desktopStatus, DesktopStop } from "./desktop-state.mjs";
 import { DeliveryError, requireDelivery } from "./delivery-artifact";
 import type { DeliveryInput } from "./ports";
 import {
-  analytics, commentBudget, comments, counterResult, discussionResult, isDiscussionRead,
+  analytics, commentBudget, comments, counterResult, discussionResult, isCounterRead, isDiscussionRead,
   isGiscusWidget, isPublicGiscusRead, matchesWidget, PendingReads, type Discussion,
 } from "./engagement-reads";
 
@@ -26,7 +26,7 @@ export class BrowserVerificationError extends DeliveryError {
 
 function classifyExternal(url: URL, request: Request) {
   if (url.origin === analytics && !url.username && !url.password && request.method() === "GET" &&
-      url.pathname.startsWith("/counter/") && /\.json$/u.test(url.pathname) && !url.search) {
+      url.pathname.startsWith("/counter/") && /\.json$/u.test(url.pathname)) {
     return "THIRD_PARTY_ANALYTICS_UNAVAILABLE";
   }
   if (isPublicGiscusRead(url, request.method(), request.resourceType())) {
@@ -171,7 +171,8 @@ async function observeBrowser(browser: Browser, input: BrowserInput, options: Br
         } else if (url.origin === analytics) {
           const result = counterResult(status, await response.json().catch(() => null), url.pathname === "/counter/TOTAL.json");
           note(url, result.kind, status);
-          counterValues.set(url.href, result);
+          // The frozen DOM stores the stable counter address, not a build-time date.
+          counterValues.set(url.origin + url.pathname, result);
           if (result.kind !== "unavailable") {
             await route.fulfill({ response });
             return;
@@ -215,7 +216,7 @@ async function observeBrowser(browser: Browser, input: BrowserInput, options: Br
           warnings.add("THIRD_PARTY_CHECK_SKIPPED");
           return route.abort("aborted");
         }
-        if ((url.origin === analytics && !permittedCounts.has(url.pathname)) ||
+        if ((url.origin === analytics && !isCounterRead(url, request.method(), permittedCounts)) ||
             (isGiscusWidget(url) && (!active || !matchesWidget(url, active.topic)))) {
           warnings.add(warning ?? "THIRD_PARTY_COMMENTS_UNAVAILABLE");
           note(url, "unexpected-target");

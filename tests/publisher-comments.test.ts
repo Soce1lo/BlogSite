@@ -1,12 +1,33 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isPublicGiscusRead } from "../publisher/v2/browser";
-import { commentBudget, counterResult, discussionResult, isDiscussionRead, matchesWidget, PendingReads } from "../publisher/v2/engagement-reads";
+import { analytics, commentBudget, counterResult, discussionResult, isCounterRead, isDiscussionRead, matchesWidget, PendingReads } from "../publisher/v2/engagement-reads";
+import { counterReadUrl } from "../src/lib/engagement";
 import { services } from "../publisher/site/engagement";
 
 const origin = "https://giscus.app";
 const config = services.giscus!;
 const topic = { page: "https://soce1lo.github.io/BlogSite/notes/example/", term: "blog/original" };
+
+test("验收只放行目标计数和本站生成的时间范围，保留跨时段在途读取，始终拒绝上报", () => {
+  const allowed = new Set(["/counter/TOTAL.json", "/counter/%2FBlogSite%2Fn%2Fa%2F.json"]);
+  const now = Date.parse("2027-01-01T00:00:00Z");
+  for (const path of allowed) {
+    const base = analytics + path;
+    const target = counterReadUrl(base, now);
+    assert.ok(isCounterRead(new URL(base), "GET", allowed, now)); // 兼容冻结旧版本
+    assert.ok(isCounterRead(new URL(target), "GET", allowed, now));
+    assert.ok(isCounterRead(new URL(counterReadUrl(base, now - 1)), "GET", allowed, now));
+    assert.equal(isCounterRead(new URL(counterReadUrl(base, now - 1)), "GET", allowed, now + 60001), false);
+    assert.equal(isCounterRead(new URL(target), "POST", allowed, now), false);
+    for (const other of [target + "&start=1970-01-01", target + "&x=1", target + "#fragment",
+      target.replace(analytics, "https://other.test"), target.replace("1970", "2026"),
+      analytics + "/counter/%2Fhidden.json", analytics + "/count"]) {
+      assert.equal(isCounterRead(new URL(other), "GET", allowed, now), false);
+    }
+  }
+  assert.equal(isCounterRead(new URL(analytics + "/count"), "GET", new Set(["/count"]), now), false);
+});
 
 test("评论框加载共用访客的 15 秒上限，后续请求只用剩余时间且不会无限等待", () => {
   assert.equal(commentBudget(16_000, 1000), 15_000);

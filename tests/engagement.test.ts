@@ -5,6 +5,8 @@ import path from "node:path";
 import test from "node:test";
 import { buildEngagementFixture } from "./helpers/engagement-fixture";
 import {
+  counterQuery,
+  counterReadUrl,
   counterUrl,
   discussionTerm,
   fetchVisitCount,
@@ -73,10 +75,55 @@ test("计数响应只接受真实非负安全整数，不信任 HTML 或旧 coun
   }
 });
 
+test("累计计数每个 UTC 四小时段共用地址，覆盖全部历史与当天各小时，跨月跨年不复用旧键", () => {
+  const base = "https://fixture-site.goatcounter.com/counter/%2FBlogSite%2Fn%2Fdemo%2F.json";
+  for (const date of ["2024-02-29", "2026-04-30", "2026-12-31"]) {
+    const midnight = Date.parse(date + "T00:00:00Z");
+    const starts = new Set<string>();
+    for (let slot = 0; slot < 6; slot++) {
+      const start = midnight + slot * 14_400_000;
+      const first = counterReadUrl(base, start);
+      assert.equal(first, counterReadUrl(base, start + 14_400_000 - 1));
+      assert.notEqual(first, counterReadUrl(base, start + 14_400_000));
+      const url = new URL(first);
+      assert.equal(url.origin + url.pathname, base);
+      assert.deepEqual([...url.searchParams.keys()], ["start", "end"]);
+      const lower = url.searchParams.get("start")!;
+      starts.add(lower);
+      assert.ok(Date.parse(lower) < Date.parse("2000-01-01"));
+      assert.equal(Date.parse(url.searchParams.get("end")!), midnight + 86_400_000);
+      assert.equal(url.search, counterQuery(start));
+    }
+    assert.equal(starts.size, 6);
+    assert.notEqual(counterQuery(midnight), counterQuery(midnight + 86_400_000));
+  }
+});
+
+test("旧计数地址缓存着 404 时一次读取累计时间范围即可显示，不向访问像素发请求", async () => {
+  const base = "https://fixture-site.goatcounter.com/counter/%2FBlogSite%2Fn%2Fdemo%2F.json";
+  const calls: string[] = [];
+  const fetcher: typeof fetch = async input => {
+    calls.push(String(input));
+    return input === base ? Response.json({ count: "0" }, { status: 404 }) : Response.json({ count: "1" });
+  };
+  assert.equal(await fetchVisitCount(base, fetcher), "1");
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].startsWith(base + "?start="));
+  for (const address of [base + "?private=1", base + "#fragment", base.replace("https:", "http:"),
+    "https://fixture-site.goatcounter.com/count", "https://other.test/counter/TOTAL.json", ""]) {
+    assert.equal(await fetchVisitCount(address, fetcher), null);
+  }
+  assert.equal(calls.length, 1);
+});
+
 test("公开计数读取不发送凭据或 Referer，返回格式化数字", async () => {
-  const fetcher = (async (_url, options) => {
+  const fetcher = (async (input, options) => {
+    const url = new URL(String(input));
+    assert.equal(url.pathname, "/counter/TOTAL.json");
+    assert.deepEqual([...url.searchParams.keys()], ["start", "end"]);
     assert.equal(options?.credentials, "omit");
     assert.equal(options?.referrerPolicy, "no-referrer");
+    assert.equal(options?.redirect, "error");
     assert.ok(options?.signal instanceof AbortSignal);
     return new Response(JSON.stringify({ count: "1,024" }));
   }) as typeof fetch;
@@ -84,12 +131,13 @@ test("公开计数读取不发送凭据或 Referer，返回格式化数字", asy
 });
 
 test("新文章 404、网络失败、超时和异常 JSON 均降级为空，不伪造零访问", async () => {
+  const page = "https://fixture-site.goatcounter.com/counter/%2Fexample.json";
   for (const status of [404, 403, 429, 500]) {
-    assert.equal(await fetchVisitCount("https://fixture.invalid", (async () => new Response("", { status })) as typeof fetch), null);
+    assert.equal(await fetchVisitCount(page, async () => Response.json({ count: "0" }, { status })), null);
   }
-  assert.equal(await fetchVisitCount("https://fixture.invalid", (async () => new Response("not json")) as typeof fetch), null);
-  assert.equal(await fetchVisitCount("https://fixture.invalid", (async () => { throw new TypeError("Network failed"); }) as typeof fetch), null);
-  assert.equal(await fetchVisitCount("https://fixture.invalid", (async () => { throw new DOMException("Timed out", "TimeoutError"); }) as typeof fetch), null);
+  assert.equal(await fetchVisitCount(page, async () => new Response("not json")), null);
+  assert.equal(await fetchVisitCount(page, async () => { throw new TypeError("Network failed"); }), null);
+  assert.equal(await fetchVisitCount(page, async () => { throw new DOMException("Timed out", "TimeoutError"); }), null);
 });
 
 test("只有线上生产源站记录访问，开发、预览、未知域名与本地地址不记录", () => {

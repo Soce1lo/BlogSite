@@ -1,9 +1,18 @@
-import { formatVisitCount } from "../../src/lib/engagement";
+import { counterQuery, formatVisitCount } from "../../src/lib/engagement";
 import { productionTarget, services } from "../site/engagement";
 
 export const analytics = "https://soce1lo.goatcounter.com";
 export const comments = "https://giscus.app";
 export type Discussion = { page: string; term: string };
+
+export function isCounterRead(url: URL, method: string, allowedPaths: ReadonlySet<string>, now = Date.now()) {
+  // Permit the bare address for older frozen releases. Account for requests
+  // already in flight when the UTC interval changes, but no arbitrary queries.
+  return method === "GET" && url.origin === analytics && !url.username && !url.password && !url.hash &&
+    url.pathname.startsWith("/counter/") && url.pathname.endsWith(".json") &&
+    allowedPaths.has(url.pathname) && (url.search === "" ||
+      url.search === counterQuery(now) || url.search === counterQuery(now - 60_000));
+}
 
 // Match the reader's 15 s loading budget across the client, iframe and
 // discussion, never three separate timeouts. Playwright treats zero as infinite.

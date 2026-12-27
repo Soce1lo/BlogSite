@@ -2,11 +2,13 @@ import { mkdir, mkdtemp, realpath, writeFile } from "node:fs/promises";
 import { userInfo } from "node:os";
 import path from "node:path";
 import { chromium, type BrowserContext, type Page } from "playwright-core";
+import { counterUrl, formatVisitCount } from "../src/lib/engagement";
 import { file, json, outsideLibrary } from "../publisher/files";
 import { digest, validateSnapshot } from "../publisher/protocol";
-import { productionTarget } from "../publisher/site/engagement";
+import { productionTarget, services } from "../publisher/site/engagement";
+import { screens } from "./utils/design-checks";
 import { verifyBrowser } from "../publisher/v2/browser";
-import { analytics, comments, isDiscussionRead, isGiscusWidget, isPublicGiscusRead,
+import { analytics, comments, isCounterRead, isDiscussionRead, isGiscusWidget, isPublicGiscusRead,
   matchesWidget } from "../publisher/v2/engagement-reads";
 import { withChromium } from "../publisher/v2/desktop-guard.mjs";
 import { desktopStatus, DesktopStop, requireIdleDesktop } from "../publisher/v2/desktop-state.mjs";
@@ -20,18 +22,98 @@ const examples = [
 
 // Read the public index rather than guessing which previously published routes
 // are still discoverable. Never accept a user-supplied remote origin.
-async function samplePages() {
+async function publicPaths() {
   const response = await fetch(new URL("static/contentIndex.json", site), {
     credentials: "omit", redirect: "error", signal: AbortSignal.timeout(12000),
   });
   if (!response.ok) throw new Error();
-  const paths = Object.values(await response.json() as Record<string, { href: string }>).map(item => item.href);
+  return Object.values(await response.json() as Record<string, { href: string }>).map(item => item.href);
+}
+
+async function samplePages() {
+  const paths = await publicPaths();
   return examples.flatMap(([kind, preferred, width, height]) => {
     const prefix = site.pathname + kind + "/";
     const target = prefix + preferred + "/";
     const route = paths.includes(target) ? target : paths.find(p => p.startsWith(prefix) && /^\/[\w/-]+\/$/u.test(p));
     return route ? [{ kind, url: new URL(route, site), width, height }] : [];
   });
+}
+
+// Check the real public page with analytics writes blocked at the network
+// boundary. Resize the same page for all screenshots, without reloading it.
+async function inspectCounter(route: string) {
+  if (!/^\/(?:[\w-]+\/)+$/u.test(route) || !services.goatcounter) throw new Error("无效的站内路径");
+  const target = new URL(route.slice(1), site);
+  if (!(await publicPaths()).includes(target.pathname)) throw new Error("该路径未列入公开索引");
+  const paths = [target.pathname, "TOTAL"].map(p => new URL(counterUrl(services.goatcounter!, p)).pathname);
+  const allowed = new Set(paths);
+  await mkdir("output/playwright", { recursive: true });
+  const output = await mkdtemp("output/playwright/design-counter-");
+  let runId = "", pixelAttempts = 0, passed = false;
+  const reads: { scope: string; status: number; query: string; count: string | null; age: string | null }[] = [];
+  const layouts: { name: string; value: string; visible: boolean; fits: boolean }[] = [];
+  try {
+    await withChromium(chromium, "blogsite", async (browser, watch) => {
+      const status = await desktopStatus();
+      if (status.state !== "active" || status.pid !== process.pid) throw new DesktopStop("DESKTOP_OWNER_LOST");
+      runId = status.runId;
+      console.log(runId, output);
+      const context = await browser.newContext({ serviceWorkers: "block", reducedMotion: "reduce", colorScheme: "light" });
+      watch(context);
+      context.setDefaultTimeout(6000);
+      try {
+        await context.routeWebSocket("**/*", socket => socket.close());
+        await context.route("**/*", requestRoute => {
+          const request = requestRoute.request();
+          const u = new URL(request.url());
+          if (u.origin === analytics && u.pathname === "/count") pixelAttempts++;
+          if (u.origin === site.origin && u.pathname.startsWith(site.pathname) && request.method() === "GET") {
+            return requestRoute.continue();
+          }
+          if (isCounterRead(u, request.method(), allowed)) return requestRoute.continue();
+          return requestRoute.abort("aborted");
+        });
+        const page = await context.newPage();
+        const responses = paths.map(pathname => page.waitForResponse(response => {
+          const url = new URL(response.url());
+          return url.origin === analytics && url.pathname === pathname;
+        }, { timeout: 20000 }).catch(() => null));
+        await page.goto(target.href, { waitUntil: "domcontentloaded", timeout: 15000 });
+        if (page.url() !== target.href || !await page.evaluate(() => navigator.webdriver)) throw new Error();
+        for (const [i, response] of (await Promise.all(responses)).entries()) {
+          if (!response) throw new Error("没有计数响应");
+          const count = response.ok() ? formatVisitCount(await response.json()) : null;
+          reads.push({ scope: i ? "site" : "page", status: response.status(), count,
+            query: new URL(response.url()).search, age: await response.headerValue("age") });
+        }
+        const counter = page.locator(".meta [data-visitor-count]");
+        if (reads[0].count !== null) await counter.waitFor({ state: "visible" });
+        for (const { name, width, height } of screens) {
+          await page.setViewportSize({ width, height });
+          const result = await counter.evaluate(el => {
+            const box = el.getBoundingClientRect();
+            return {
+              value: el.querySelector("[data-visitor-value]")?.textContent ?? "",
+              visible: !!box.width && !!box.height && box.top >= 0 && box.bottom <= innerHeight,
+              fits: box.left >= 0 && box.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth,
+            };
+          });
+          layouts.push({ name, ...result });
+          await page.screenshot({ path: path.join(output, name + ".png"), animations: "disabled" });
+        }
+      } finally {
+        await context.close();
+      }
+    });
+    passed = pixelAttempts === 0 && reads.length === 2 && reads.every(r => r.count !== null && r.query) &&
+      layouts.length === screens.length && layouts.every(l => l.visible && l.fits && l.value === reads[0].count);
+    if (!passed) process.exitCode = 1;
+  } finally {
+    const report = { runId, route, reads, layouts, pixelAttempts, passed };
+    await writeFile(path.join(output, "report.json"), JSON.stringify(report, null, 2) + "\n");
+    console.log(JSON.stringify(report));
+  }
 }
 
 async function publisher(release: string) {
@@ -63,7 +145,7 @@ async function checkArticle(context: BrowserContext, page: Page,
     const remote = new URL(req.url());
     if (req.method() !== "GET" || remote.username || remote.password) return route.abort("aborted");
     if (remote.origin === site.origin && remote.pathname.startsWith(site.pathname)) return route.continue();
-    const counter = remote.origin === analytics && counters.has(remote.pathname) && !remote.search;
+    const counter = isCounterRead(remote, req.method(), counters);
     const discussion = topic && remote.origin === comments && remote.pathname === "/api/discussions" &&
       isDiscussionRead(remote, req.method(), req.resourceType(), new URL(req.frame().url()), topic);
     const widget = topic && isPublicGiscusRead(remote, req.method(), req.resourceType()) &&
@@ -145,6 +227,7 @@ async function checkArticle(context: BrowserContext, page: Page,
 
 async function main() {
   await requireIdleDesktop();
+  if (process.argv[2] === "--counter" && process.argv.length === 4) return inspectCounter(process.argv[3]);
   if (process.argv[2] === "--publisher" && process.argv.length === 4) return publisher(process.argv[3]);
   if (process.argv.length !== 2) throw new Error();
   const samples = await samplePages();
