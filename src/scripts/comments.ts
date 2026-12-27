@@ -1,6 +1,7 @@
 import { isGiscusMessage } from "../lib/engagement";
 
 export function initializeComments(signal?: AbortSignal): void {
+  if (signal?.aborted) return;
   const section = document.querySelector<HTMLElement>("[data-github-comments]");
   const button = section?.querySelector<HTMLButtonElement>("[data-comments-load]");
   const status = section?.querySelector<HTMLElement>("[data-comments-status]");
@@ -10,8 +11,7 @@ export function initializeComments(signal?: AbortSignal): void {
   button.hidden = false;
 
   const media = window.matchMedia("(prefers-color-scheme: dark)");
-  let loading = false;
-  let ready = false;
+  let state: "idle" | "loading" | "ready" | "failed" = "idle";
   let timeout: ReturnType<typeof setTimeout> | undefined;
   let client: HTMLScriptElement | undefined;
   let sentTheme = "";
@@ -27,13 +27,14 @@ export function initializeComments(signal?: AbortSignal): void {
   const updateTheme = () => {
     const frame = container.querySelector<HTMLIFrameElement>("iframe.giscus-frame");
     const nextTheme = theme();
-    if (!ready || !frame?.contentWindow || sentTheme === nextTheme) return;
+    if (state !== "ready" || !frame?.contentWindow || sentTheme === nextTheme) return;
     frame.contentWindow.postMessage({ giscus: { setConfig: { theme: nextTheme } } }, "https://giscus.app");
     sentTheme = nextTheme;
   };
   const fail = () => {
     clearTimeout(timeout);
-    loading = false;
+    if (state === "failed" || signal?.aborted) return;
+    state = "failed";
     section.removeAttribute("aria-busy");
     button.disabled = false;
     button.hidden = false;
@@ -45,10 +46,17 @@ export function initializeComments(signal?: AbortSignal): void {
   window.addEventListener("message", (event) => {
     const frame = container.querySelector<HTMLIFrameElement>("iframe.giscus-frame");
     if (!isGiscusMessage(event, frame?.contentWindow ?? null)) return;
-    if (!Number.isFinite(event.data.giscus.resizeHeight) || event.data.giscus.resizeHeight <= 0) return;
+    const { error, resizeHeight } = event.data.giscus;
+    // The first height can describe the spinner. Network failure can arrive
+    // later, followed by another resize. Keep retry visible until a fresh load.
+    // Empty threads and account messages belong to the widget itself.
+    if (typeof error === "string" && /failed to fetch|networkerror|network error|load failed|fetch failed/iu.test(error)) {
+      fail();
+      return;
+    }
+    if (state === "failed" || !Number.isFinite(resizeHeight) || resizeHeight <= 0) return;
     clearTimeout(timeout);
-    loading = false;
-    ready = true;
+    state = "ready";
     section.removeAttribute("aria-busy");
     button.hidden = true;
     status.hidden = true;
@@ -56,10 +64,10 @@ export function initializeComments(signal?: AbortSignal): void {
   }, { signal });
 
   button.addEventListener("click", () => {
-    if (loading) return;
-    loading = true;
-    ready = false;
+    if (state === "loading") return;
+    state = "loading";
     sentTheme = "";
+    button.textContent = "加载评论";
     button.disabled = true;
     status.hidden = false;
     status.textContent = "正在加载评论…";
@@ -89,7 +97,9 @@ export function initializeComments(signal?: AbortSignal): void {
       lang: "zh-CN",
       loading: "eager",
     });
-    client.addEventListener("error", fail, { once: true, signal });
+    client.addEventListener("error", (event) => {
+      if (event.currentTarget === client) fail();
+    }, { once: true, signal });
     timeout = setTimeout(fail, 15000);
     // Keep the script outside .giscus: the official client replaces that container's contents.
     section.append(client);

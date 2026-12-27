@@ -1,8 +1,80 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isPublicGiscusRead } from "../publisher/v2/browser";
+import { counterResult, discussionResult, isDiscussionRead, matchesWidget, PendingReads } from "../publisher/v2/engagement-reads";
+import { services } from "../publisher/site/engagement";
 
 const origin = "https://giscus.app";
+const config = services.giscus!;
+const topic = { page: "https://soce1lo.github.io/BlogSite/notes/example/", term: "blog/original" };
+
+test("关闭浏览环境前要等最后一次计数读取及由响应触发的后续请求，不吞掉错误", async () => {
+  const pending = new PendingReads();
+  const events: string[] = [];
+  const first = pending.track(Promise.resolve().then(() => {
+    events.push("counter");
+    void pending.track(new Promise(resolve => setImmediate(() => {
+      events.push("response");
+      resolve();
+    })));
+  }));
+  await pending.settle();
+  events.push("close");
+  await first;
+  assert.deepEqual(events, ["counter", "response", "close"]);
+  const failure = pending.track(Promise.reject(new Error("read failed")));
+  await Promise.all([assert.rejects(failure, /read failed/u), assert.rejects(pending.settle(), /read failed/u)]);
+  await pending.settle();
+});
+
+test("讨论读取仅限当前公开篇章的匿名组件和首次分页，改址保留原身份", () => {
+  const frame = new URL("/zh-CN/widget", origin);
+  frame.search = new URLSearchParams({ ...config, origin: topic.page + "#article-discussion",
+    backLink: topic.page, term: topic.term, strict: "1", session: "" }).toString();
+  const resource = new URL("/api/discussions", origin);
+  resource.search = new URLSearchParams({ repo: config.repo, term: topic.term, category: config.category,
+    strict: "true", number: "0", first: "15" }).toString();
+  const permits = (url: URL, context = frame) => isDiscussionRead(url, "GET", "fetch", context, topic);
+  assert.ok(permits(resource));
+  assert.equal(isPublicGiscusRead(resource, "GET", "fetch"), false);
+  for (const key of ["term", "first", "category", "repo", "session", "after", "number", "strict"]) {
+    const altered = new URL(resource);
+    altered.searchParams.set(key, "other");
+    assert.equal(permits(altered), false);
+  }
+  for (const key of ["origin", "session", "term", "backLink", "repoId", "categoryId", "repo"]) {
+    const altered = new URL(frame);
+    altered.searchParams.append(key, "other");
+    assert.equal(permits(resource, altered), false);
+  }
+  for (const url of ["https://example.org/zh-CN/widget", "https://giscus.app/any"]) {
+    assert.equal(matchesWidget(new URL(url), topic), false);
+  }
+  for (const method of ["POST", "PATCH", "PUT", "DELETE"]) {
+    assert.equal(isDiscussionRead(resource, method, "fetch", frame, topic), false);
+  }
+  assert.equal(permits(new URL("/api/oauth" + resource.search, origin)), false);
+  resource.searchParams.delete("first");
+  resource.searchParams.set("last", "15");
+  assert.ok(permits(resource));
+});
+
+test("空讨论与新文章的无记录响应只按明确格式接受，其他失败不能伪装为零", () => {
+  assert.equal(discussionResult(404, { error: "Discussion not found" }), "empty");
+  assert.equal(discussionResult(200, { discussion: { id: "example" } }), "thread");
+  for (const status of [401, 403, 410, 429, 500]) {
+    assert.equal(discussionResult(status, { error: "Discussion not found" }), "unavailable");
+    assert.equal(counterResult(status, { count: "0" }, false).kind, "unavailable");
+  }
+  assert.equal(discussionResult(404, { error: "Repository not found" }), "unavailable");
+  assert.equal(discussionResult(200, {}), "unavailable");
+  assert.deepEqual(counterResult(200, { count: "1,024" }, true), { kind: "count", count: "1,024" });
+  assert.equal(counterResult(404, { count: "0", count_unique: "0" }, false).kind, "empty");
+  assert.equal(counterResult(404, { count: "0" }, true).kind, "unavailable");
+  assert.equal(counterResult(404, { count: "0", error: true }, false).kind, "unavailable");
+  assert.equal(counterResult(404, { count: "23" }, false).kind, "unavailable");
+  assert.equal(counterResult(200, "bad-response", false).kind, "unavailable");
+});
 
 test("评论浏览器放行 giscus 小组件的公共静态 GET 资源", () => {
   const resources = [

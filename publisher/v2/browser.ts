@@ -1,14 +1,18 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
-import type { Browser, BrowserContext, Page as BrowserPage, Request } from "playwright-core";
+import type { Browser, BrowserContext, Page as BrowserPage, Request, Route } from "playwright-core";
 import { chromium } from "playwright-core";
 import { withChromium } from "./desktop-guard.mjs";
 import { DesktopStop } from "./desktop-state.mjs";
 import { DeliveryError, requireDelivery } from "./delivery-artifact";
 import type { DeliveryInput } from "./ports";
+import {
+  analytics, comments, counterResult, discussionResult, isDiscussionRead,
+  isGiscusWidget, isPublicGiscusRead, matchesWidget, PendingReads, type Discussion,
+} from "./engagement-reads";
 
-const analytics = "https://soce1lo.goatcounter.com";
-const comments = "https://giscus.app";
+export { isPublicGiscusRead } from "./engagement-reads";
+
 const clientTimeout = 7_000;
 const recoverableNetworkError = /net::ERR_(?:TIMED_OUT|CONNECTION_RESET|CONNECTION_CLOSED|NETWORK_CHANGED|TEMPORARILY_THROTTLED)/u;
 
@@ -18,28 +22,9 @@ export class BrowserVerificationError extends DeliveryError {
   }
 }
 
-function isGiscusWidget(url: URL) {
-  return url.origin === comments && /^\/[a-z\d-]+\/widget$/iu.test(url.pathname);
-}
-
-export function isPublicGiscusRead(url: URL, method: string, resourceType: string) {
-  if (url.origin !== comments || url.username || url.password || method !== "GET") return false;
-  if (resourceType === "document") return isGiscusWidget(url);
-  if (url.search) return false;
-  if (resourceType === "script") {
-    return url.pathname === "/client.js" ||
-      /^\/_next\/static\/chunks\/(?:pages\/)?[\w.-]+\.js$/u.test(url.pathname) ||
-      /^\/_next\/static\/[\w-]+\/_(?:build|ssg)Manifest\.js$/u.test(url.pathname);
-  }
-  return resourceType === "stylesheet" && (
-    url.pathname === "/default.css" ||
-    /^\/_next\/static\/css\/[\w-]+\.css$/u.test(url.pathname) ||
-    /^\/themes\/noborder_(?:light|dark)\.css$/u.test(url.pathname)
-  );
-}
-
 function classifyExternal(url: URL, request: Request) {
-  if (url.origin === analytics && url.pathname.startsWith("/counter/") && /\.json$/u.test(url.pathname) && !url.search) {
+  if (url.origin === analytics && !url.username && !url.password && request.method() === "GET" &&
+      url.pathname.startsWith("/counter/") && /\.json$/u.test(url.pathname) && !url.search) {
     return "THIRD_PARTY_ANALYTICS_UNAVAILABLE";
   }
   if (isPublicGiscusRead(url, request.method(), request.resourceType())) {
@@ -48,10 +33,14 @@ function classifyExternal(url: URL, request: Request) {
   return undefined;
 }
 
-export async function verifyBrowser(
-  input: DeliveryInput,
-  options: { allowThirdParty?: boolean; signal?: AbortSignal } = {},
-) {
+type BrowserInput = Pick<DeliveryInput, "previous" | "candidate" | "intent" | "target">;
+interface BrowserOptions {
+  allowThirdParty?: boolean;
+  signal?: AbortSignal;
+  onServiceEvent?: (entry: { phase: string; part: string; outcome: string; status?: number }) => void;
+}
+
+export async function verifyBrowser(input: BrowserInput, options: BrowserOptions = {}) {
   try {
     return await withChromium(chromium, "blogsite",
       (browser, watch) => observeBrowser(browser, input, options, watch), options.signal);
@@ -87,15 +76,26 @@ export async function checkViewports(
   }
 }
 
-async function observeBrowser(browser: Browser, input: DeliveryInput, options: { allowThirdParty?: boolean; signal?: AbortSignal },
+async function observeBrowser(browser: Browser, input: BrowserInput, options: BrowserOptions,
   watch: (context: BrowserContext) => void) {
   const base = new URL(input.target.baseUrl);
   const href = (route: string) => new URL(route.slice(1), base);
   const warnings = new Set<string>();
   let broken = false;
   const interrupted = new Set<string>();
-  let activeCommentsContext: BrowserContext | undefined;
+  let active: { context: BrowserContext; topic: Discussion; confirmed: boolean } | undefined;
+  const counterValues = new Map<string, ReturnType<typeof counterResult>>();
+  const reads = new PendingReads();
+  const permittedCounts = new Set(["/counter/TOTAL.json", ...input.candidate.pages
+    .filter(p => p.visibility === "public").map(p => "/counter/" + encodeURIComponent(href(p.permalink).pathname) + ".json")]);
   let check = "browser-setup";
+  function note(url: URL, outcome: string, status?: number) {
+    if (!options.onServiceEvent) return;
+    const part = url.origin === analytics ? (url.pathname.endsWith("/TOTAL.json") ? "total" : "article") :
+      url.pathname === "/client.js" ? "client" : isGiscusWidget(url) ? "widget" :
+        url.pathname === "/api/discussions" ? "discussion" : "widget-resource";
+    options.onServiceEvent({ phase: check, part, outcome, status });
+  }
   const visible = input.candidate.pages.filter((page) => page.visibility === "public");
   const hidden = input.candidate.pages.filter((page) => page.visibility === "unlisted");
   const previous = new Map(input.previous.pages.map((page) => [page.permalink, page]));
@@ -114,8 +114,59 @@ async function observeBrowser(browser: Browser, input: DeliveryInput, options: {
     if (url.origin === base.origin) broken = true;
     else {
       const warning = classifyExternal(url, request);
-      if (warning && options.allowThirdParty !== false) warnings.add(warning);
+      if (warning && options.allowThirdParty !== false) {
+        note(url, "request-failed");
+        warnings.add(warning);
+      }
     }
+  }
+
+  async function readService(route: Route, url: URL, discussion: boolean) {
+    const warning = url.origin === analytics ? "THIRD_PARTY_ANALYTICS_UNAVAILABLE" : "THIRD_PARTY_COMMENTS_UNAVAILABLE";
+    try {
+      const headers = await route.request().allHeaders();
+      if (discussion && (headers.cookie || headers.authorization || headers["proxy-authorization"])) {
+        note(url, "credentials-blocked");
+        warnings.add(warning);
+        return route.abort("aborted");
+      }
+      delete headers.cookie;
+      delete headers.authorization;
+      delete headers["proxy-authorization"];
+      const response = await route.fetch({ headers, maxRedirects: 0, timeout: 5000 });
+      const status = response.status();
+      try {
+        if (discussion) {
+          const result = discussionResult(status, await response.json().catch(() => null));
+          note(url, result, status);
+          if (result !== "unavailable" && active) {
+            await route.fulfill({ response });
+            active.confirmed = true;
+            return;
+          }
+        } else if (url.origin === analytics) {
+          const result = counterResult(status, await response.json().catch(() => null), url.pathname === "/counter/TOTAL.json");
+          note(url, result.kind, status);
+          counterValues.set(url.href, result);
+          if (result.kind !== "unavailable") {
+            await route.fulfill({ response });
+            return;
+          }
+        } else {
+          note(url, "http", status);
+          if (response.ok()) {
+            await route.fulfill({ response });
+            return;
+          }
+        }
+      } finally {
+        await response.dispose();
+      }
+    } catch (error) {
+      note(url, /timeout/iu.test(String(error)) ? "timeout" : "transport");
+    }
+    warnings.add(warning);
+    await route.abort("aborted");
   }
 
   async function observer(context: BrowserContext) {
@@ -130,27 +181,26 @@ async function observeBrowser(browser: Browser, input: DeliveryInput, options: {
         // Even if a browser loses its webdriver flag, synthetic tests cannot count visits.
         return route.abort();
       }
+      const api = url.origin === comments && url.pathname === "/api/discussions";
+      if (url.origin === comments && active?.context !== context) return route.abort("aborted");
+      const discussion = api && !!active &&
+        isDiscussionRead(url, request.method(), request.resourceType(), new URL(request.frame().url()), active.topic);
       const warning = classifyExternal(url, request);
-      if (warning && options.allowThirdParty === false) {
-        warnings.add("THIRD_PARTY_CHECK_SKIPPED");
-        return route.abort();
-      }
-      if (url.origin === comments && activeCommentsContext !== context) return route.abort("aborted");
-      if (warning && request.method() === "GET") {
-        try {
-          const headers = await request.allHeaders();
-          delete headers.cookie;
-          delete headers.authorization;
-          delete headers["proxy-authorization"];
-          const response = await route.fetch({ headers, maxRedirects: 0, timeout: 5_000 });
-          if (response.ok()) return route.fulfill({ response });
-        } catch {
-          // An optional integration cannot prevent authorization of verified first-party files.
+      if (warning || discussion) {
+        if (options.allowThirdParty === false) {
+          warnings.add("THIRD_PARTY_CHECK_SKIPPED");
+          return route.abort("aborted");
         }
-        if (url.origin !== comments || activeCommentsContext === context) warnings.add(warning);
-        return route.abort();
+        if ((url.origin === analytics && !permittedCounts.has(url.pathname)) ||
+            (isGiscusWidget(url) && (!active || !matchesWidget(url, active.topic)))) {
+          warnings.add(warning ?? "THIRD_PARTY_COMMENTS_UNAVAILABLE");
+          note(url, "unexpected-target");
+          return route.abort("aborted");
+        }
+        return reads.track(readService(route, url, discussion));
       }
       if (url.origin === comments || url.origin === analytics || url.hostname === "avatars.githubusercontent.com") {
+        if (url.origin === comments) note(url, "blocked");
         return route.abort();
       }
       // The iframe's fallback indicator is dispensable and must remain blocked.
@@ -170,17 +220,22 @@ async function observeBrowser(browser: Browser, input: DeliveryInput, options: {
     });
     context.on("response", (response) => {
       if (response.ok()) interrupted.delete(response.url());
-      if (response.status() >= 400) noteFailure(response.request());
+      // Third-party responses, including the two expected empty states,
+      // are validated in readService before they reach the page.
+      if (response.status() >= 400 && new URL(response.url()).origin === base.origin) broken = true;
     });
     context.on("page", (page) => page.on("pageerror", (error) => {
-      if (error.stack?.includes(comments + "/")) warnings.add("THIRD_PARTY_COMMENTS_UNAVAILABLE");
-      else broken = true;
+      if (error.stack?.includes(comments + "/")) {
+        note(new URL(comments), "page-error");
+        warnings.add("THIRD_PARTY_COMMENTS_UNAVAILABLE");
+      } else broken = true;
     }));
     return context.newPage();
   }
 
   async function visit(page: BrowserPage, route: string) {
     const location = href(route);
+    counterValues.clear();
     const navigate = () => page.goto(location.href, { waitUntil: "domcontentloaded", timeout: 14_000 });
     const response = await navigate().catch(async (error: unknown) => {
       if (!(error instanceof Error) || !recoverableNetworkError.test(error.message)) throw error;
@@ -198,6 +253,32 @@ async function observeBrowser(browser: Browser, input: DeliveryInput, options: {
       document.documentElement.hasAttribute("saved-theme") &&
       typeof document.getElementById("theme")?.onclick === "function",
     );
+    if (options.allowThirdParty !== false && (check === "home" || check === "desktop-article" || check === "mobile-article")) {
+      const addresses = await page.locator("[data-visitor-count]").evaluateAll(nodes => nodes.map(n => n.getAttribute("data-visitor-count")!));
+      if (addresses.length) {
+        const deadline = performance.now() + 1000;
+        while (performance.now() < deadline && addresses.some(url => !counterValues.has(url))) {
+          await reads.settle();
+          if (addresses.some(url => !counterValues.has(url))) await sleep(25);
+        }
+        await reads.settle();
+        for (const [index, address] of addresses.entries()) {
+          const result = counterValues.get(address);
+          if (!result || result.kind === "unavailable") {
+            warnings.add("THIRD_PARTY_ANALYTICS_UNAVAILABLE");
+            continue;
+          }
+          const rendered = await page.waitForFunction(({ index, expected }) => {
+            const el = document.querySelectorAll<HTMLElement>("[data-visitor-count]")[index];
+            return expected === null ? el?.hidden : !!el?.getClientRects().length &&
+              el.querySelector("[data-visitor-value]")?.textContent === expected;
+          }, { index, expected: result.kind === "count" ? result.count : null }, { timeout: 1200, polling: 40 })
+            .then(() => true, () => false);
+          note(new URL(address), rendered ? "rendered" : "render-mismatch");
+          if (!rendered) warnings.add("THIRD_PARTY_ANALYTICS_UNAVAILABLE");
+        }
+      }
+    }
     const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
     requireDelivery(fits, "ONLINE_BROWSER_FAILED");
   }
@@ -297,7 +378,11 @@ async function observeBrowser(browser: Browser, input: DeliveryInput, options: {
 
       const commentsButton = page.locator("[data-comments-load]");
       if (input.intent !== "content" && options.allowThirdParty !== false && await commentsButton.isVisible()) {
-        activeCommentsContext = desktop;
+        active = {
+          context: desktop, confirmed: false,
+          topic: { page: href(spotlight.permalink).href, term: spotlight.originalPermalink.slice(1, -1) },
+        };
+        check = "comments";
         try {
           await commentsButton.click();
           await page.waitForFunction(() => {
@@ -306,10 +391,17 @@ async function observeBrowser(browser: Browser, input: DeliveryInput, options: {
             return frame && !section?.hasAttribute("aria-busy") &&
               section?.querySelector("[data-comments-status]")?.hasAttribute("hidden");
           });
+          // A resize message can describe a spinner or an error screen.
+          const frame = page.frameLocator("[data-github-comments] iframe.giscus-frame");
+          await frame.locator(".gsc-main textarea, .gsc-main .gsc-comment").first().waitFor({ state: "visible" });
+          await reads.settle();
+          if (!active.confirmed) throw new Error("No verified discussion response");
+          note(new URL(comments), "editor-or-thread");
         } catch {
+          note(new URL(comments), "frame-unavailable");
           warnings.add("THIRD_PARTY_COMMENTS_UNAVAILABLE");
         } finally {
-          activeCommentsContext = undefined;
+          active = undefined;
         }
       }
     }
@@ -335,6 +427,7 @@ async function observeBrowser(browser: Browser, input: DeliveryInput, options: {
       await page.locator("#main-content").waitFor({ state: "visible" });
     }
     await sections(page);
+    await reads.settle();
     check = "desktop-resources";
     requireDelivery(!broken && interrupted.size === 0, "ONLINE_BROWSER_FAILED");
   }
@@ -354,6 +447,7 @@ async function observeBrowser(browser: Browser, input: DeliveryInput, options: {
       }
     }
     await sections(mobile);
+    await reads.settle();
   }
 
   try {

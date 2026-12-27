@@ -23,6 +23,7 @@
     "test:quartz": "node --import tsx --test --test-concurrency=1 tests/quartz/*.test.ts",
     "check:phase1": "node --test tests/phase1-structure.test.mjs",
     "check:publish": "tsx scripts/check-publish-content.ts",
+    "check:engagement": "pnpm desktop:status && node --import tsx scripts/check-engagement.ts",
     "prepare:publish": "pnpm build"
   },
   "dependencies": {
