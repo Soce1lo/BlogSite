@@ -58,6 +58,10 @@ test("v2 不把设备凭据写入交接包，拒绝越界字段、旧协议和�
   assert.equal(request({ ...confirmation, confirmedAt: "2026-01-05T10:00:00.123456Z" }), false);
   assert.equal(request({ ...confirmation, confirmedWithdrawals: undefined }), false);
   assert.equal(reply({ ...confirmation, ok: true, stage: "verified" }), false);
+  const paired = { protocolVersion: 2, operation: "pair", ok: true, siteId: "demo", target: confirmation.target, ...auth };
+  assert.ok(reply(paired), JSON.stringify(reply.errors));
+  assert.ok(reply({ ...paired, rehearsal: true }), JSON.stringify(reply.errors));
+  assert.equal(reply({ ...paired, rehearsal: false }), false);
   const failure = { protocolVersion: 2, operation: "status", ok: false, code: "REQUEST_NOT_FOUND",
     message: "请对账", routes: [] };
   assert.ok(reply(failure), JSON.stringify(reply.errors));

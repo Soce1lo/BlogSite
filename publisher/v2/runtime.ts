@@ -3,7 +3,8 @@ import { userInfo, tmpdir } from "node:os";
 import { lstat, realpath } from "node:fs/promises";
 import { ensure, digest, sha256 } from "../protocol";
 import { outsideLibrary, storage } from "../files";
-import { productionTarget, trialTarget } from "../site/engagement";
+import { productionTarget } from "../site/engagement";
+import { isLocalRehearsalTarget } from "./delivery-artifact";
 import { createDeviceStore, deviceDirectory } from "./device";
 import { createDelivery, createPublicReader, createRehearsalDelivery } from "./delivery";
 import { createFileCredentialStore, privateDirectory } from "./private-store";
@@ -12,44 +13,33 @@ import type { Runtime } from "./jobs";
 
 export const installationRoot = () => path.join(userInfo().homedir, "Library", "Application Support", "BlogSite");
 export const defaultHome = () => path.join(installationRoot(), "publisher-v2");
-export const trialHome = () => path.join(installationRoot(), "publisher-v2-trial");
 
-// Routing consults just the invitation hash or random client ID in the two
-// known stores. Authentication independently validates the selected binding
-// and its exact target. Never try a second site after issuing an operation.
-export async function boundHome(
-  selector: { clientId: string } | { code: string },
-  roots: readonly string[] = [defaultHome(), trialHome()],
-) {
+// Check the device marker before opening the database. The device store
+// independently authenticates the invitation or the paired client.
+export async function boundHome(selector: { clientId: string } | { code: string }, root = defaultHome()) {
   const invite = "code" in selector;
   if (!invite) requireState(/^client-[0-9a-f]{32}$/u.test(selector.clientId), "UNAUTHORIZED");
   const name = invite ? sha256(selector.code) : selector.clientId;
-  const matches: string[] = [];
-  for (const root of roots) {
-    const target = path.join(root, deviceDirectory, invite ? "invitations" : "clients", name);
-    const info = await lstat(target).catch((error: NodeJS.ErrnoException) => {
-      if (error.code !== "ENOENT") throw error;
-      return null;
-    });
-    if (info?.isFile() && info.nlink === 1 && info.uid === process.getuid?.() && !(info.mode & 0o077)) {
-      matches.push(root);
-    }
-  }
-  requireState(matches.length === 1, "UNAUTHORIZED");
-  return matches[0];
+  const target = path.join(root, deviceDirectory, invite ? "invitations" : "clients", name);
+  const info = await lstat(target).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error;
+    return null;
+  });
+  requireState(info?.isFile() && info.nlink === 1 && info.uid === process.getuid?.() && !(info.mode & 0o077),
+    "UNAUTHORIZED");
+  return root;
 }
 
 export function requireTargetHome(directory: string, mode: Site["mode"]) {
-  // The account owns one journal per actual target, independent of the
-  // installed program version. Only synthetic repositories can move freely.
-  if (mode === "rehearsal") return;
-  requireState(directory === (mode === "production" ? defaultHome() : trialHome()), "TARGET_MISMATCH");
+  const primary = directory === defaultHome();
+  requireState((mode === "production" && primary) || (mode === "rehearsal" && !primary), "TARGET_MISMATCH");
 }
 
 export async function openHome(input: string, create = false) {
   const name = path.resolve(input);
   const synthetic = /^blogsite-test-[a-zA-Z0-9_-]+$/u.test(path.basename(name)) &&
     await realpath(path.dirname(name)).catch(() => "") === await realpath(tmpdir());
+  requireState(synthetic || name === defaultHome(), "TARGET_MISMATCH");
   if (create) {
     await outsideLibrary(path.dirname(name));
     await privateDirectory(name);
@@ -76,11 +66,9 @@ export function runtime(home: Home, site: Site | undefined = home.journal.site()
   ensure(site, "BASE_MISSING");
   requireTargetHome(home.directory, site.mode);
   requireState(home.synthetic === (site.mode === "rehearsal"), "TARGET_MISMATCH");
-  const production = digest(site.target) === digest(productionTarget);
-  requireState((site.mode === "production") === production, "TARGET_MISMATCH");
-  if (site.mode === "trial") {
-    requireState(digest(site.target) === digest(trialTarget), "TARGET_MISMATCH");
-  }
+  requireState(site.mode === "production"
+    ? digest(site.target) === digest(productionTarget)
+    : isLocalRehearsalTarget(site.target), "TARGET_MISMATCH");
   const { directory, credentials, journal, devices } = home;
   return {
     directory, credentials, journal, site,

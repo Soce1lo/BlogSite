@@ -5,7 +5,7 @@ import { file, json, limit, outsideLibrary, storage, write, writeJson } from "..
 import { digest, ensure, root, sha256, type Target } from "../protocol";
 import { slug } from "../site/catalog";
 import { loadBundle, saveBundle } from "../snapshot";
-import { artifactEntries, publicFile } from "./delivery-artifact";
+import { artifactEntries, isLocalRehearsalTarget, publicFile } from "./delivery-artifact";
 import type { Evidence, Receipt, RecoveryInput } from "./ports";
 
 const gitId = /^[a-f0-9]{40}$/u;
@@ -112,12 +112,12 @@ function evidenceOf(value: unknown, receipt: Receipt): Evidence {
   const evidence = record(value, ["deployment", "online", "warnings"]);
   const deployment = record(evidence.deployment, ["id", "runId", "commit", "status"]);
   array(evidence.warnings, /^[A-Z][A-Z0-9_]{0,79}$/u);
-  const trial = (evidence.warnings as string[]).includes("REHEARSAL_ONLY");
+  const rehearsal = (evidence.warnings as string[]).includes("REHEARSAL_ONLY");
   ensure(
     deployment.commit === receipt.releaseId && deployment.status === "success" &&
       Number.isSafeInteger(deployment.id) && Number.isSafeInteger(deployment.runId) &&
-      (trial
-        ? new URL(receipt.target.baseUrl).hostname === "example.test" && deployment.id === 0 && deployment.runId === 0
+      (rehearsal
+        ? isLocalRehearsalTarget(receipt.target) && deployment.id === 0 && deployment.runId === 0
         : (deployment.id as number) > 0 && (deployment.runId as number) > 0),
     "INVALID_REQUEST",
   );

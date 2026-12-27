@@ -5,7 +5,8 @@ import path from "node:path";
 import { file, outsideLibrary } from "../files";
 import { root, sha256, type Target } from "../protocol";
 import {
-  DeliveryError, commitPattern, githubBranch, githubTarget, isRepositoryToken, readArtifact, requireDelivery, verifyArtifact,
+  DeliveryError, commitPattern, githubBranch, isRepositoryToken, productionPagesTarget, readArtifact, requireDelivery,
+  verifyArtifact,
 } from "./delivery-artifact";
 import { withDesktopPush } from "./desktop-state.mjs";
 import type { DeliveryInput } from "./ports";
@@ -48,7 +49,7 @@ const inside = (parent: string, child: string) => {
 };
 
 export function productionRemote(target: Target, token: string): Remote {
-  const trusted = githubTarget(target);
+  const trusted = productionPagesTarget(target);
   requireDelivery(
     isRepositoryToken(token),
     "DELIVERY_AUTH_REQUIRED",

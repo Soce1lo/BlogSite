@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { cp, mkdtemp, rename, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { Readable } from "node:stream";
 import test, { type TestContext } from "node:test";
 import { digest, type Snapshot } from "../publisher/protocol";
@@ -10,13 +11,13 @@ import { Journal, type Job, type Site } from "../publisher/v2/journal";
 import { readJobStatus, reconcile, verifiedReceipt, type Runtime } from "../publisher/v2/jobs";
 import { ensureRecoveryBoundary } from "../publisher/v2/plans";
 import { directoryFrame, readFrame } from "../publisher/v2/wire";
-import { boundHome, defaultHome, requireTargetHome, trialHome } from "../publisher/v2/runtime";
+import { boundHome, defaultHome, openHome, requireTargetHome, runtime } from "../publisher/v2/runtime";
 import { createDeviceStore } from "../publisher/v2/device";
 import { createFileCredentialStore } from "../publisher/v2/private-store";
 import { authorizeWriter, maintenance, validateMaintenanceTarget } from "../publisher/v2/cli";
 import { lockedBackup } from "../publisher/v2/backup-lock";
 import type { Home } from "../publisher/v2/runtime";
-import { productionTarget, trialTarget } from "../publisher/site/engagement";
+import { productionTarget } from "../publisher/site/engagement";
 
 test("同一真实仓库只允许一个活动任务库，不能用 --home 绕过未知任务", () => {
   const old = process.env.HOME;
@@ -29,27 +30,27 @@ test("同一真实仓库只允许一个活动任务库，不能用 --home 绕过
     else process.env.HOME = old;
   }
   requireTargetHome(defaultHome(), "production");
-  requireTargetHome(trialHome(), "trial");
-  for (const wrong of [trialHome(), defaultHome() + "-other", path.join(tmpdir(), "fresh")]) {
+  for (const wrong of [defaultHome() + "-other", path.join(tmpdir(), "fresh")]) {
     assert.throws(() => requireTargetHome(wrong, "production"), { code: "TARGET_MISMATCH" });
   }
-  assert.throws(() => requireTargetHome(defaultHome(), "trial"));
+  assert.throws(() => requireTargetHome(defaultHome(), "rehearsal"), { code: "TARGET_MISMATCH" });
 });
 
-test("固定 RPC 入口只选择有唯一匹配的站点，试验邀请不会回落到生产", async t => {
+test("固定 RPC 入口只在指定任务库查找邀请和设备，不搜索相邻目录", async t => {
   const dir = await mkdtemp(path.join(tmpdir(), "blogsite-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const roots = [path.join(dir, "primary"), path.join(dir, "trial")];
-  const devices = createDeviceStore({ directory: roots[1], credentials: createFileCredentialStore(dir) });
+  const root = path.join(dir, "primary");
+  const other = path.join(dir, "other");
+  const devices = createDeviceStore({ directory: root, credentials: createFileCredentialStore(dir) });
   const invitation = await devices.issue("demo", {
     repository: "demo/site", branch: "gh-pages", baseUrl: "https://example.test/site/",
   });
-  assert.equal(await boundHome(invitation, roots), roots[1]);
+  await assert.rejects(boundHome(invitation, other), { code: "UNAUTHORIZED" });
+  assert.equal(await boundHome(invitation, root), root);
   const device = await devices.pair(invitation.code);
-  await assert.rejects(boundHome(invitation, roots), { code: "UNAUTHORIZED" });
-  assert.equal(await boundHome(device, roots), roots[1]);
-  await cp(roots[1], roots[0], { recursive: true });
-  await assert.rejects(boundHome(device, roots), { code: "UNAUTHORIZED" });
+  await assert.rejects(boundHome(invitation, root), { code: "UNAUTHORIZED" });
+  assert.equal(await boundHome(device, root), root);
+  await assert.rejects(boundHome(device, other), { code: "UNAUTHORIZED" });
 });
 
 const root = path.join(process.cwd(), "contracts/publishing/protocol");
@@ -119,20 +120,39 @@ test("已退役的维护身份无法激活，旧设备和邀请码不进入新�
   const active = await device.pair(invite.code);
   const other = await device.issue("demo", source.target);
   await rename(path.join(directory, "devices-local-v1"), path.join(directory, "devices-v2"));
-  await assert.rejects(boundHome(active, [directory]), { code: "UNAUTHORIZED" });
-  await assert.rejects(boundHome(other, [directory]), { code: "UNAUTHORIZED" });
+  await assert.rejects(boundHome(active, directory), { code: "UNAUTHORIZED" });
+  await assert.rejects(boundHome(other, directory), { code: "UNAUTHORIZED" });
   await assert.rejects(device.authenticate(active), { code: "UNAUTHORIZED" });
   await assert.rejects(device.pair(other.code), { code: "UNAUTHORIZED" });
 });
 test("维护指令先检查设备、站点和显式目标，再把纯备份参数交给处理器", () => {
   const production = { ...site, mode: "production" as const, target: productionTarget };
-  const trial = { ...site, mode: "trial" as const, target: trialTarget };
-  for (const wrong of [{ mode: "trial" }, { repository: trialTarget.repository },
-    { "base-url": trialTarget.baseUrl }]) {
+  for (const wrong of [{ mode: "rehearsal" }, { repository: site.target.repository },
+    { "base-url": site.target.baseUrl }]) {
     assert.throws(() => validateMaintenanceTarget(production, wrong), { code: "TARGET_MISMATCH" });
   }
-  assert.deepEqual(validateMaintenanceTarget(trial, { mode: "trial", config: "test-config" }), { config: "test-config" });
-  assert.deepEqual(validateMaintenanceTarget(trial, { mode: "trial" }), {});
+  assert.deepEqual(validateMaintenanceTarget(site, { mode: "rehearsal", config: "test-config" }), { config: "test-config" });
+  assert.deepEqual(validateMaintenanceTarget(production, { mode: "production" }), {});
+});
+
+test("读取既有任务库时拒绝未知模式，演练不接受 GitHub 站点或正式仓库", async t => {
+  const directory = await mkdtemp(path.join(tmpdir(), "blogsite-test-"));
+  const home = await openHome(directory, true);
+  t.after(async () => {
+    home.journal.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+  const db = new DatabaseSync(path.join(directory, "publisher.sqlite"));
+  try {
+    db.prepare("INSERT INTO settings VALUES ('site', ?)").run(JSON.stringify({ ...site, mode: "unsupported" }));
+  } finally {
+    db.close();
+  }
+  assert.throws(() => home.journal.site(), { code: "TARGET_MISMATCH" });
+  for (const target of [{ ...site.target, baseUrl: "https://example.github.io/demo/" },
+    { ...site.target, repository: productionTarget.repository.toLowerCase() }]) {
+    assert.throws(() => runtime(home, { ...site, target }), { code: "TARGET_MISMATCH" });
+  }
 });
 
 test("令牌轮换和站点启用使用同一跨进程互斥，不能在权限检查中间更换身份", async t => {

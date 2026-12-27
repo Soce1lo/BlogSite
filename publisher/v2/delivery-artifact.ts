@@ -1,4 +1,5 @@
 import { file, inventory } from "../files";
+import { productionTarget } from "../site/engagement";
 import { digest, sha256, type Target } from "../protocol";
 import type { Artifact, DeliveryInput } from "./ports";
 
@@ -32,6 +33,18 @@ export function githubTarget(target: Target): Target {
 export function targetMatches(actual: Target, expected: Target) {
   return actual.repository === expected.repository && actual.branch === expected.branch &&
     actual.baseUrl === expected.baseUrl;
+}
+
+export function productionPagesTarget(target: Target) {
+  requireDelivery(targetMatches(target, productionTarget), "DELIVERY_TARGET_INVALID");
+  return githubTarget(target);
+}
+
+export function isLocalRehearsalTarget(target: Target) {
+  return /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/iu.test(target.repository) &&
+    target.repository.toLowerCase() !== productionTarget.repository.toLowerCase() &&
+    target.branch === "gh-pages" &&
+    /^https:\/\/(?:[a-z0-9-]+\.)*example\.test\/(?:[a-zA-Z0-9_-]+\/)*$/u.test(target.baseUrl);
 }
 
 export function assertDeliveryInput(input: DeliveryInput, target: Target) {

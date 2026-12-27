@@ -41,7 +41,7 @@ BLOGSITE_TEST_ENTRY="$scratch/bin/blogsite" node --import tsx --test tests/quart
 "$HOME/Library/Application Support/BlogSite/bin/blogsite" install verify
 ```
 
-仅新站点执行[首次接管](publisher-v2.md#首次接管)。一台指定 Mac 维护一份正式任务库。试验站使用独立数据目录。
+仅新站点执行[首次接管](publisher-v2.md#首次接管)。一台指定 Mac 维护一份正式任务库。固定 RPC 入口只使用这份任务库。需要验证安装包时，按[隔离验收](#先隔离验收)使用本机合成样例。
 
 ## 格式 2 的兼容升级
 
@@ -83,7 +83,7 @@ entry="$HOME/Library/Application Support/BlogSite/bin/blogsite"
 
 格式 2 安装根的固定启动器绑定预检代码和 Node 二进制摘要。同一安装根内的普通版本切换要求二者兼容。若新包调整了预检代码或 Node 二进制，从旧入口添加、核对或激活新候选都会失败，安装器会保留原有入口和选择。不要改写脚本、替换摘要或执行旧版程序来跳过检查。先在空白隔离根用新版离线包核对安装与激活。正式迁移时须先停用交付，确认无活动任务并独立保管任务库。由维护者核对新旧启动器与可信离线包后，按单独授权的程序目录迁移流程切换，保留原任务库及未结记录。缺少任一依据时停止。
 
-维护者签发的配对码十分钟内有效且只能认领一次。客户端的设备令牌仅存于安装根下的 `plugin/pairing-local-v1.json`。服务端使用 `publisher-v2/devices-local-v1/` 保存邀请与绑定，使用 `publisher-v2/credentials-v1/` 保存令牌校验值和按目标隔离的部署及备份凭据。试验站有独立根目录。设备校验值不能代替设备令牌。撤销按设备 ID 生效。
+维护者签发的配对码十分钟内有效且只能认领一次。客户端的设备令牌仅存于安装根下的 `plugin/pairing-local-v1.json`。服务端使用 `publisher-v2/devices-local-v1/` 保存邀请与绑定，使用 `publisher-v2/credentials-v1/` 保存令牌校验值和按目标隔离的部署及备份凭据。找不到匹配的设备或邀请时停止，不尝试其他目录。设备校验值不能代替设备令牌。撤销按设备 ID 生效。
 
 凭据目录权限 0700、凭据文件权限 0600。凭据以本机私有明文文件保存，不具备同账号进程之间的隔离能力。该目录不进入 Vault、版本库、站点静态文件、同步或恢复包。旧配对文件不会自动删除或用于回退。详见 [ADR 0004](adr/0004-private-credentials-and-desktop-checks.md)。
 

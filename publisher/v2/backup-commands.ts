@@ -8,7 +8,7 @@ import { ensure } from "../protocol";
 import { initialize, plan } from "../workspace";
 import { BackupError, createBackup, planBackupRetention, type ResticConfig, type RetentionRelease } from "./backup";
 import { requireBackup, validateResticConfig } from "./backup-restic";
-import { requireState, type Journal, type Site } from "./journal";
+import { isSiteMode, requireState, type Journal, type Site } from "./journal";
 import { readPrivateFile, type CredentialStore } from "./private-store";
 import { inspectRecoveryPackage, prepareRecoveryPackage, verifyRecoveryPackage } from "./recovery";
 
@@ -69,7 +69,7 @@ async function loadConfig(filename: string, mode: Site["mode"]) {
 
     const remote = exact(raw, ["kind", "profile", "host", "username", "hostKey", "identityFile", "repositoryPath"], ["port"]);
     requireBackup(
-      mode !== "rehearsal" && remote.kind === "sftp" && remote.profile === mode && input.executable === undefined &&
+      mode === "production" && remote.kind === "sftp" && remote.profile === mode && input.executable === undefined &&
         [remote.host, remote.username, remote.hostKey, remote.identityFile, remote.repositoryPath]
           .every((value) => typeof value === "string") &&
         (remote.port === undefined || typeof remote.port === "number"),
@@ -87,7 +87,7 @@ export function backupForSite({ site, directory, credentials }: Pick<BackupConte
   requireBackup(
     settings.location.kind === "local"
       ? site.mode === "rehearsal"
-      : site.mode === settings.location.profile,
+      : site.mode === "production" && settings.location.profile === "production",
     "BACKUP_CONFIG",
   );
   return createBackup({
@@ -213,7 +213,7 @@ async function rescue(values: Values, stdin: AsyncIterable<Buffer>) {
   args(values, ["config", "site", "mode", "snapshot", "digest", "out"]);
   const { mode, snapshot, digest, config, site, out } = values;
   requireBackup(
-    (mode === "production" || mode === "trial" || mode === "rehearsal") &&
+    isSiteMode(mode) &&
       siteId.test(site!) && sha.test(snapshot!) && sha.test(digest!),
     "BACKUP_CONFLICT",
   );

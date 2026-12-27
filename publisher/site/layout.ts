@@ -6,7 +6,6 @@ import { tagId } from "../../src/lib/tags";
 import { type Page } from "../protocol";
 import { collections, key, listed, navigable } from "../snapshot";
 import { modified, type Catalog } from "./catalog";
-import { trialTarget } from "./engagement";
 
 export const escape = (text: string) =>
   text
@@ -97,7 +96,6 @@ const local = (target: string, label: string, extra = "") =>
   `<a class="internal" href="${escape(target)}" ${extra}>${escape(label)}</a>`;
 
 export function layout(site: Catalog, route: string, headings: Heading[]) {
-  const trial = site.target.baseUrl === trialTarget.baseUrl;
   const { href, current, routes, visible, threads, children, leaves, dir } = site;
   const page = current.get(route);
   const directory = site.directories.find((d) => d.permalink === route);
@@ -113,7 +111,7 @@ export function layout(site: Catalog, route: string, headings: Heading[]) {
   const direct = (items: Page[]) => items.map((p) => `<li>${note(p)}</li>`).join("");
   const tag = (t: string) => link(`/tags/#${tagId(t)}`, "#" + t);
   const logo = `<a href="${href("/")}" class="logo" data-no-popover="true">
-      <img src="${href("/static/icon.png")}" alt="" width="32" height="32">Soce1lo <span>${trial ? "发布试验站" : "个人实验室"}</span></a>`;
+      <img src="${href("/static/icon.png")}" alt="" width="32" height="32">Soce1lo <span>个人实验室</span></a>`;
 
   function tree(parts: string[]): string {
     return (
@@ -277,12 +275,12 @@ export function layout(site: Catalog, route: string, headings: Heading[]) {
     return `<div class="home">
       <div class="lab-cover">
         ${observatory()}
-        <div class="profile" id="notebook-heading">${icon("sparkle")}<strong>Soce1lo</strong><span>${trial ? "虚构内容" : "软件工程师"}</span></div>
-        <h1>${trial ? "BlogSite 发布试验站" : escape(siteProfile.title).replace("变成", "变成<wbr>")}</h1>
+        <div class="profile" id="notebook-heading">${icon("sparkle")}<strong>Soce1lo</strong><span>软件工程师</span></div>
+        <h1>${escape(siteProfile.title).replace("变成", "变成<wbr>")}</h1>
         <nav aria-label="站点概览"><a href="${href("/reading/")}" data-no-popover="true"><b>${visible.length}</b> 篇章</a><a href="${href("/tags/")}" data-no-popover="true"><b>${site.tags.length}</b> 标签</a><a data-router-ignore href="${href("/rss.xml")}">${icon("rss")}RSS</a></nav>
       </div>
       <div class="intro">
-        <h2 id="lab-map-heading">${icon("compass")}当前关注</h2><p>${trial ? "本站只用虚构文章演练公开交付、迁址、撤稿和恢复。" : escape(siteProfile.now.text)}</p>
+        <h2 id="lab-map-heading">${icon("compass")}当前关注</h2><p>${escape(siteProfile.now.text)}</p>
       </div>
       <div id="threads-heading" class="chips">${topicLinks || link("/explore/", "浏览全部")}</div>
       <section><div class="section-title"><h2>${icon("orbit")}星域</h2><button data-open="distribution" aria-label="查看星域内容分布">${icon("bars")}内容分布</button></div>
@@ -326,8 +324,6 @@ export function layout(site: Catalog, route: string, headings: Heading[]) {
       return `${heading}<table class="folder"><thead><tr><th>类型</th><th><button data-sort="1">名称 ↕</button></th><th>标签</th>
         <th><button data-sort="3">更新时间 ↕</button></th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
     }
-    if (route === "/about/" && trial)
-      return `${heading}<p>这里是独立的 BlogSite 发布试验站。示例文章仅用于验证站点发布和恢复。</p>`;
     if (route === "/about/")
       return `${heading}<h2>${escape(about.intro)}</h2>
       ${[about.lead, ...about.paragraphs].map((p) => `<p>${escape(p)}</p>`).join("")}

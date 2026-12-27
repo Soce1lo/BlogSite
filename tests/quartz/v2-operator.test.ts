@@ -65,6 +65,14 @@ test("v2 CLI 用配对管道在本机合成 gh-pages 交付，跨进程重载同
     return result as T;
   }
 
+  const unused = path.join(f.home, "unused");
+  for (const options of [["--mode", "unsupported"], ["--mode=unsupported", "--mode", "rehearsal"],
+    ["--home", f.home]]) {
+    const invalid = command(["v2", "describe", ...options, "--home", unused]);
+    assert.equal(invalid.status, 1);
+    assert.equal(JSON.parse(invalid.stdout).code, "INVALID_REQUEST");
+    await assert.rejects(lstat(unused), { code: "ENOENT" });
+  }
   const initial = JSON.parse(await readFile(path.join(f.snapshot, "snapshot.json"), "utf8")) as Snapshot;
   const tip = () => readFile(path.join(f.remote, "refs", "heads", "gh-pages"), "utf8").then((raw) => raw.trim());
   const siteId = initial.siteId;

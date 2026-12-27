@@ -9,12 +9,6 @@ export const productionTarget: Target = {
   baseUrl: "https://soce1lo.github.io/BlogSite/",
 };
 
-export const trialTarget: Target = {
-  repository: "Soce1lo/blogsite-publisher-rehearsal",
-  branch: "gh-pages",
-  baseUrl: "https://soce1lo.github.io/blogsite-publisher-rehearsal/",
-};
-
 export const services = resolveEngagementConfig({
   PUBLIC_GOATCOUNTER_CODE: "soce1lo",
   PUBLIC_GISCUS_REPO: productionTarget.repository,

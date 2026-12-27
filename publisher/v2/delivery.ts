@@ -1,9 +1,8 @@
-import { productionTarget } from "../site/engagement";
 import type { Target } from "../protocol";
 import { requireIdleDesktop } from "./desktop-state.mjs";
 import { verifyBrowser } from "./browser";
 import {
-  artifactEntries, assertDeliveryInput, DeliveryError, githubTarget, requireDelivery,
+  artifactEntries, assertDeliveryInput, DeliveryError, isLocalRehearsalTarget, productionPagesTarget, requireDelivery,
 } from "./delivery-artifact";
 import {
   deliveryDirectory, GitDelivery, productionRemote, rehearsalRemote,
@@ -15,7 +14,7 @@ import type { Delivery, Evidence } from "./ports";
 export { DeliveryError } from "./delivery-artifact";
 
 export async function createPublicReader(config: { directory: string; target: Target }): Promise<Delivery> {
-  const target = githubTarget(config.target);
+  const target = productionPagesTarget(config.target);
   const git = new GitDelivery(await deliveryDirectory(config.directory), {
     url: "https://github.com/" + target.repository + ".git", repository: target.repository + ".git",
     protocol: "https", readOnly: true,
@@ -28,8 +27,8 @@ export async function createDelivery({ directory, target, token }: {
   target: Target;
   token: string;
 }): Promise<Delivery> {
-  const trusted = githubTarget(target);
-  const remote = productionRemote(trusted, token);
+  const remote = productionRemote(target, token);
+  const trusted = { ...target };
   const git = new GitDelivery(await deliveryDirectory(directory), remote);
   return createGitHubDeliveryPort(trusted, git, new GitHubPages(trusted, token));
 }
@@ -107,13 +106,7 @@ export async function createRehearsalDelivery({ directory, target, remote }: {
 }): Promise<Delivery> {
   // Keep synthetic destinations visibly distinct from live GitHub targets, including
   // when the rehearsal is invoked from a trusted maintenance command.
-  requireDelivery(
-    /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/iu.test(target.repository) &&
-    target.repository.toLowerCase() !== productionTarget.repository.toLowerCase() &&
-    target.branch === "gh-pages" && /^https:\/\/(?:[a-z0-9-]+\.)*example\.test\/[a-z0-9/_-]*$/iu.test(target.baseUrl) &&
-    target.baseUrl.endsWith("/"),
-    "REHEARSAL_TARGET_INVALID",
-  );
+  requireDelivery(isLocalRehearsalTarget(target), "REHEARSAL_TARGET_INVALID");
   const trusted = { ...target };
   const localRemote = await rehearsalRemote(remote);
   const location = await deliveryDirectory(directory);

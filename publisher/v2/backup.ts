@@ -3,8 +3,8 @@ import path from "node:path";
 import { isPathInside } from "../../scripts/utils/path";
 import { file, outsideLibrary, writeJson } from "../files";
 import { canonical, type Target } from "../protocol";
-import { productionTarget, trialTarget } from "../site/engagement";
-import { targetMatches } from "./delivery-artifact";
+import { productionTarget } from "../site/engagement";
+import { isLocalRehearsalTarget, targetMatches } from "./delivery-artifact";
 import { lockedBackup } from "./backup-lock";
 import { BackupError, requireBackup, restic, type ResticConfig } from "./backup-restic";
 import { prepareRecoveryPackage, verifyRecoveryPackage } from "./recovery";
@@ -253,10 +253,9 @@ export function createBackup(config: ResticConfig, stateDir?: string, scope?: { 
     requireBackup((profile === "test") === rehearsal, "BACKUP_CONFLICT");
     // Emergency exports have no local site configuration. Check the archived
     // target itself even when the remote tags match the requested profile.
-    if (profile !== "test") {
-      requireBackup(targetMatches(info.receipt.target, profile === "production" ? productionTarget : trialTarget),
-        "BACKUP_CONFLICT");
-    }
+    requireBackup(rehearsal
+      ? isLocalRehearsalTarget(info.receipt.target)
+      : targetMatches(info.receipt.target, productionTarget), "BACKUP_CONFLICT");
     requireBackup(
       !scope || (scope.siteId === info.receipt.siteId && targetMatches(info.receipt.target, scope.target)),
       "BACKUP_CONFLICT",

@@ -38,7 +38,8 @@ function archiveBase(archive: Awaited<ReturnType<typeof createRecoveryPackage>>)
     recoveryDigest: archive.recoveryDigest };
 }
 
-async function fixture(dir: string, releaseId = release): Promise<RecoveryInput> {
+async function fixture(dir: string, releaseId = release, baseUrl: string = target.baseUrl): Promise<RecoveryInput> {
+  const destination = { ...target, baseUrl };
   const files: Bundle["files"] = new Map();
   const cover = Buffer.from("89504e470d0a1a0a", "hex");
   const coverPath = "/images/_assets/-cover.png";
@@ -49,7 +50,7 @@ async function fixture(dir: string, releaseId = release): Promise<RecoveryInput>
     snapshotVersion: 1,
     siteId: "recovery-test",
     baseRelease: releaseId,
-    target,
+    target: destination,
     pages: [{
       ...markdown,
       permalink: "/articles/new/",
@@ -85,7 +86,7 @@ async function fixture(dir: string, releaseId = release): Promise<RecoveryInput>
   return {
     output, contentDir, publicDir, hashes, artifactDigest,
     receipt: {
-      target, releaseId, artifactDigest, inputDigest,
+      target: destination, releaseId, artifactDigest, inputDigest,
       protocolVersion: 2,
       siteId: "recovery-test",
       requestId: "request-before-recovery",
@@ -106,7 +107,7 @@ async function fixture(dir: string, releaseId = release): Promise<RecoveryInput>
         previousPermalink: "/articles/old/",
         firstPublished: "2026-12-20",
         aliases: ["/articles/old/"],
-        url: "https://example.test/articles/new/",
+        url: new URL("articles/new/", baseUrl).href,
       }],
       checks: { deployment: "passed", content: "passed", discovery: "passed", assets: "passed" },
       backup: { local: "pending", ecs: "pending" },
@@ -151,6 +152,19 @@ test("恢复包固定完整公开快照和真实发布标识，空白恢复不�
   assert.equal(await readFile(path.join(restored, "artifact/public/index.html"), "utf8"), "<main>Synthetic site</main>");
   await assert.rejects(prepareRecoveryPackage(input.output, restored, created.recoveryDigest));
   await assert.rejects(prepareRecoveryPackage(input.output, path.join(dir, "other"), "f".repeat(64)));
+});
+
+test("演练恢复包可在合成子域名往返，拒绝外部域名和真实部署编号", async t => {
+  const input = await fixture(await temporary(t), release, "https://paper.example.test/site/");
+  const invalid = await fixture(await temporary(t), release, "https://synthetic.github.io/blogsite/");
+  await assert.rejects(createRecoveryPackage(invalid), { code: "INVALID_REQUEST" });
+  await assert.rejects(createRecoveryPackage({
+    ...input, deployment: { ...input.deployment, id: 1, runId: 1 },
+  }), { code: "INVALID_REQUEST" });
+  const built = await createRecoveryPackage(input);
+  const verified = await verifyRecoveryPackage(input.output, built.recoveryDigest);
+  assert.deepEqual(verified.receipt.target, input.receipt.target);
+  assert.deepEqual(verified.evidence.warnings, ["REHEARSAL_ONLY"]);
 });
 
 test("离线重建必须同时指定已核对的发布版本与恢复包摘要", async (t) => {
@@ -380,16 +394,20 @@ process.stdout.write("[]");
   });
   assert.deepEqual(await scoped.list(site.siteId), []);
   assert.deepEqual(accounts, ["backup:production:recovery-test"]);
-  assert.notEqual(backupAccount({ ...site, mode: "trial" }), backupAccount(site));
+  assert.notEqual(backupAccount({ ...site, mode: "rehearsal" }), backupAccount(site));
   const invalid = createBackup({ ...config, location: { ...remote, host: "archive.example.test;invalid" } }, path.join(dir, "state"));
   await assert.rejects(invalid.list("recovery-test"), { code: "BACKUP_CONFIG" });
-  const wrongProfile = createBackup({ ...config, location: { ...remote, repositoryPath: "/backup/trial" } }, path.join(dir, "state"));
+  const wrongProfile = createBackup({ ...config, location: { ...remote, repositoryPath: "/backup/other" } }, path.join(dir, "state"));
   await assert.rejects(wrongProfile.list("recovery-test"), { code: "BACKUP_CONFIG" });
+  const unsupported = createBackup({ ...config, location: {
+    ...remote, profile: "other" as typeof remote.profile, repositoryPath: "/backup/other",
+  } }, path.join(dir, "state"));
+  await assert.rejects(unsupported.list("recovery-test"), { code: "BACKUP_CONFIG" });
 
   const input = await fixture(dir);
   const created = await createRecoveryPackage(input);
   await assert.rejects(backup.retryBackup({
-    siteId: input.receipt.siteId, releaseId: release, requestId: "trial-in-production",
+    siteId: input.receipt.siteId, releaseId: release, requestId: "synthetic-in-production",
     recoveryDir: input.output, recoveryDigest: created.recoveryDigest,
   }), { code: "BACKUP_CONFLICT" });
 

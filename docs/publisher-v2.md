@@ -20,7 +20,7 @@ blogsite v2 baseline
 
 1. 确认站点、分支、GitHub Pages 根目录发布来源和当前完整 SHA。独立保管已核验内容目录、静态网站、两份摘要和源代码提交。使用切站归档时应选已绑定实际提交的 `verified-content`，不能用仍带 Astro 基准的旧候选。恢复包接管见下节。
 2. 为指定仓库配置独立细粒度令牌。Contents 读写，Pages、Deployments 和 Actions 只读，保留必要的元数据读取。权限按仓库限制，另由 GitHub 的分支规则保护产物历史。建议禁止删除、强推和非线性历史。工具不修改远端仓库设置。由维护者通过终端安全输入交给 Publisher，不放入命令行参数、普通文件或终端历史。
-3. Mac 上采用独立的用户级数据目录。正式目标锁定为 Soce1lo/BlogSite 的 gh-pages 和 https://soce1lo.github.io/BlogSite/ 。试验目标仅接受已约定的独立仓库，使用 `--mode trial` 的独立数据目录。临时仿真限定测试目录、虚构域名和本机裸仓库。真实账户不能通过切换工作区绕过待查证任务。
+3. Mac 上采用独立的用户级数据目录。正式目标锁定为 Soce1lo/BlogSite 的 gh-pages 和 https://soce1lo.github.io/BlogSite/ 。正式任务只在这份任务库中处理。遇到未知模式或不匹配的目标时停止，先按原请求核对。
 
 ```sh
 export PATH="$HOME/Library/Application Support/BlogSite/bin:$PATH"
@@ -118,6 +118,6 @@ blogsite v2 restore adopt --from "$bundle" --digest "$recovery_digest" --mode pr
 
 ## 验收入口
 
-- 按[维护检查矩阵](codex-maintenance-guide.md#完整检查)执行源码验证。独立演练只使用合成材料、临时 Git 和回环站点。真实宿主、手机、远程站点及异地服务器分别记证。
+- 按[维护检查矩阵](codex-maintenance-guide.md#完整检查)执行源码验证。[本机合成演练](../tests/quartz/v2-operator.test.ts)使用 `--mode rehearsal`，显式指定系统临时目录下的 `blogsite-test-*` 任务库、`example.test` 或其子域名和本机裸仓库。预览限回环地址，交付只写临时 Git，回执不登记正式页面。真实宿主、手机、正式站点及异地服务器分别记证。
 - Mac 安装测试可设 `BLOGSITE_TEST_INSTALL=1`，本机合成备份用 `BLOGSITE_TEST_RESTIC` 指向可信的 restic 程序。可以为 `tests/quartz/v2-operator.test.ts` 设置 `BLOGSITE_TEST_ENTRY` 指向隔离安装根下的 `bin/blogsite`。真实浏览器测试遵循[独立授权和监督要求](desktop-acceptance.md)。
 - 选择要验证的 [KnowledgeVault V2 插件](https://github.com/Soce1lo/obsidian-knowledge-vault-v2-plugin/blob/main/docs/acceptance.md) 与 BlogSite 检出，记录两边的提交。在插件目录将 `BLOGSITE_PUBLISHER_CHECKOUT` 指向已准备 Quartz 的 BlogSite 检出绝对路径，再运行 `npm test` 和 `npm run build`。无该变量时联调用例可能跳过。

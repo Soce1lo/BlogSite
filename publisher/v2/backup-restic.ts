@@ -10,7 +10,7 @@ const ssh = "/usr/bin/ssh";
 
 type Remote = {
   kind: "sftp";
-  profile: "production" | "trial";
+  profile: "production";
   host: string;
   port?: number;
   username: string;
@@ -67,7 +67,7 @@ async function validateSftp(location: Remote) {
   requireBackup(
     validHost(host) && /^[a-z_][a-z_0-9-]{0,31}$/u.test(username) &&
       Number.isInteger(port) && port > 0 && port <= 65535 && validKey(hostKey) &&
-      (profile === "production" || profile === "trial") &&
+      profile === "production" &&
       /^\/(?:[a-zA-Z0-9][a-zA-Z0-9_.-]*\/)*[a-zA-Z0-9][a-zA-Z0-9_.-]*$/u.test(repositoryPath) &&
       repositoryPath.endsWith("/" + profile) && pathForSsh(identityFile),
     "BACKUP_CONFIG",

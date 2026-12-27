@@ -11,8 +11,7 @@ import { createDelivery, createGitHubDeliveryPort, createPublicReader, createReh
 import { GitHubPages } from "../publisher/v2/pages";
 import { GitDelivery, deliveryDirectory, productionRemote, rehearsalRemote } from "../publisher/v2/delivery-git";
 import type { DeliveryInput } from "../publisher/v2/ports";
-import { productionTarget, trialTarget } from "../publisher/site/engagement";
-import { createLiveReadOnlyDelivery, createLiveTrialDelivery } from "./support/pages-live";
+import { productionTarget } from "../publisher/site/engagement";
 
 const rehearsal: Target = { repository: "example/demo", branch: "gh-pages", baseUrl: "https://example.test/demo/" };
 const github: Target = { repository: "Example/Demo", branch: "gh-pages", baseUrl: "https://example.github.io/Demo/" };
@@ -31,11 +30,12 @@ test("公开基准读取拒绝写入操作", async t => {
 test("HTTPS Git 仅为显式目标提供令牌，匿名读取不会发现用户凭据", async t => {
   const f = await fixture(t);
   const directory = await deliveryDirectory(path.join(f.dir, "transport"));
-  const writer = new GitDelivery(directory, productionRemote(github, testToken));
-  const reader = await createPublicReader({ directory, target: github });
+  const writer = new GitDelivery(directory, productionRemote(productionTarget, testToken));
+  const reader = await createPublicReader({ directory, target: productionTarget });
   await mkdir(path.join(directory, ".git"));
   await writeFile(path.join(directory, ".git", "config"), '[credential]\nhelper = fail-if-read\n');
-  const expectedUrl = "https://github.com/Example/Demo.git";
+  const repositoryPath = productionTarget.repository + ".git";
+  const expectedUrl = "https://github.com/" + repositoryPath;
   const realSpawn = childProcess.spawn;
   let checked = 0;
   const spawn = t.mock.method(childProcess, "spawn", (executable: string, args: string[], options: childProcess.SpawnOptions) => {
@@ -60,14 +60,14 @@ test("HTTPS Git 仅为显式目标提供令牌，匿名读取不会发现用户�
       },
     );
     if (checked === 0) {
-      const supplied = credential("Example/Demo.git");
+      const supplied = credential(repositoryPath);
       assert.equal(supplied.status, 0);
       assert.ok(supplied.stdout.includes("username=x-access-token\n"));
       assert.ok(supplied.stdout.includes("password=" + testToken + "\n"));
       assert.notEqual(credential("Example/Other.git").status, 0);
     } else {
       assert.equal(options.env?.BLOGSITE_GIT_TOKEN, undefined);
-      assert.notEqual(credential("Example/Demo.git").status, 0);
+      assert.notEqual(credential(repositoryPath).status, 0);
     }
     checked++;
     return realSpawn("/usr/bin/printf", ["%s", commit + "\trefs/heads/gh-pages\n"], options);
@@ -247,37 +247,16 @@ test("正式工厂限定 GitHub 仓库、同源 Pages 地址和专用凭据；�
   const directory = path.join(f.dir, "production");
   await assert.rejects(createDelivery({ directory, target: { ...github, baseUrl: "https://other.test/Demo/" }, token: testToken }),
     { code: "DELIVERY_TARGET_INVALID" });
-  await assert.rejects(createDelivery({ directory, target: github, token: "ghp_" + "b".repeat(32) }),
+  await assert.rejects(createDelivery({ directory, target: productionTarget, token: "ghp_" + "b".repeat(32) }),
     { code: "DELIVERY_AUTH_REQUIRED" });
   await assert.rejects(createRehearsalDelivery({ directory, target: rehearsal, remote: "https://example.test/remote.git" }),
     { code: "REHEARSAL_REMOTE_INVALID" });
   await assert.rejects(createRehearsalDelivery({ directory, target: github, remote: f.remote }),
     { code: "REHEARSAL_TARGET_INVALID" });
-  assert.ok(await createDelivery({ directory, target: github, token: testToken }));
-});
-
-test("维护验收连接只有显式试验目标可以写入，正式目标先于任何网络调用拒绝写入", async (t) => {
-  const f = await fixture(t);
-  const directory = path.join(f.dir, "live-acceptance");
-  await assert.rejects(createLiveTrialDelivery({
-    directory, target: trialTarget, allowTrialPush: false as true, token: testToken,
-  }), { code: "LIVE_ACCEPTANCE_REQUIRES_OPT_IN" });
-  await assert.rejects(createLiveTrialDelivery({
-    directory, target: productionTarget, allowTrialPush: true, token: testToken,
-  }), { code: "LIVE_ACCEPTANCE_TARGET_INVALID" });
-  await assert.rejects(createLiveReadOnlyDelivery({ directory, target: github }), {
-    code: "LIVE_ACCEPTANCE_TARGET_INVALID",
-  });
-  await assert.rejects(createLiveTrialDelivery({
-    directory, target: trialTarget, allowTrialPush: true, token: "",
-  }), { code: "DELIVERY_AUTH_REQUIRED" });
-  assert.ok(await createLiveTrialDelivery({
-    directory, target: trialTarget, allowTrialPush: true, token: testToken,
-  }));
-  const reader = await createLiveReadOnlyDelivery({ directory, target: productionTarget });
-  await assert.rejects(reader.checkWriter!(commit), { code: "LIVE_ACCEPTANCE_READ_ONLY" });
-  await assert.rejects(reader.push("f".repeat(40), commit), { code: "LIVE_ACCEPTANCE_READ_ONLY" });
-  await assert.rejects(reader.prepare(f.input), { code: "LIVE_ACCEPTANCE_READ_ONLY" });
+  await assert.rejects(createDelivery({ directory, target: github, token: testToken }),
+    { code: "DELIVERY_TARGET_INVALID" });
+  await assert.rejects(createPublicReader({ directory, target: github }), { code: "DELIVERY_TARGET_INVALID" });
+  assert.ok(await createDelivery({ directory, target: productionTarget, token: testToken }));
 });
 
 const goodConfig = {

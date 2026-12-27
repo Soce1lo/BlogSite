@@ -8,12 +8,12 @@ import { backupCommand, recoveryCommand } from "./backup-commands";
 import { lockedBackup } from "./backup-lock";
 import { adopt, importedTarget, type ImportSource } from "./adopt";
 import { accept, backupRelease, getJob, readJobStatus, reconcile, runJob, type Runtime } from "./jobs";
-import { alive, Fault, Refused, requireState, safeCode, type Site } from "./journal";
+import { alive, Fault, isSiteMode, Refused, requireState, safeCode, type Site } from "./journal";
 import { acceptBuilder, getBaseline, lookup, makePlan } from "./plans";
 import { readInstalledBuildIdentity } from "./install-identity";
 import { startChild, stopPreview, worker, type Work } from "./process";
-import { boundHome, defaultHome, openHome, requireTargetHome, runtime, trialHome, type Home } from "./runtime";
-import { productionTarget, trialTarget } from "../site/engagement";
+import { boundHome, defaultHome, openHome, requireTargetHome, runtime, type Home } from "./runtime";
+import { productionTarget } from "../site/engagement";
 import { capabilities, directoryFrame, encodeResponse, limits, parseRequest, publisherVersion, readFrame, type Frame } from "./wire";
 import type { Confirmation } from "./ports";
 import { githubTarget, isRepositoryToken } from "./delivery-artifact";
@@ -102,10 +102,10 @@ async function init(home: Home, values: Options, restore: boolean) {
       publicDir: needed(values, "public"), artifactDigest: needed(values, "artifact-digest") };
   const { siteId, target } = await importedTarget(source);
   const mode = needed(values, "mode");
-  ensure(mode === "rehearsal" || mode === "trial" || mode === "production", "INVALID_REQUEST");
+  ensure(isSiteMode(mode), "INVALID_REQUEST");
   const sourceCommit = needed(values, "source");
   ensure(/^[a-f0-9]{40}$/u.test(sourceCommit), "INVALID_REQUEST");
-  if (mode !== "rehearsal") {
+  if (mode === "production") {
     githubTarget(target);
     requireState(!values.remote && values.repository === target.repository && values["base-url"] === target.baseUrl,
       "TARGET_MISMATCH");
@@ -135,12 +135,12 @@ async function credential(home: Home, which: string, v: Options) {
     requireState(!site?.enabled && (!waiting ||
       !alive(waiting.worker ?? waiting.launcher, waiting.ownerStarted)), "TARGET_BUSY");
     const mode = v.mode ?? site?.mode ?? "production";
-    requireState(mode === "trial" || mode === "production", "TARGET_MISMATCH");
+    requireState(mode === "production", "TARGET_MISMATCH");
     requireTargetHome(home.directory, mode);
-    requireState(digest(target) === digest(mode === "trial" ? trialTarget : productionTarget), "TARGET_MISMATCH");
+    requireState(digest(target) === digest(productionTarget), "TARGET_MISMATCH");
     githubTarget(target);
   } else if (site) {
-    requireTargetHome(home.directory, site.mode);
+    runtime(home, site);
   }
   const bytes = Buffer.alloc(8192);
   let length = 0;
@@ -185,7 +185,7 @@ export async function authorizeWriter(env: Runtime, v: Options) {
     requireState(!v.parent && !v.confirm, "BASE_MISMATCH");
   }
   const port = await env.delivery();
-  if (site.mode !== "rehearsal") {
+  if (site.mode === "production") {
     requireState(port.checkWriter, "DELIVERY_AUTH_REQUIRED");
     await port.checkWriter(expected);
   }
@@ -283,12 +283,16 @@ export async function runCLI(command: string, args: string[]) {
   let home: Home | undefined;
   try {
     const options = Object.fromEntries(fields.map(key => [key, { type: "string" as const }]));
-    const { values, positionals } = parseArgs({ args, options, allowPositionals: true });
-    const { home: input = values.mode === "trial" ? trialHome() : defaultHome(), ...v } = values;
+    const { values, positionals, tokens } = parseArgs({ args, options, allowPositionals: true, tokens: true });
+    const { home: input = defaultHome(), ...v } = values;
     ensure(positionals.length <= 2 && (command === "v2" || !positionals.length && !Object.keys(v).length),
       "INVALID_REQUEST");
     const [name, sub = ""] = positionals;
     if (name) operation = name;
+    for (const key of ["mode", "home"]) {
+      ensure(tokens.filter(token => token.kind === "option" && token.name === key).length <= 1, "INVALID_REQUEST");
+    }
+    ensure(v.mode === undefined || isSiteMode(v.mode), "INVALID_REQUEST");
     const internal = command === "_publisher-task";
     if (internal) requireState(process.send, "UNAUTHORIZED");
     const message = internal ? once(process, "message") : null;
@@ -299,6 +303,7 @@ export async function runCLI(command: string, args: string[]) {
       console.log(JSON.stringify({ protocolVersion: 2, operation, ok: true, ...result }));
       return;
     }
+    if (v.mode) requireTargetHome(path.resolve(input), v.mode);
     let selected = input;
     if (frame && !values.home) {
       const req = frame.request;
@@ -317,7 +322,7 @@ export async function runCLI(command: string, args: string[]) {
     const result = frame ? await dispatch(home, frame) : await maintenance(home, name, sub, v);
     const mode = home.journal.site()?.mode;
     const reply = { protocolVersion: 2, operation, ok: true,
-      ...(mode && mode !== "production" ? { rehearsal: true } : {}), ...result };
+      ...(mode === "rehearsal" ? { rehearsal: true } : {}), ...result };
     console.log(frame ? encodeResponse(reply) : JSON.stringify(reply));
   } catch (error) {
     const code = error instanceof TypeError ? "INVALID_REQUEST" : safeCode(error);

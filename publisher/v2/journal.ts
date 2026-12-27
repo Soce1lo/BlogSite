@@ -37,13 +37,17 @@ export function safeCode(err: unknown) {
 }
 
 export type Site = {
-  siteId: string; target: Target; mode: "rehearsal" | "trial" | "production";
+  siteId: string; target: Target; mode: "rehearsal" | "production";
   enabled: boolean; sourceCommit: string; remote?: string;
   credentialFormat?: 1;
   backup?: Omit<ResticConfig, "password">;
   // Kept outside the active configuration. Earlier installers must also see no upload target.
   pausedBackup?: Omit<ResticConfig, "password">;
 };
+export function isSiteMode(value: unknown): value is Site["mode"] {
+  return value === "production" || value === "rehearsal";
+}
+
 export type Base = {
   releaseId: string; artifactDigest: string; snapshotDigest: string;
   recoveryDigest?: string; builderDigest: string;
@@ -119,16 +123,18 @@ export class Journal {
   site(): Site | undefined {
     const saved = this.get<Site & { githubIdentity?: unknown }>("SELECT data FROM settings WHERE name=?", "site");
     if (!saved) return;
+    requireState(isSiteMode(saved.mode), "TARGET_MISMATCH");
     // The previous installation could have an active write grant even when
     // it had no explicit provider field. Neither legacy choice transfers.
     const { githubIdentity: legacy, ...site } = saved;
     requireState(!(site.backup && site.pausedBackup), "BACKUP_CONFLICT");
-    if (site.mode !== "rehearsal" && (legacy !== undefined || site.credentialFormat !== 1)) {
+    if (site.mode === "production" && (legacy !== undefined || site.credentialFormat !== 1)) {
       return { ...site, credentialFormat: 1, enabled: false };
     }
     return site;
   }
   configure(site: Site) {
+    requireState(isSiteMode(site.mode), "TARGET_MISMATCH");
     this.transaction(() => {
       const old = this.site();
       if (old) requireState(digest([old.target, old.siteId, old.mode, old.remote]) ===
@@ -211,6 +217,7 @@ export class Journal {
     return base;
   }
   adopt(base: Base, restored?: Job, site?: Site) {
+    if (site) requireState(isSiteMode(site.mode), "TARGET_MISMATCH");
     this.transaction(() => {
       requireState(!this.get("SELECT data FROM settings WHERE name=?", "base"), "BASE_MISMATCH");
       if (site) this.set("site", site);
