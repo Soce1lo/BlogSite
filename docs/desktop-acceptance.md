@@ -36,10 +36,29 @@ Chromium 的[更新调度器](https://github.com/chromium/chromium/blob/main/chr
 
 只有完整退出核验通过、原因已审查且用户明确允许时，维护者可在交互终端运行 `node scripts/desktop-status.mjs --review` 并输入该次运行号。操作归档原锁和审查记录，不删除历史。缺失退出证据、进程身份不明或记录损坏时该命令拒绝解锁，须先独立核实现场。不要手工删除锁。解除某轮停止记录不会授权真实 Obsidian。
 
+### 旧版 macOS 短名记录的独立补证
+
+仅处理 BlogSite 在清理阶段出现 `DESKTOP_OWNER_LOST`、原管道已经释放且原树退出未确认的旧记录。原始启动、停止、结果、两棵树及其摘要必须完整一致。监督进程须已退出，且没有新版疑点记录。其他故障、推送锁和插件验收不走此流程。
+
+1. 运行 `node scripts/desktop-status.mjs --verify-exit` 只读复核。程序在同次系统启动的限定时间窗口内逐一核对已登记进程的 PID、启动秒和 Chrome 执行路径，须找到至少一个由完整 Helper 路径印证的系统短名。根进程须同时有 WindowServer 死亡事件和 runningboardd 的 `proc_exit` 记录。普通连接关闭消息不够。
+2. 两次独立核对进程表、PID 存在性、父子关系、专用进程组、受管工作目录占用和监听。一次失败、系统已重启、日志缺失、身份不明或原记录变化，都保留停止。只读核验不改变 `blocked`。
+3. 完成故障评审和修复验证，且用户明确授权恢复后，维护者在交互终端运行 `node scripts/desktop-status.mjs --review-exit`。核对补证后输入本轮完整运行号。程序再次采集并校验，向 `.review.json` 追加独立证据，归档原锁到 `.archived.json`，仅释放仍属于本轮的独占权。原始 `.result.json` 的 `cleaned=false` 保持不变。不能据此将事故批次记为验收通过。
+4. 再次检查同账号停止记录、其他会话和进程归属。满足条件才可用项目受管入口运行新的验收。真实 Obsidian 继续暂停。
+
+### 验收阶段短时更新进程的独立补证
+
+仅适用于 BlogSite 在 `checking` 阶段上报 `DESKTOP_OWNER_LOST`，且唯一的首个疑点为结束树外的 `unresolved` PID。原监督者必须已退出、控制管道已释放。身份冲突、同组未知成员、其他故障和其他项目一律不适用。不能用旧版短名流程处理这种情况。
+
+1. `node scripts/desktop-status.mjs --verify-updater-exit` 只读检查原始六份记录、同一启动会话的进程历史、两项根进程退出证据。全部登记成员须匹配完整路径和出生时间。要求已登记的浏览器直属更新器有独立的系统退出证明，未登记的疑点还须能对应窗口内解包的更新器。逐一验证所有更新器的启动、结束与系统退出事件。
+2. 将窗口内系统日志出现的其他短时进程纳入两次现场核验。只有完整身份可验证、启动早于验收且进程组独立的日常浏览器才可排除。复核 PID、父子关系、专用组、受管工作目录和监听，不获取进程控制权。证据不足、PID 复用或原始材料变化时保持阻塞。
+3. 故障评审和合成测试通过，并获得用户针对该事故的明确解除后，才可在终端执行 `node scripts/desktop-status.mjs --review-updater-exit`，复核摘要并输入完整运行号。它重新核验后记录补证和归档，原始结果仍为失败。确认同账号无其他停止记录后才可开始新的验收。
+
+如果等待授权期间系统清理了短期的目录服务退出日志，可在这两个更新器专用命令后附加 `--prior-proof <此前完整复核时保存的原始证明文件> <已核对的 SHA-256>`。只接受事故当时已独立验证全部退出记录并完成两次现场核验的证明。核对文件归属、创建及修改时间、六份原始摘要、启动会话与更新器清单。当前系统记录仍须能独立验证登记身份、根进程双重退出、直属更新器退出以及全部更新器的开始和结束。合并两次的 PID 集合重新进行两项现场检查。禁止重建、转存、串联证明或用断连消息补足缺失证据。
+
 ## 不启动应用的验证
 
 ```sh
-node --test tests/desktop-guard.test.mjs
+node --test tests/desktop-guard.test.mjs tests/desktop-pipe.test.mjs tests/desktop-state.test.mjs tests/desktop-recovery.test.mjs
 BLOGSITE_TEST_PROCESS_TREE=1 node --test tests/desktop-guard.test.mjs
 ```
 

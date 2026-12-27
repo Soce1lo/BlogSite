@@ -331,3 +331,91 @@ export async function archiveReviewedRun(runId, root = desktopRoot()) {
   await save(files.archived, owner);
   await release(lock, owner);
 }
+
+// A v1 result is immutable. Re-check the ledger for each distinct review
+// procedure. An observation never qualifies for the old short-name procedure.
+async function retainedEvidence(runId, root, kind) {
+  const { status, owner, files } = await readStatus(root);
+  const refuse = () => { throw new DesktopStop("DESKTOP_REVIEW_REQUIRED"); };
+  if (status.state !== "blocked" || status.runId !== runId || status.project !== "blogsite" ||
+      status.reason !== "DESKTOP_OWNER_LOST" || status.cleaned || !ownerExited(owner.pid)) refuse();
+  const stop = await readStop(files.stop, owner);
+  const result = await readResult(files, owner, stop);
+  if (!stop || !result?.controlReleased || result.treeExited || result.cleaned ||
+      (await read(files.review)) || (await read(files.archived))) refuse();
+  const extra = await read(files.observation);
+  const observation = extra?.value;
+  if (kind === "cleanup") {
+    if (stop.phase !== "cleanup" || extra) refuse();
+  } else if (kind !== "updater" || stop.phase !== "checking" ||
+      !hasFields(observation, ["runId", "kind", "pid"]) || observation.runId !== runId ||
+      observation.kind !== "unresolved" || !positiveInteger(observation.pid) ||
+      observation.pid === 1 || observation.pid === owner.pid) refuse();
+  const launch = await readTree(files.launch, owner), end = await readTree(files.end, owner);
+  if (!sameTree(launch, end) || !matchesTree(result.launchEvidence, launch) ||
+      !matchesTree(result.exitEvidence, end)) refuse();
+  const hashes = {};
+  if (extra) {
+    if (end.identities.has(observation.pid)) refuse();
+    hashes.observation = createHash("sha256").update(extra.bytes).digest("hex");
+  }
+  for (const key of ["start", "stop", "result"]) {
+    const record = await read(files[key]);
+    const expected = { start: owner, stop, result }[key];
+    if (!record || JSON.stringify(record.value) !== JSON.stringify(expected)) refuse();
+    hashes[key] = createHash("sha256").update(record.bytes).digest("hex");
+  }
+  hashes.launch = launch.summary.sha256;
+  hashes.end = end.summary.sha256;
+  await verifyOwner(path.join(root, recordName), owner);
+  return { owner, stop, result, processes: [...end.identities.values()], hashes, observation };
+}
+
+export function cleanupEvidence(runId, root = desktopRoot()) {
+  return retainedEvidence(runId, root, "cleanup");
+}
+
+export function updaterEvidence(runId, root = desktopRoot()) {
+  return retainedEvidence(runId, root, "updater");
+}
+
+async function reviewExit(runId, kind, { archive = false, reviewedHashes, priorProof } = {}) {
+  const root = desktopRoot();
+  const evidence = await retainedEvidence(runId, root, kind);
+  const { verifyDarwinExit, verifyUpdaterExit } = await import("./desktop-recovery.mjs");
+  let prior;
+  if (priorProof) {
+    if (kind !== "updater" || !matches(digestPattern, priorProof.sha256)) throw invalid();
+    const saved = await read(priorProof.file);
+    if (!saved || createHash("sha256").update(saved.bytes).digest("hex") !== priorProof.sha256 ||
+        saved.value?.runId !== runId || JSON.stringify(saved.value.hashes) !== JSON.stringify(evidence.hashes) ||
+        !validTime(saved.value.reviewedAt) || saved.value.reviewedAt <= evidence.result.endedAt ||
+        saved.value.reviewedAt > new Date().toISOString()) throw invalid();
+    const stat = await lstat(priorProof.file);
+    if (Math.abs(stat.birthtimeMs - Date.parse(saved.value.reviewedAt)) > 2000 ||
+        stat.mtimeMs - stat.birthtimeMs > 2000 || stat.ctimeMs - stat.birthtimeMs > 2000) throw invalid();
+    prior = saved.value;
+  }
+  const verification = kind === "updater" ? await verifyUpdaterExit(evidence, prior) : await verifyDarwinExit(evidence);
+  if (prior) verification.priorProof = { reviewedAt: prior.reviewedAt, sha256: priorProof.sha256 };
+  const current = await retainedEvidence(runId, root, kind);
+  if (JSON.stringify(current.hashes) !== JSON.stringify(evidence.hashes)) throw invalid();
+  const review = { runId, reviewedAt: new Date().toISOString(), hashes: current.hashes, verification };
+  if (archive) {
+    if (!process.stdin.isTTY || !process.stdout.isTTY ||
+        JSON.stringify(reviewedHashes) !== JSON.stringify(current.hashes)) throw new DesktopStop("DESKTOP_REVIEW_REQUIRED");
+    const files = ledger(root, runId);
+    await save(files.review, review);
+    await save(files.archived, current.owner);
+    await release(path.join(root, recordName), current.owner);
+  }
+  return review;
+}
+
+export function reviewCleanupExit(runId, options) {
+  return reviewExit(runId, "cleanup", options);
+}
+
+export function reviewUpdaterExit(runId, options) {
+  return reviewExit(runId, "updater", options);
+}
