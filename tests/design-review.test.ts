@@ -1,11 +1,52 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { mkdtemp, mkdir, writeFile, realpath, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import test from "node:test";
 import { transformSync } from "esbuild";
 import { breakpoints, compileTheme, mediaQuery } from "../publisher/site/breakpoints";
 import { boundaries, layoutIssues, reviewPath, screens, type Geometry } from "../scripts/utils/design-checks";
+import { frozenSitePreview } from "../scripts/frozen-design-preview";
+import { digest, sha256 } from "../publisher/protocol";
+import { productionTarget } from "../publisher/site/engagement";
 
 const source = readFileSync("publisher/site/theme.css", "utf8");
+
+test("冻结验收只读目标站的未过期纯站点计划，拒绝错版、越界和静态字节变化", async t => {
+  const root = await realpath(await mkdtemp(path.join(tmpdir(), "frozen-site-test-")));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const base = "b".repeat(40), id = "p-10101010-1111-2222-3333-444444444444";
+  const dir = path.join(root, base, id);
+  const output = path.join(dir, "build/public");
+  await mkdir(output, { recursive: true });
+  const hashes = { "index.html": sha256(Buffer.from("home")) };
+  const artifact = digest(hashes);
+  const prepare = async (options = {}) => {
+    const fields = { planId: id, siteId: "blogsite", baseRelease: base, expiresAt: new Date(Date.now() + 60000).toISOString(),
+      baseDigest: "f".repeat(64), candidateDigest: "f".repeat(64), intent: "site", target: productionTarget,
+      blockers: [], reviewRequired: [], ...options };
+    const inputDigest = digest(fields);
+    const manifest = { hashes, inputDigest, artifactDigest: artifact, checks: {} };
+    await writeFile(path.join(dir, "plan.json"), JSON.stringify({ ...fields, inputDigest }));
+    await writeFile(path.join(dir, "build/manifest.json"), JSON.stringify(manifest));
+    await writeFile(path.join(dir, "build.sha256"), digest(manifest));
+  };
+  const read = () => frozenSitePreview(base, id, artifact, root);
+  await writeFile(path.join(output, "index.html"), "home");
+  await prepare();
+  assert.equal((await read()).output, output);
+  await assert.rejects(frozenSitePreview("../", id, artifact, root));
+  await assert.rejects(frozenSitePreview(base, id, "0".repeat(64), root));
+  for (const change of [{ intent: "content" }, { expiresAt: "2000-01-01" },
+    { target: { ...productionTarget, baseUrl: "https://example.test/" } }, { candidateDigest: "0".repeat(64) }]) {
+    await prepare(change);
+    await assert.rejects(read());
+  }
+  await prepare();
+  await writeFile(path.join(output, "index.html"), "changed");
+  await assert.rejects(read());
+});
 
 test("正式样式和客户端共用断点，命名查询均能展开，所有令牌均有定义", () => {
   const css = compileTheme(source);

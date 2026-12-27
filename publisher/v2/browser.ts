@@ -61,7 +61,33 @@ export async function verifyBrowser(
   }
 }
 
-async function observeBrowser(browser: Browser, input: DeliveryInput, options: { allowThirdParty?: boolean },
+// Each profile has its own theme, history, renderers and request interception.
+// Finish closing the first one before allocating the next in the same host.
+export async function checkViewports(
+  browser: Pick<Browser, "newContext">,
+  checks: Record<"desktop" | "mobile", (context: BrowserContext) => Promise<void>>,
+  signal?: AbortSignal,
+) {
+  const profiles = {
+    desktop: { viewport: { width: 1440, height: 920 } },
+    mobile: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  };
+  for (const name of ["desktop", "mobile"] as const) {
+    signal?.throwIfAborted();
+    const context = await browser.newContext({
+      serviceWorkers: "block", colorScheme: "light", forcedColors: "none", ...profiles[name],
+    });
+    try {
+      signal?.throwIfAborted();
+      context.setDefaultTimeout(clientTimeout);
+      await checks[name](context);
+    } finally {
+      await context.close();
+    }
+  }
+}
+
+async function observeBrowser(browser: Browser, input: DeliveryInput, options: { allowThirdParty?: boolean; signal?: AbortSignal },
   watch: (context: BrowserContext) => void) {
   const base = new URL(input.target.baseUrl);
   const href = (route: string) => new URL(route.slice(1), base);
@@ -195,15 +221,15 @@ async function observeBrowser(browser: Browser, input: DeliveryInput, options: {
     ));
   }
 
-  try {
-    const contextOptions = { serviceWorkers: "block", colorScheme: "light", forcedColors: "none" } as const;
-    const desktop = await browser.newContext({ ...contextOptions, viewport: { width: 1440, height: 920 } });
-    const handheld = await browser.newContext({
-      ...contextOptions, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
-    });
-    for (const context of [desktop, handheld]) context.setDefaultTimeout(clientTimeout);
+  async function sections(page: BrowserPage) {
+    check = "site-sections";
+    if (input.intent !== "content") {
+      for (const route of ["/reading/", "/tags/", "/explore/"]) await visit(page, route);
+    }
+  }
+
+  async function desktopChecks(desktop: BrowserContext) {
     const page = await observer(desktop);
-    const mobile = await observer(handheld);
     check = "home";
     await visit(page, "/");
     await page.locator("#theme").click();
@@ -241,10 +267,6 @@ async function observeBrowser(browser: Browser, input: DeliveryInput, options: {
     await page.locator("#graph-dialog [data-close]").click();
     await page.locator("#graph-dialog").waitFor({ state: "hidden" });
 
-    check = "mobile-menu";
-    await visit(mobile, "/");
-    await mobile.locator("#menu").click();
-    await mobile.locator('body.browse #directory').waitFor({ state: "visible" });
     if (spotlight) {
       check = "desktop-article";
       await visit(page, spotlight.permalink);
@@ -271,13 +293,6 @@ async function observeBrowser(browser: Browser, input: DeliveryInput, options: {
         check = "article-image-close";
         await page.locator("#picture [data-close]").click();
         await page.locator("#picture").waitFor({ state: "hidden" });
-      }
-
-      check = "mobile-article";
-      await visit(mobile, spotlight.permalink);
-      if (await mobile.locator("#toc-button").count()) {
-        await mobile.locator("#toc-button").click();
-        await anchor(mobile, "#toc-dialog[open] .outline a");
       }
 
       const commentsButton = page.locator("[data-comments-load]");
@@ -319,13 +334,30 @@ async function observeBrowser(browser: Browser, input: DeliveryInput, options: {
       await page.waitForURL(destination.href);
       await page.locator("#main-content").waitFor({ state: "visible" });
     }
-    check = "site-sections";
-    if (input.intent !== "content") {
-      for (const route of ["/reading/", "/tags/", "/explore/"]) {
-        await visit(page, route);
-        await visit(mobile, route);
+    await sections(page);
+    check = "desktop-resources";
+    requireDelivery(!broken && interrupted.size === 0, "ONLINE_BROWSER_FAILED");
+  }
+
+  async function mobileChecks(handheld: BrowserContext) {
+    check = "mobile-menu";
+    const mobile = await observer(handheld);
+    await visit(mobile, "/");
+    await mobile.locator("#menu").click();
+    await mobile.locator('body.browse #directory').waitFor({ state: "visible" });
+    if (spotlight) {
+      check = "mobile-article";
+      await visit(mobile, spotlight.permalink);
+      if (await mobile.locator("#toc-button").count()) {
+        await mobile.locator("#toc-button").click();
+        await anchor(mobile, "#toc-dialog[open] .outline a");
       }
     }
+    await sections(mobile);
+  }
+
+  try {
+    await checkViewports(browser, { desktop: desktopChecks, mobile: mobileChecks }, options.signal);
     check = "first-party-resources";
     requireDelivery(!broken && interrupted.size === 0, "ONLINE_BROWSER_FAILED");
     return [...warnings].sort();

@@ -9,6 +9,7 @@ import { withChromium } from "../publisher/v2/desktop-guard.mjs";
 import { desktopStatus, DesktopStop, requireIdleDesktop } from "../publisher/v2/desktop-state.mjs";
 import { boundaries, layoutIssues, reviewPath, screens } from "./utils/design-checks";
 import { reviewInteractions } from "./utils/interaction-review";
+import { frozenSitePreview } from "./frozen-design-preview";
 
 async function measure(page: Page) {
   return page.evaluate(async () => {
@@ -334,8 +335,13 @@ async function review(preview: Awaited<ReturnType<typeof buildPreview>>, extra?:
 }
 
 async function main() {
-  if (process.argv.length > 3) throw new Error("仅支持一个附加路径");
   await requireIdleDesktop();
+  if (process.argv[2] === "--frozen") {
+    if (process.argv.length !== 6 && process.argv.length !== 7) throw new Error("请指定基准提交、计划和产物摘要");
+    const [, , , base, id, digest, route] = process.argv;
+    return review(await frozenSitePreview(base, id, digest), route);
+  }
+  if (process.argv.length > 3) throw new Error("仅支持一个附加路径");
   const work = await mkdtemp(path.join(tmpdir(), "blogsite-design-"));
   try {
     const state = path.join(work, "state");
