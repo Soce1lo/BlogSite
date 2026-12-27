@@ -7,6 +7,7 @@ import { file, json, outsideLibrary } from "../publisher/files";
 import { digest, validateSnapshot } from "../publisher/protocol";
 import { productionTarget, services } from "../publisher/site/engagement";
 import { screens } from "./utils/design-checks";
+import { openArticle, type NavigationAttempt } from "./engagement-navigation";
 import { verifyBrowser } from "../publisher/v2/browser";
 import { analytics, comments, giscusResource, isCounterRead, isDiscussionRead, isGiscusWidget, isPublicGiscusRead,
   matchesWidget } from "../publisher/v2/engagement-reads";
@@ -138,7 +139,8 @@ async function publisher(release: string) {
 }
 
 async function checkArticle(context: BrowserContext, page: Page,
-  sample: Awaited<ReturnType<typeof samplePages>>[number], output: string, scenario: "normal" | "blocked" | "slow") {
+  sample: Awaited<ReturnType<typeof samplePages>>[number], output: string, scenario: "normal" | "blocked" | "slow",
+  navigation: NavigationAttempt[]) {
   const { kind, url, width, height } = sample;
   const key = scenario === "normal" ? kind : scenario;
   const block = scenario === "blocked";
@@ -187,7 +189,7 @@ async function checkArticle(context: BrowserContext, page: Page,
     if (u.origin === comments && u.pathname === "/api/discussions") events.push("discussion:" + res.status());
   });
   await page.setViewportSize({ width, height });
-  await page.goto(url.href, { waitUntil: "commit", timeout: 14000 });
+  await openArticle(page, url, key, navigation);
   const load = page.locator("[data-comments-load]");
   await load.waitFor({ timeout: 12500 });
   if (page.url() !== url.href) throw new Error();
@@ -277,6 +279,7 @@ async function main() {
   await mkdir("output/playwright", { recursive: true });
   const output = await mkdtemp("output/playwright/design-engagement-");
   const results: Awaited<ReturnType<typeof checkArticle>>[] = [];
+  const navigation: NavigationAttempt[] = [];
   let runId = "", stage = "start";
   try {
     await withChromium(chromium, "blogsite", async (browser, watch) => {
@@ -296,7 +299,7 @@ async function main() {
         context.setDefaultTimeout(5000);
         try {
           await context.routeWebSocket("**/*", socket => socket.close());
-          const result = await checkArticle(context, await context.newPage(), sample, output, scenario);
+          const result = await checkArticle(context, await context.newPage(), sample, output, scenario, navigation);
           results.push(result);
           console.log(JSON.stringify(result));
           if (!result.ok) process.exitCode = 1;
@@ -307,7 +310,8 @@ async function main() {
       stage = "completed";
     });
   } finally {
-    await writeFile(path.join(output, "report.json"), JSON.stringify({ runId, stage, results }, null, 2) + "\n");
+    await writeFile(path.join(output, "report.json"), JSON.stringify({ runId, stage, navigation, results }, null, 2) + "\n");
+    if (navigation.some(item => item.outcome !== "committed")) console.log(JSON.stringify({ navigation }));
   }
 }
 main().catch(error => {
