@@ -1,13 +1,15 @@
+import { writeFile } from "node:fs/promises";
+import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
 import type { Browser, BrowserContext, Page as BrowserPage, Request, Route } from "playwright-core";
 import { chromium } from "playwright-core";
 import { withChromium } from "./desktop-guard.mjs";
-import { DesktopStop } from "./desktop-state.mjs";
+import { desktopRoot, desktopStatus, DesktopStop } from "./desktop-state.mjs";
 import { DeliveryError, requireDelivery } from "./delivery-artifact";
 import type { DeliveryInput } from "./ports";
 import {
-  analytics, comments, counterResult, discussionResult, isDiscussionRead,
+  analytics, commentBudget, comments, counterResult, discussionResult, isDiscussionRead,
   isGiscusWidget, isPublicGiscusRead, matchesWidget, PendingReads, type Discussion,
 } from "./engagement-reads";
 
@@ -33,17 +35,38 @@ function classifyExternal(url: URL, request: Request) {
   return undefined;
 }
 
-type BrowserInput = Pick<DeliveryInput, "previous" | "candidate" | "intent" | "target">;
+type BrowserInput = Pick<DeliveryInput, "previous" | "candidate" | "intent" | "target"> &
+  Partial<Pick<DeliveryInput, "artifactDigest">>;
+type ServiceEvent = { phase: string; part: string; outcome: string; status?: number };
 interface BrowserOptions {
   allowThirdParty?: boolean;
   signal?: AbortSignal;
-  onServiceEvent?: (entry: { phase: string; part: string; outcome: string; status?: number }) => void;
+  onServiceEvent?: (entry: ServiceEvent) => void;
 }
 
 export async function verifyBrowser(input: BrowserInput, options: BrowserOptions = {}) {
   try {
-    return await withChromium(chromium, "blogsite",
-      (browser, watch) => observeBrowser(browser, input, options, watch), options.signal);
+    return await withChromium(chromium, "blogsite", async (browser, watch) => {
+      const status = await desktopStatus();
+      if (status.state !== "active" || status.pid !== process.pid || status.project !== "blogsite") {
+        throw new DesktopStop("DESKTOP_OWNER_LOST");
+      }
+      const started = performance.now();
+      const events: Array<ServiceEvent & { elapsedMs: number }> = [];
+      let count = 0;
+      const onServiceEvent = (event: ServiceEvent) => {
+        // Only internal stage names, resource roles, result codes and timing.
+        // Never record URLs, request headers, widget messages, or response bodies.
+        if (count++ < 128) events.push({ ...event, elapsedMs: Math.round(performance.now() - started) });
+        options.onServiceEvent?.(event);
+      };
+      const warnings = await observeBrowser(browser, input, { ...options, onServiceEvent }, watch);
+      const artifactDigest = /^[a-f0-9]{64}$/u.test(input.artifactDigest ?? "") ? input.artifactDigest : undefined;
+      const summary = { runId: status.runId, artifactDigest, events, truncated: count > events.length, warnings };
+      await writeFile(path.join(desktopRoot(), status.runId + ".services.json"), JSON.stringify(summary) + "\n",
+        { mode: 0o600, flag: "wx" });
+      return warnings;
+    }, options.signal);
   } catch (error) {
     if (error instanceof DesktopStop || error instanceof BrowserVerificationError) throw error;
     throw new DeliveryError("ONLINE_BROWSER_UNAVAILABLE");
@@ -83,7 +106,7 @@ async function observeBrowser(browser: Browser, input: BrowserInput, options: Br
   const warnings = new Set<string>();
   let broken = false;
   const interrupted = new Set<string>();
-  let active: { context: BrowserContext; topic: Discussion; confirmed: boolean } | undefined;
+  let active: { context: BrowserContext; topic: Discussion; confirmed: boolean; deadline: number } | undefined;
   const counterValues = new Map<string, ReturnType<typeof counterResult>>();
   const reads = new PendingReads();
   const permittedCounts = new Set(["/counter/TOTAL.json", ...input.candidate.pages
@@ -133,7 +156,8 @@ async function observeBrowser(browser: Browser, input: BrowserInput, options: Br
       delete headers.cookie;
       delete headers.authorization;
       delete headers["proxy-authorization"];
-      const response = await route.fetch({ headers, maxRedirects: 0, timeout: 5000 });
+      const timeout = url.origin === comments && active ? commentBudget(active.deadline) : 5000;
+      const response = await route.fetch({ headers, maxRedirects: 0, timeout });
       const status = response.status();
       try {
         if (discussion) {
@@ -379,26 +403,29 @@ async function observeBrowser(browser: Browser, input: BrowserInput, options: Br
       const commentsButton = page.locator("[data-comments-load]");
       if (input.intent !== "content" && options.allowThirdParty !== false && await commentsButton.isVisible()) {
         active = {
-          context: desktop, confirmed: false,
+          context: desktop, confirmed: false, deadline: performance.now() + 15_000,
           topic: { page: href(spotlight.permalink).href, term: spotlight.originalPermalink.slice(1, -1) },
         };
         check = "comments";
         try {
           await commentsButton.click();
+          check = "comments-frame";
           await page.waitForFunction(() => {
             const section = document.querySelector("[data-github-comments]");
             const frame = section?.querySelector("iframe.giscus-frame");
             return frame && !section?.hasAttribute("aria-busy") &&
               section?.querySelector("[data-comments-status]")?.hasAttribute("hidden");
-          });
+          }, undefined, { timeout: commentBudget(active.deadline) });
           // A resize message can describe a spinner or an error screen.
+          check = "comments-editor";
           const frame = page.frameLocator("[data-github-comments] iframe.giscus-frame");
-          await frame.locator(".gsc-main textarea, .gsc-main .gsc-comment").first().waitFor({ state: "visible" });
+          await frame.locator(".gsc-main textarea, .gsc-main .gsc-comment").first()
+            .waitFor({ state: "visible", timeout: commentBudget(active.deadline) });
           await reads.settle();
           if (!active.confirmed) throw new Error("No verified discussion response");
           note(new URL(comments), "editor-or-thread");
         } catch {
-          note(new URL(comments), "frame-unavailable");
+          note(new URL(comments), check === "comments-editor" ? "editor-unavailable" : "frame-unavailable");
           warnings.add("THIRD_PARTY_COMMENTS_UNAVAILABLE");
         } finally {
           active = undefined;

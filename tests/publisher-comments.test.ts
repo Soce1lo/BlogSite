@@ -1,12 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isPublicGiscusRead } from "../publisher/v2/browser";
-import { counterResult, discussionResult, isDiscussionRead, matchesWidget, PendingReads } from "../publisher/v2/engagement-reads";
+import { commentBudget, counterResult, discussionResult, isDiscussionRead, matchesWidget, PendingReads } from "../publisher/v2/engagement-reads";
 import { services } from "../publisher/site/engagement";
 
 const origin = "https://giscus.app";
 const config = services.giscus!;
 const topic = { page: "https://soce1lo.github.io/BlogSite/notes/example/", term: "blog/original" };
+
+test("评论框加载共用访客的 15 秒上限，后续请求只用剩余时间且不会无限等待", () => {
+  assert.equal(commentBudget(16_000, 1000), 15_000);
+  assert.equal(commentBudget(16_000, 9300), 6700);
+  assert.equal(commentBudget(16_000, 15_999.8), 1);
+  assert.throws(() => commentBudget(16_000, 16_000), /timeout/u);
+  assert.throws(() => commentBudget(NaN), /timeout/u);
+});
 
 test("关闭浏览环境前要等最后一次计数读取及由响应触发的后续请求，不吞掉错误", async () => {
   const pending = new PendingReads();

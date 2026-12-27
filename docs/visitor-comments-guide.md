@@ -70,6 +70,8 @@ SITE_URL=https://soce1lo.github.io BASE_PATH=/BlogSite pnpm preview:astro
 
 验收在关闭环境前等待已经发起的读取结束。全站计数和成功返回的单页计数都应与显示值一致。单页未命中并返回明确的零值 JSON 时保留隐藏状态。全站接口 404、限流、无效数字和网络错误仍然提示异常。像素发送条件和字段使用合成事件测试，真实统计入库需另查服务端报表。
 
+Publisher 完成浏览器检查后，将分阶段结果写入[同一监督目录](desktop-acceptance.md)的 `<运行号>.services.json`。对照同一运行号的退出结果和产物摘要阅读。最多保留 128 项操作，只含阶段、资源类别、结果码、HTTP 状态及相对耗时，不记录 URL、请求头、令牌、标题或评论。评论的脚本、框架和讨论读取共用 15 秒预算，计数上限为 5 秒。复查会生成新运行记录，原发布回执和历史告警不变。
+
 评论验收只在指定的公开文章点击加载后，允许对应 giscus 组件匿名读取同一仓库、分类及原始文章标识的首屏数据。禁止携带凭据、写入和登录。只有明确的 `Discussion not found` 响应才按空讨论处理，仍须在 iframe 内看到输入框或已有评论。仅有高度消息不能证明讨论读取成功。参见 giscus 的[讨论读取](https://github.com/giscus/giscus/blob/main/services/giscus/discussions.ts)和[组件消息](https://github.com/giscus/giscus/blob/main/components/Widget.tsx)。
 
 配置服务、安装 App、提交、推送和部署是独立步骤。本地构建成功不代表线上统计或 GitHub OAuth 已验证。

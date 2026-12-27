@@ -5,6 +5,14 @@ export const analytics = "https://soce1lo.goatcounter.com";
 export const comments = "https://giscus.app";
 export type Discussion = { page: string; term: string };
 
+// Match the reader's 15 s loading budget across the client, iframe and
+// discussion, never three separate timeouts. Playwright treats zero as infinite.
+export function commentBudget(deadline: number, now = performance.now()) {
+  const remaining = Math.ceil(deadline - now);
+  if (remaining <= 0 || !Number.isFinite(remaining)) throw new Error("Comment load timeout");
+  return Math.min(15_000, remaining);
+}
+
 // Playwright owns each intercepted request until the response reaches the
 // page. Include reads started by a response while the first batch drains.
 export class PendingReads {
