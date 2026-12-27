@@ -18,6 +18,17 @@
 
 线上核验在一个受管浏览器中依次检查桌面与移动端。先关闭桌面环境并等待资源释放，再创建带触控的移动环境。检查失败或关闭中断时停止，保留原请求号，按[交接规则](desktop-acceptance.md)处理。不要提高资源阈值或重复发布。
 
+## 一键完整验收
+
+在仓库根目录运行 `pnpm test:full`。首次使用先执行 `pnpm install --frozen-lockfile`。命令会调用现有的 Quartz 准备程序，首次准备需要联网下载锁定的依赖。可提前用 `pnpm publisher:setup` 准备离线环境。
+
+- 适用 macOS arm64 或 x64。Node 版本必须与[离线安装包](../publisher/v2/install-integrity.mjs)一致，当前为 22.23.1。准备 Xcode Command Line Tools、系统 Google Chrome 及 restic。可用 `BLOGSITE_TEST_RESTIC` 指向可信的本机程序。
+- 运行前按[桌面停止规则](desktop-acceptance.md)检查同账号活动。该命令会实际启动一次受管 Chrome，使用临时安装根、合成任务库、本机 Git 和 restic 仓库、回环站点。不会启动 Obsidian、上报正式访问、发布评论或交付站点。
+- [执行入口](../scripts/test-full.mjs)递归发现 `tests/` 下的 Node 测试文件，交给一次 [Node 测试运行](https://nodejs.org/download/release/v22.23.1/docs/api/test.html#runoptions)，按文件串行执行。自动启用进程树、离线安装和浏览器测试，忽略外部 `BLOGSITE_TEST_ENTRY`，不接收筛选参数。新增测试会自动计入，历史 262 项不作为固定总数。
+- [结果核对](../scripts/full-test-report.mjs)比对逐项事件、逐文件摘要和唯一全局摘要，含嵌套用例。失败、跳过、待办、取消、空文件、缺失必跑项、统计冲突、浏览器退出证据不足或出现第三方事件均返回非零退出码。重命名四项必跑测试时同步更新核对清单。
+
+每轮创建 `output/test-full/<UTC 时间>-<随机后缀>/`。先读 `REPORT.md`，再按需查看含版本、工作区状态、逐文件统计和浏览器运行号的 `summary.json`。测试开始后保留 `complete.tap` 和它的 SHA-256。预检失败会写明原因。报告只保存在本地，不纳入 Git，分享前检查诊断信息。它不签发正式发布回执。
+
 ## 完整检查
 
 在已安装锁定依赖的仓库根目录按顺序运行。首次安装依赖用 `pnpm install --frozen-lockfile`。
@@ -35,6 +46,8 @@ git diff --check
 ```
 
 `pnpm preview` 可查看最近一次仓库构建。`pnpm build:astro` 仅检查旧页面兼容性。两种构建都不更新正式站点。工作流只授予源码读取权限，升级 action 时核对 [Quartz 工作流](../.github/workflows/publisher.yml) 和 [Astro 工作流](../.github/workflows/deploy.yml) 的实际触发条件、运行版本、日志及结果。只有独立的正式交付需要核对 Pages 部署和访客响应。
+
+在已授权的 macOS 环境，`pnpm test:full` 可替代上述 `pnpm test` 和 `pnpm test:quartz` 两步。类型检查、公开边界检查、构建和按需视觉验收仍需分别执行。Linux CI 继续使用原有分组命令。
 
 ## 内容与实现边界
 

@@ -4,7 +4,7 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, 
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { archiveReviewedRun, claimDesktop, desktopStatus, withDesktopPush } from "../publisher/v2/desktop-state.mjs";
+import { archiveReviewedRun, claimDesktop, desktopStatus, offlineBrowserEvidence, withDesktopPush } from "../publisher/v2/desktop-state.mjs";
 
 const unsafe = { code: "DESKTOP_STATE_UNSAFE" };
 const blocked = { code: "DESKTOP_BLOCKED" };
@@ -25,6 +25,34 @@ const row = (pid, parent) => ({
 });
 const rows = count => Array.from({ length: count }, (_, index) => row(800001 + index, index ? 800001 : process.pid));
 const success = { cleaned: true, treeExited: true, controlReleased: true, peakRssKiB: 1000, peakCpu: 9 };
+
+test("离线验收报告绑定本轮进程和退出树，第三方事件或不完整证据不能通过", async t => {
+  const root = await state(t);
+  const lease = await claimDesktop("blogsite", root);
+  const table = new Map([[1, { pid: 1, parent: 0, group: 1 }]]);
+  const check = () => offlineBrowserEvidence(lease.runId, process.pid, table, root);
+  await assert.rejects(check, busy);
+  await lease.launched(rows(1));
+  await lease.finish({ reason: "DESKTOP_OK", processes: rows(2), ...success });
+  await assert.rejects(check, unsafe);
+  const services = { runId: lease.runId, events: [], truncated: false, warnings: [] };
+  const file = name(root, lease, "services");
+  for (const changed of [{ runId: "other" }, { truncated: true }, { events: [{}] }, { warnings: ["error"] }]) {
+    await write(file, { ...services, ...changed });
+    await assert.rejects(check, unsafe);
+  }
+  await write(file, services);
+  await assert.rejects(offlineBrowserEvidence(lease.runId, process.pid + 1, table, root), unsafe);
+  for (const live of [{ pid: 800002 }, { parent: 800001 }, { group: 800001 }, { pid: process.pid }]) {
+    table.set(2, live);
+    await assert.rejects(check, unsafe);
+  }
+  table.delete(2);
+  assert.equal((await check()).processes, 2);
+  await write(name(root, lease, "exit-tree"), { runId: lease.runId, processes: rows(1) });
+  await assert.rejects(check, unsafe);
+  assert.equal((await desktopStatus(root)).state, "idle");
+});
 
 test("只有记录确实不存在才空闲，其他权限或格式错误都会拦截", async t => {
   const root = await state(t);

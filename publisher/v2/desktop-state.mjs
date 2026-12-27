@@ -222,6 +222,30 @@ export async function requireIdleDesktop(root = desktopRoot()) {
   }
 }
 
+// Read-only evidence for a specific offline test worker. Use the same owner,
+// tree hashes and release checks as the supervisor, never the latest log by date.
+export async function offlineBrowserEvidence(runId, pid, table, root = desktopRoot()) {
+  await requireIdleDesktop(root);
+  if (!matches(validId, runId) || !positiveInteger(pid)) throw invalid();
+  const files = ledger(root, runId);
+  const owner = await readOwner(files.start);
+  if (!owner || owner.project !== "blogsite" || owner.runId !== runId || owner.pid !== pid ||
+      await readStop(files.stop, owner)) throw invalid();
+  const result = await readResult(files, owner);
+  const end = await readTree(files.end, owner);
+  const services = (await read(path.join(root, runId + ".services.json")))?.value;
+  if (result?.reason !== "DESKTOP_OK" || !result.cleaned || !end || !matchesTree(result.exitEvidence, end) ||
+      services?.runId !== runId ||
+      services.truncated !== false || !Array.isArray(services.events) || services.events.length ||
+      !Array.isArray(services.warnings) || services.warnings.length) throw invalid();
+  const browser = end.identities.keys().next().value;
+  if (!table?.size || [...table.values()].some(p => p.pid === pid || end.identities.has(p.pid) ||
+      end.identities.has(p.parent) || p.group === browser)) throw invalid();
+  const { reason, startedAt, endedAt, treeExited, controlReleased, cleaned, exitEvidence } = result;
+  return { runId, reason, startedAt, endedAt, treeExited, controlReleased, cleaned,
+    processes: exitEvidence.count, remaining: 0, thirdPartyEvents: services.events.length, warnings: services.warnings.length };
+}
+
 // A crashed owner leaves the exclusive name in place. Neither an elapsed
 // timeout, a different process nor a reboot can silently unlock it.
 async function acquire(project, root) {

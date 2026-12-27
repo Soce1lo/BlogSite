@@ -9,6 +9,7 @@
 - `pnpm install`：按 `pnpm-lock.yaml` 安装依赖。
 - `pnpm publisher:setup` 准备锁定的 Quartz，`pnpm dev` 构建并启动本机预览。
 - `pnpm test`：运行 Node/tsx 测试套件。
+- `pnpm test:full`：经桌面验收授权后，在 macOS 串行运行全套测试，包含离线安装与回滚、进程回收、本机 restic 和隔离浏览器。要求零跳过，报告写入 `output/test-full/`。见[一键完整验收](docs/codex-maintenance-guide.md#一键完整验收)。
 - `pnpm check:publish`：检查公开内容边界、双链残留、本机/私有路径、来源状态和图片引用；安全相对说明路径不应被拦截。
 - `pnpm build` 与 `pnpm prepare:publish` 只检查公开副本并冻结 Quartz 产物，`pnpm preview` 查看该版本。
 - `pnpm test:quartz` 运行集成测试，`pnpm build:astro` 仅用于旧站兼容验收。

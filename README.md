@@ -26,6 +26,16 @@ pnpm dev
 
 ## 验证
 
+已安装依赖的 macOS 可用一条命令完成常规和 Quartz 测试。
+
+```sh
+pnpm test:full
+```
+
+命令包含离线安装与回滚、本机 restic 和一次受管无头 Chrome 验收。浏览器只访问回环合成站点。任何跳过或未完成项都会使验收失败。终端会打印本轮报告目录，见[环境要求及报告说明](docs/codex-maintenance-guide.md#一键完整验收)和[桌面停止规则](docs/desktop-acceptance.md)。
+
+也可按需分别运行常规测试、公开内容检查、构建和类型检查。
+
 ```sh
 pnpm test
 pnpm check:publish

@@ -6,6 +6,7 @@ import { buildPreview, serve } from "../../publisher/preview";
 import { digest, sha256 } from "../../publisher/protocol";
 import { loadBundle } from "../../publisher/snapshot";
 import { verifyBrowser } from "../../publisher/v2/browser";
+import { browserExecutable } from "../../publisher/v2/desktop-pipe.mjs";
 import { verifyOnline } from "../../publisher/v2/pages-online";
 import type { DeliveryInput } from "../../publisher/v2/ports";
 import { initialize, plan, reopen } from "../../publisher/workspace";
@@ -133,12 +134,13 @@ test("真实 Quartz 通过无凭据 HTTP 校验全部公开字节、迁址、撤
 
 test("真实 Chromium 等待冷启动后验证中文搜索、图谱、明暗、图像和移动目录，保留迁址查询与片段", async (t) => {
   if (process.env.BLOGSITE_TEST_BROWSER !== "1") return t.skip("独立浏览器验收须单独启用");
-  const executablePath = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-  const installed = await access(executablePath).then(() => true, () => false);
+  const installed = await access(browserExecutable).then(() => true, () => false);
   if (!installed) return t.skip("此环境未安装 Publisher 使用的 Google Chrome");
   const f = await frozenSite(t, true);
+  // Bind the full-run report to this test worker's supervised Chrome session.
+  t.diagnostic(`blogsite-browser-owner ${process.pid}`);
   assert.deepEqual(await verifyBrowser({
     ...f.input,
     target: { ...f.input.target, baseUrl: f.previewUrl },
-  }), []);
+  }, { allowThirdParty: false }), []);
 });

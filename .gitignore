@@ -3,6 +3,7 @@ dist/
 .astro/
 /.playwright-cli/
 /output/playwright/design-*/
+/output/test-full/
 .env
 .env.local
 .DS_Store
