@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cp, lstat, mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, lstat, mkdir, mkdtemp, readFile, rename, rm, rmdir, symlink, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -113,7 +113,13 @@ async function pack(version, output) {
     await copy(process.execPath, node);
     await copy(path.resolve(path.dirname(process.execPath), "../LICENSE"), path.join(runtime, "licenses/node.txt"));
     await copyQuartz(modules);
-    await copy(await installedNpmPackage("playwright-core"), path.join(modules, "playwright-core"));
+    const playwright = path.join(modules, "playwright-core");
+    await copy(await installedNpmPackage("playwright-core"), playwright);
+    // pnpm can create a local .bin shim. After filtering it, omit the
+    // empty parent from the staged runtime so identical inputs can share it.
+    await rmdir(path.join(playwright, "node_modules")).catch(error => {
+      if (error.code !== "ENOENT" && error.code !== "ENOTEMPTY") throw error;
+    });
     const katex = await installedNpmPackage("katex");
     for (const ref of ["LICENSE", "dist/fonts", "dist/katex.min.css", "dist/contrib/copy-tex.min.js"]) {
       await copy(path.join(katex, ref), path.join(modules, "katex", ref));
