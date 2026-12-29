@@ -6,7 +6,7 @@ import { buildPreview, serve } from "../publisher/preview";
 import { root } from "../publisher/protocol";
 import { initialize, plan } from "../publisher/workspace";
 import { withChromium } from "../publisher/v2/desktop-guard.mjs";
-import { desktopStatus, DesktopStop, requireIdleDesktop } from "../publisher/v2/desktop-state.mjs";
+import { desktopStatus, DesktopStop } from "../publisher/v2/desktop-state.mjs";
 import { boundaries, layoutIssues, reviewPath, screens } from "./utils/design-checks";
 import { reviewInteractions } from "./utils/interaction-review";
 import { frozenSitePreview } from "./frozen-design-preview";
@@ -352,7 +352,6 @@ async function review(preview: Awaited<ReturnType<typeof buildPreview>>, extra?:
 }
 
 async function main() {
-  await requireIdleDesktop();
   if (process.argv[2] === "--frozen") {
     if (process.argv.length !== 6 && process.argv.length !== 7) throw new Error("请指定基准提交、计划和产物摘要");
     const [, , , base, id, digest, route] = process.argv;
@@ -371,7 +370,7 @@ async function main() {
 }
 
 main().catch(error => {
-  if (error instanceof DesktopStop) console.error(error.message, "本次视觉验收未通过，运行记录见 docs/desktop-acceptance.md。");
+  if (error instanceof DesktopStop) console.error(error.message);
   else console.error("视觉验收未完成，请检查 Quartz 环境、站点地图路径及本轮报告。");
   process.exitCode = 1;
 });

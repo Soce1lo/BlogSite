@@ -9,7 +9,7 @@ import { tap } from "node:test/reporters";
 import { fileURLToPath } from "node:url";
 import quartz from "../publisher/quartz-version.json" with { type: "json" };
 import { browserExecutable } from "../publisher/v2/desktop-pipe.mjs";
-import { DesktopStop, offlineBrowserEvidence, requireIdleDesktop } from "../publisher/v2/desktop-state.mjs";
+import { DesktopStop, offlineBrowserEvidence } from "../publisher/v2/desktop-state.mjs";
 import { processSnapshot } from "../publisher/v2/desktop-processes.mjs";
 import { nodeVersion } from "../publisher/v2/install-integrity.mjs";
 import { collectResults, markdown, testFiles } from "./full-test-report.mjs";
@@ -57,8 +57,7 @@ async function main() {
     }
     step = "需要 macOS arm64 或 x64 及 Node " + nodeVersion;
     if (process.platform !== "darwin" || !["arm64", "x64"].includes(process.arch) || process.versions.node !== nodeVersion) throw new Error();
-    step = "检查受管桌面状态与进程采样权限";
-    await requireIdleDesktop();
+    step = "检查进程采样权限";
     await processSnapshot();
     step = "需要系统 Google Chrome";
     await access(browserExecutable, constants.X_OK);
@@ -97,7 +96,7 @@ async function main() {
     if (report.git.head !== after.head || report.git.dirty !== after.dirty ||
         JSON.stringify(report.files) !== JSON.stringify(await testFiles(root))) throw new Error();
   } catch (error) {
-    const reason = error instanceof DesktopStop ? " " + error.code + (error.runId ? " " + error.runId : "") : "";
+    const reason = error instanceof DesktopStop ? " " + error.message : "";
     report.issues.push(step + reason);
   } finally {
     for (const signal of signals) process.off(signal, cancel);

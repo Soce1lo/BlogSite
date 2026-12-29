@@ -3,6 +3,7 @@ export class DesktopStop extends Error {
   readonly runId?: string;
 }
 
+export function desktopMessage(code: string, project?: string): string;
 export function desktopRoot(): string;
 export function desktopStatus(root?: string): Promise<
   { state: "idle" } |
@@ -10,4 +11,3 @@ export function desktopStatus(root?: string): Promise<
   { state: "blocked"; runId: string; project: "push"; pid: number; reason: "DESKTOP_OWNER_LOST"; cleaned: false }
 >;
 export function requireIdleDesktop(root?: string): Promise<void>;
-export function withDesktopPush<T>(work: () => T | PromiseLike<T>, root?: string): Promise<T>;

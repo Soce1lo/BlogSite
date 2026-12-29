@@ -1,20 +1,20 @@
 # Chromium 验收与进程回收
 
-网站核验和插件模拟截图共用[监督入口](../publisher/v2/desktop-guard.mjs)。每次失败都保留原始结果。**已结束的 Chromium 任务不限制后续会话或项目**，无需人工复核、补证或解锁。真实 Obsidian 仍暂停启动，包括副本、协议链接、CLI 和调试连接。其他桌面任务继续遵守各自的限制。
+网站核验和插件模拟截图共用[监督入口](../publisher/v2/desktop-guard.mjs)。每次失败都保留原始结果。**已结束的 Chromium 任务不限制后续会话或项目**，无需人工复核、补证或解锁。需要 Obsidian 的联调由插件端协调，优先复用已打开的目标库和官方 CLI。BlogSite 只使用公开输入和合成材料。
 
 ## 查看当前占用
 
-`pnpm desktop:status` 只读当前系统账号的状态，不接收参数。输出中的 `obsidian` 始终为 `prohibited`。
+`pnpm desktop:status` 只读当前系统账号的浏览器占用。标准输出保留单行 JSON，遇到占用时标准错误说明原因和处理方式。启动时监督器自行核对，无需另行申请解锁。
 
 | 状态 | 含义 |
 | --- | --- |
-| `idle` | 当前没有占用，可以在原有授权范围内申请受管验收 |
-| `active` | 监督器仍在运行或回收、受管子树还有存活成员，或正在推送。不能抢占 |
-| `blocked` | 推送执行者失联。按[原请求](publisher-v2.md#中断与异常)查证实际交付，不自动重发 |
+| `idle` | 浏览器空闲。可在当前任务范围内运行验收 |
+| `active` | 另一轮浏览器仍在运行或回收，或旧版 Publisher 正在推送。待它结束再启动浏览器，其他开发可继续 |
+| `blocked` | 无法核实旧版推送进程是否还在运行。先核对进程访问权限和[原请求](publisher-v2.md#中断与异常)，勿抢占或重发 |
 
 目录、权限、身份或记录损坏导致当前占用不可判定时，命令返回非零。监督器不根据历史 PID、端口或应用名称清理进程。
 
-[共享状态](../publisher/v2/desktop-state.mjs)位于系统账号主目录下的 `~/.local/state/kv2-desktop-acceptance/`，目录权限为 0700，文件为 0600。网站、插件和正式推送独占同一个 `active.json`。旧版工具可能把已结束的 Chromium 运行留在该位置。读取状态时只判断当前是否仍有受管实例。下次申请时，监督器在短时系统互斥下复查原持有者和当前进程身份，将旧指针原样移至 `<运行号>.inactive.json`，再独占申请。互斥文件 `transition.lock` 本身不表示占用。未决推送不参与迁移。
+[共享状态](../publisher/v2/desktop-state.mjs)位于系统账号主目录下的 `~/.local/state/kv2-desktop-acceptance/`，目录权限为 0700，文件为 0600。网站与插件仅在实际使用浏览器时独占 `active.json`。[正式推送](publisher-v2.md#发布等待与处理)使用独立的按目标写互斥。旧版工具可能把已结束的 Chromium 运行留在该位置。读取状态时只判断当前是否仍有受管实例。下次申请时，监督器在短时系统互斥下复查原持有者和当前进程身份，将旧指针原样移至 `<运行号>.inactive.json`，再独占申请。互斥文件 `transition.lock` 本身不表示占用。1.3.6 旧推送只有在确认执行进程已经退出后，才按同样方式让出浏览器位置。保留指针不改变发布结果，未决写入仍由原任务库保护。
 
 ## 失败和重试
 
@@ -35,4 +35,4 @@ node --test tests/desktop-guard.test.mjs tests/desktop-pipe.test.mjs tests/deskt
 BLOGSITE_TEST_PROCESS_TREE=1 node --test tests/desktop-guard.test.mjs
 ```
 
-[完整验收](codex-maintenance-guide.md#一键完整验收)中的真实浏览器用例需有对应授权，只访问回环合成站点。普通测试默认关闭该用例，单独启用时设置 `BLOGSITE_TEST_BROWSER=1`。完整验收只核对本轮测试进程上报的运行号、退出树、控制管道和第三方事件。失败、缺失必要证据或跳过都不能计为通过。
+[完整验收](codex-maintenance-guide.md#一键完整验收)中的真实浏览器用例只访问回环合成站点。普通测试默认关闭该用例，单独启用时设置 `BLOGSITE_TEST_BROWSER=1`。完整验收只核对本轮测试进程上报的运行号、退出树、控制管道和第三方事件。失败、缺失必要证据或跳过都不能计为通过。

@@ -1,4 +1,4 @@
-import { desktopStatus } from "../publisher/v2/desktop-state.mjs";
+import { desktopMessage, desktopStatus } from "../publisher/v2/desktop-state.mjs";
 
 try {
   if (process.argv.length !== 2) {
@@ -6,10 +6,13 @@ try {
     process.exitCode = 1;
   } else {
     const status = await desktopStatus();
-    console.log(JSON.stringify({ ...status, obsidian: "prohibited" }));
-    if (status.state !== "idle") process.exitCode = 1;
+    console.log(JSON.stringify(status));
+    if (status.state !== "idle") {
+      console.error(desktopMessage(status.state === "active" ? "DESKTOP_BUSY" : "DESKTOP_BLOCKED", status.project));
+      process.exitCode = 1;
+    }
   }
 } catch {
-  console.error("无法确认当前桌面任务的占用状态。");
+  console.error(desktopMessage("DESKTOP_STATE_UNSAFE"));
   process.exitCode = 1;
 }

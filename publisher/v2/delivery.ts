@@ -1,5 +1,4 @@
 import type { Target } from "../protocol";
-import { requireIdleDesktop } from "./desktop-state.mjs";
 import { verifyBrowser } from "./browser";
 import {
   artifactEntries, assertDeliveryInput, DeliveryError, isLocalRehearsalTarget, productionPagesTarget, requireDelivery,
@@ -33,7 +32,7 @@ export async function createDelivery({ directory, target, token }: {
   return createGitHubDeliveryPort(trusted, git, new GitHubPages(trusted, token));
 }
 
-const visitorChecks = { idle: requireIdleDesktop, online: verifyOnline, browser: verifyBrowser };
+const visitorChecks = { online: verifyOnline, browser: verifyBrowser };
 
 export function createGitHubDeliveryPort(
   trusted: Target, git: GitDelivery, pages: GitHubPages, readOnly = false, checks = visitorChecks,
@@ -42,20 +41,17 @@ export function createGitHubDeliveryPort(
     head: () => git.head(),
     async checkWriter(expectedHead) {
       requireDelivery(!readOnly, "LIVE_ACCEPTANCE_READ_ONLY");
-      await checks.idle();
       await pages.checkWriter();
       await git.checkWriter(expectedHead);
     },
     async prepare(input) {
       requireDelivery(!readOnly, "LIVE_ACCEPTANCE_READ_ONLY");
       assertDeliveryInput(input, trusted);
-      await checks.idle();
       await pages.verifyConfiguration();
       return git.prepare(input);
     },
     async push(commit, expectedHead, onAttempt) {
       requireDelivery(!readOnly, "LIVE_ACCEPTANCE_READ_ONLY");
-      await checks.idle();
       await pages.verifyConfiguration();
       await git.push(commit, expectedHead, onAttempt);
     },
@@ -80,7 +76,6 @@ export function createGitHubDeliveryPort(
         return result;
       }
       try {
-        await bounded(() => checks.idle());
         const removed = await bounded(() => git.verify(commit, input));
         const deployment = await bounded(() => pages.deployment(commit));
         onVerifying();

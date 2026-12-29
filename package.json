@@ -10,7 +10,7 @@
   },
   "scripts": {
     "desktop:status": "node scripts/desktop-status.mjs",
-    "design:review": "pnpm desktop:status && pnpm check:publish && node --import tsx scripts/design-review.ts",
+    "design:review": "pnpm check:publish && node --import tsx scripts/design-review.ts",
     "dev": "pnpm check:publish && node --import tsx publisher/site-command.ts dev",
     "build": "pnpm check:publish && node --import tsx publisher/site-command.ts build",
     "preview": "node --import tsx publisher/site-command.ts preview",
@@ -24,7 +24,7 @@
     "test:quartz": "node --import tsx --test --test-concurrency=1 tests/quartz/*.test.ts",
     "check:phase1": "node --test tests/phase1-structure.test.mjs",
     "check:publish": "tsx scripts/check-publish-content.ts",
-    "check:engagement": "pnpm desktop:status && node --import tsx scripts/check-engagement.ts",
+    "check:engagement": "node --import tsx scripts/check-engagement.ts",
     "prepare:publish": "pnpm build"
   },
   "dependencies": {

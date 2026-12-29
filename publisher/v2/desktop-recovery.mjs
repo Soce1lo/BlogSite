@@ -1,6 +1,6 @@
 // Only the current process table can make a finished Chromium run busy.
 // A historical PID never gives us authority to signal a process.
-import { lstat, writeFile } from "node:fs/promises";
+import { withFileLock } from "./file-lock.mjs";
 import path from "node:path";
 import { DesktopStop } from "./desktop-state.mjs";
 
@@ -26,28 +26,9 @@ export function browserStillRunning(identities, table) {
   return [...table.values()].some(proc => proc.group === browser.group);
 }
 
-// Serialize compare-and-rename across processes. The empty file carries only
-// an OS lock, released by the kernel even if the contender dies. No table,
-// review record or long-lived owner is created. Ordinary status is read-only.
-export async function withDesktopTransition(root, work) {
-  const filename = path.join(root, "transition.lock");
-  const { DatabaseSync } = await import("node:sqlite");
-  // Never reopen/close a locked file with another descriptor in this
-  // process. POSIX close would drop its kernel locks.
-  await writeFile(filename, "", { flag: "wx", mode: 0o600 }).catch(error => {
-    if (error.code !== "EEXIST") throw new DesktopStop("DESKTOP_STATE_UNSAFE");
-  });
-  const stat = await lstat(filename);
-  if (!stat.isFile() || stat.size || stat.nlink !== 1 || stat.uid !== process.getuid() ||
-      (stat.mode & 0o7777) !== 0o600) throw new DesktopStop("DESKTOP_STATE_UNSAFE");
-  const mutex = new DatabaseSync(filename);
-  try {
-    mutex.exec("BEGIN EXCLUSIVE");
-    return await work();
-  } catch (error) {
-    if (error.errcode === 5) throw new DesktopStop("DESKTOP_BUSY");
-    throw error;
-  } finally {
-    mutex.close();
-  }
+// Serialize the old Chromium pointer handoff only. A Git write does not
+// use the Chromium directory or register itself as a browser.
+export function withDesktopTransition(root, work) {
+  return withFileLock(path.join(root, "transition.lock"), work,
+    busy => new DesktopStop(busy ? "DESKTOP_BUSY" : "DESKTOP_STATE_UNSAFE"));
 }

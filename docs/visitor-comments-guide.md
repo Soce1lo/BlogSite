@@ -23,7 +23,7 @@ GoatCounter 的[计数处理器](https://github.com/arp242/goatcounter/blob/c031
 
 页面在读取时按 UTC 每四小时切换一次官方支持的 `start`、`end` 参数。上限为次日 UTC 零点，下限依次取 1970 年 1 月 1 日至 6 日，全部早于本站首条记录。六组日期范围覆盖相同的完整站点历史，单页与全站都保留累计口径。每个时段内所有访客共享相同的查询地址。每项只读一次，不使用随机查询串，不相加不同窗口的值，也不修改 `/count` 上报。构建不写死日期，跨时段重新打开页面或站内切页会使用新地址。上游入库延迟或设备时钟异常仍可能影响结果。
 
-按[浏览器验收规则](desktop-acceptance.md)核对同账号状态后，用 `pnpm check:engagement --counter /projects/qemu-machine-device-lab/` 验收已有计数的公开文章。命令从公开索引核对路径，在受管浏览器中拦截写入，只允许本站资源和匹配文章的两项公开计数读取。检查同一次加载在桌面、平板、手机视口中的数字与响应是否一致，并在 `output/playwright/design-counter-*/` 留存报告和截图。它不启动评论组件，也不生成测试访问。尚无记录的文章不会通过这项正向检查。
+通过[受管入口](desktop-acceptance.md)用 `pnpm check:engagement --counter /projects/qemu-machine-device-lab/` 验收已有计数的公开文章。命令从公开索引核对路径，在受管浏览器中拦截写入，只允许本站资源和匹配文章的两项公开计数读取。检查同一次加载在桌面、平板、手机视口中的数字与响应是否一致，并在 `output/playwright/design-counter-*/` 留存报告和截图。它不启动评论组件，也不生成测试访问。尚无记录的文章不会通过这项正向检查。
 
 ## 配置访问统计
 
@@ -72,7 +72,7 @@ SITE_URL=https://soce1lo.github.io BASE_PATH=/BlogSite pnpm preview:astro
 
 ## 上线验收与回滚
 
-先核对[浏览器验收规则](desktop-acceptance.md)、同账号活动和 `pnpm desktop:status`。下面各项检查在授权范围内串行运行。可安全重放的浏览器验收只由共享监督器在回收后最多重试一次，分别保留运行记录。诊断不签发正式发布回执。
+下面各项检查通过[受管入口](desktop-acceptance.md)串行使用浏览器。可安全重放的浏览器验收只由共享监督器在回收后最多重试一次，分别保留运行记录。诊断不签发正式发布回执。
 
 - `pnpm check:engagement` 只从正式公开索引选择文章、笔记和项目各一篇，在桌面、平板、手机视口观察计数、按需加载、主题样式与评论输入区。额外在一个隔离环境里拦截匿名讨论请求，检查网络错误提示和手动重试。截图与结果保存在命令给出的 `output/playwright/design-engagement-*/`。不登录、不发评论、不写访问像素。
 - `pnpm check:engagement --slow-comments` 在一篇公开文章上，只在验收浏览器内暂缓放行一个 giscus 启动脚本。等到 15 秒的慢加载提示出现，记录原 iframe 是否保留，放行后检查同一组件是否恢复。每次验收只点击一次加载。该命令用于验证恢复行为，不能衡量访客实际遇到慢加载的频率。若上游脚本结构变化而未能拦到指定资源，检查不通过。

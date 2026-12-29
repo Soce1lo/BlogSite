@@ -44,7 +44,7 @@ blogsite v2 baseline
 
 凭据以 0600 本机明文文件保存，使用独立账号和磁盘加密。Git 不读取系统及用户配置，也不提供交互式回退。固定的 HTTPS 凭据脚本只为目标仓库应答。令牌会在受控 Git 子进程的环境中短暂可见，固定的推送检查脚本在执行检查前立即清除它。不要使用打印环境或进程参数的调试工具。站点启用仍验证仓库写入权限、Pages 配置、远端头和无写入推演。
 
-[Chromium 验收与进程回收](desktop-acceptance.md)规定当前任务互斥和浏览器重试范围。历史浏览器失败不阻止交付。推送结果不明或尚未完成访客核验时按原任务查证，不重复推送。
+权限核对、预览和交付准备不占用 Chromium。遇到等待见[发布等待与处理](#发布等待与处理)。
 
 ## 单独核对构建程序
 
@@ -90,6 +90,28 @@ blogsite v2 preview close --plan "$plan_id"
 blogsite v2 release --confirmation "$approval_file" --confirm "$artifact_digest" --input-digest "$input_digest"
 ```
 
+## 发布等待与处理
+
+先看原任务的 `stage`、`outcome`、`pushState` 和 `allowedActions`。维护端 `v2 status --request-id "$request_id"` 在标准错误说明等待原因，标准输出保持单行 JSON。插件按同一组字段和 `problem.code` 展示。查状态不会重新推送。
+
+| 看到的状态 | 影响和原因 | 怎么处理 |
+| --- | --- | --- |
+| `BUILD_BUSY` | 同一计划正在构建，避免两次预览写入同一目录 | 等当前构建结束再打开。其他计划和本地编辑可继续 |
+| `TARGET_BUSY`、`accepted`、`preparing` | 同一目标已有任务或配置操作，防止覆盖前一批 | 查原请求。开发和读取可继续，勿换号提交 |
+| `pushing` 且 `running` | Git 写入尚未确认。重复提交可能让同一批次生效两次 | 等待原任务返回，使用原请求号查询 |
+| `unknown` 且不再运行，或 `REQUEST_NOT_FOUND` | 断线或记录缺失无法证明未推送 | 先核对原编号、预期父提交和候选提交。按[中断与异常](#中断与异常)查证，不重发 |
+| `notStarted` 且 `needsAttention` | 进程中断，仍需确定是否已进入写入阶段 | 按允许动作查证原任务。确认 `notApplied` 后才按需重新计划 |
+| `confirmed`、`deploying`、`verifying` | 已推送，仍在等待对应部署、HTTP 内容或浏览器核验。此时不能提前登记上线 | 运行中只查询。需要处理时按允许动作继续核验原任务，勿重复发布 |
+| `DESKTOP_BUSY` | 另一项[受管验收](desktop-acceptance.md#查看当前占用)仍在使用浏览器，避免抢占 | 等其退出后继续原核验。权限核对、构建、网络读取及其他项目开发不受影响 |
+| `BASE_MISMATCH`、`DELIVERY_HEAD_CHANGED` | 远端、目标或基准已变化，继续可能覆盖其他版本 | 查原任务和实际远端，按当前可信基准重新预览 |
+| `SITE_UPDATE_REQUIRED` | 构建身份已变，防止把站点更新混入文章交付 | [核对纯站点计划](#单独核对构建程序)。内容和产物均相同可只认可本机构建身份 |
+| `MAINTENANCE_BUSY`、`BACKUP_BUSY` | 配置或备份操作未结束，避免中途换身份或重复传输 | 等同一项维护结束，按原版本查备份状态 |
+| 已核验且 `backup.ecs=failed` | 仅异地传输失败，已核验回执和本机快照有效 | 仅在允许时补传该版本。`notConfigured` 无需处理 |
+
+[发布任务库](../publisher/v2/journal.ts)对同一目标的受理、请求去重和未决交付负责。新旧程序使用同一正式任务库。新版只在[最终 Git 写入](../publisher/v2/delivery-git.ts)按仓库和分支持有系统互斥，操作完成或进程退出即释放。空的互斥文件不代表仍有任务。实际写入仍核对预期父提交。失联的写入继续按原请求对账，不靠删文件解除。
+
+进程交接最多等待 15 秒，预览交接最多 120 秒。交接超时不表示请求未受理。线上核验总预算为 20 分钟，其中 Pages 轮询最多 14 分钟，HTTP 核对最多 3 分钟。到期后还需等待浏览器退出。首次核验成功时可能按该批原策略继续备份。
+
 ## 中断与异常
 
 - `blogsite v2 status --request-id "$request_id"` 仅查原任务。超时、首次响应丢失和请求查不到时都禁止换号重发。重复受理返回原任务。
@@ -119,5 +141,5 @@ blogsite v2 restore adopt --from "$bundle" --digest "$recovery_digest" --mode pr
 ## 验收入口
 
 - 按[维护检查矩阵](codex-maintenance-guide.md#完整检查)执行源码验证。[本机合成演练](../tests/quartz/v2-operator.test.ts)使用 `--mode rehearsal`，显式指定系统临时目录下的 `blogsite-test-*` 任务库、`example.test` 或其子域名和本机裸仓库。预览限回环地址，交付只写临时 Git，回执不登记正式页面。真实宿主、手机、正式站点及异地服务器分别记证。
-- Mac 安装测试可设 `BLOGSITE_TEST_INSTALL=1`，本机合成备份用 `BLOGSITE_TEST_RESTIC` 指向可信的 restic 程序。可以为 `tests/quartz/v2-operator.test.ts` 设置 `BLOGSITE_TEST_ENTRY` 指向隔离安装根下的 `bin/blogsite`。真实浏览器测试遵循[独立授权和监督要求](desktop-acceptance.md)。
+- Mac 安装测试可设 `BLOGSITE_TEST_INSTALL=1`，本机合成备份用 `BLOGSITE_TEST_RESTIC` 指向可信的 restic 程序。可以为 `tests/quartz/v2-operator.test.ts` 设置 `BLOGSITE_TEST_ENTRY` 指向隔离安装根下的 `bin/blogsite`。需要真实浏览器时使用[共享监督器](desktop-acceptance.md)。
 - 选择要验证的 [KnowledgeVault V2 插件](https://github.com/Soce1lo/obsidian-knowledge-vault-v2-plugin/blob/main/docs/acceptance.md) 与 BlogSite 检出，记录两边的提交。在插件目录将 `BLOGSITE_PUBLISHER_CHECKOUT` 指向已准备 Quartz 的 BlogSite 检出绝对路径，再运行 `npm test` 和 `npm run build`。无该变量时联调用例可能跳过。

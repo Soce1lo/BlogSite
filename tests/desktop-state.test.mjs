@@ -4,10 +4,9 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, 
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { claimDesktop, desktopStatus, offlineBrowserEvidence, reconcileDesktop, requireIdleDesktop, withDesktopPush } from "../publisher/v2/desktop-state.mjs";
+import { claimDesktop, desktopStatus, offlineBrowserEvidence, reconcileDesktop, requireIdleDesktop } from "../publisher/v2/desktop-state.mjs";
 
 const unsafe = { code: "DESKTOP_STATE_UNSAFE" };
-const blocked = { code: "DESKTOP_BLOCKED" };
 const busy = { code: "DESKTOP_BUSY" };
 const empty = async () => new Map();
 
@@ -31,7 +30,7 @@ test("离线验收报告绑定本轮进程和退出树，第三方事件或不�
   const lease = await claimDesktop("blogsite", root);
   const table = new Map([[1, { pid: 1, parent: 0, group: 1 }]]);
   const check = () => offlineBrowserEvidence(lease.runId, process.pid, table, root);
-  await assert.rejects(check, busy);
+  await assert.rejects(check, unsafe);
   await lease.launched(rows(1));
   await lease.finish({ reason: "DESKTOP_OK", processes: rows(2), ...success });
   await assert.rejects(check, unsafe);
@@ -48,10 +47,12 @@ test("离线验收报告绑定本轮进程和退出树，第三方事件或不�
     await assert.rejects(check, unsafe);
   }
   table.delete(2);
+  const successor = await claimDesktop("plugin-fixture", root);
   assert.equal((await check()).processes, 2);
+  assert.equal((await desktopStatus(root)).runId, successor.runId);
   await write(name(root, lease, "exit-tree"), { runId: lease.runId, processes: rows(1) });
   await assert.rejects(check, unsafe);
-  assert.equal((await desktopStatus(root)).state, "idle");
+  assert.equal((await desktopStatus(root)).runId, successor.runId);
 });
 
 test("只有记录确实不存在才空闲，其他权限或格式错误都会拦截", async t => {
@@ -62,7 +63,7 @@ test("只有记录确实不存在才空闲，其他权限或格式错误都会�
   for (const value of [null, false, [], {}, { runId: "has-no-owner" }]) {
     await write(lock, value);
     await assert.rejects(desktopStatus(root), unsafe);
-    await assert.rejects(withDesktopPush(() => assert.fail("push must stay blocked"), root), unsafe);
+    await assert.rejects(claimDesktop("blogsite", root), unsafe);
   }
   await rm(lock);
   await symlink(path.join(root, "absent"), lock);
@@ -90,16 +91,12 @@ test("停止时仍在回收就互斥，结束后失败和缺少退出证明只�
   await write(stopFile, original);
   assert.equal((await desktopStatus(root)).state, "active");
   await assert.rejects(claimDesktop("blogsite", root), busy);
-  await assert.rejects(withDesktopPush(() => assert.fail("must stay busy"), root), busy);
   await lease.finish({ reason: "DESKTOP_FATAL", cleaned: false });
   await requireIdleDesktop(root);
   const failure = await read(name(root, lease, "result"));
   assert.equal(failure.reason, "DESKTOP_FATAL");
   assert.equal(failure.cleaned, false);
   assert.deepEqual(await read(stopFile), original);
-  let calls = 0;
-  await withDesktopPush(() => { calls++; }, root);
-  assert.equal(calls, 1);
   const next = await claimDesktop("blogsite", root);
   assert.notEqual(lease.runId, next.runId);
   assert.deepEqual(await read(name(root, lease, "result")), failure);
@@ -211,55 +208,30 @@ test("仍存活的受管成员保持互斥，退出后无须再次确认", async
   assert.deepEqual(await readFile(name(root, lease, "result")), original);
 });
 
-test("push 与两个桌面项目占用同一把锁，完成和普通错误均释放", async t => {
-  const root = await state(t);
-  let started;
-  let continuePush;
-  const entered = new Promise(resolve => { started = resolve; });
-  const finish = new Promise(resolve => { continuePush = resolve; });
-  const pending = withDesktopPush(async () => { started(); return finish; }, root);
-  await entered;
-  for (const project of ["blogsite", "plugin-fixture"]) {
-    await assert.rejects(claimDesktop(project, root), busy);
-  }
-  await assert.rejects(withDesktopPush(() => assert.fail("second push must stay blocked"), root), busy);
-  continuePush("published");
-  assert.equal(await pending, "published");
-  const failure = new Error("synthetic failure");
-  await assert.rejects(withDesktopPush(() => { throw failure; }, root), error => error === failure);
-  assert.deepEqual(await desktopStatus(root), { state: "idle" });
-
-  const desktop = await claimDesktop("plugin-fixture", root);
-  await assert.rejects(withDesktopPush(() => assert.fail("push must stay blocked"), root), busy);
-  const processes = rows(2);
-  await desktop.launched(processes);
-  await desktop.finish({ reason: "DESKTOP_OK", processes, ...success });
-  assert.equal(await withDesktopPush(() => "published", root), "published");
-});
-
-test("push owner 失联保留记录，释放期间发现 owner 改动会失败关闭", async t => {
+test("旧版推送仍在运行不抢占，确认进程已退出后才原样保留指针并允许浏览器核验", async t => {
   const root = await state(t);
   const lock = path.join(root, "active.json");
-  let replacement;
-  await assert.rejects(withDesktopPush(async () => {
-    replacement = { ...await read(lock), pid: 2147483647 };
-    await write(lock, replacement);
-  }, root), unsafe);
-  assert.deepEqual(await read(lock), replacement);
-  assert.equal((await desktopStatus(root)).reason, "DESKTOP_OWNER_LOST");
-  await assert.rejects(withDesktopPush(() => assert.fail("push must stay blocked"), root), blocked);
-  await assert.rejects(claimDesktop("blogsite", root), blocked);
-  await assert.rejects(reconcileDesktop(root, empty), blocked);
+  const prior = { version: 1, project: "push", pid: process.pid, runId: "11111111-2222-3333-4444-555555555555",
+    startedAt: new Date().toISOString() };
+  await write(lock, prior);
+  await assert.rejects(claimDesktop("blogsite", root), busy);
+  await assert.rejects(reconcileDesktop(root, empty), busy);
+  assert.deepEqual(await read(lock), prior);
+  await write(lock, { ...prior, pid: 2147483647 });
+  const pointer = await readFile(lock);
+  await requireIdleDesktop(root);
+  assert.deepEqual(await readFile(lock), pointer);
+  const next = await claimDesktop("blogsite", root);
+  assert.equal((await desktopStatus(root)).runId, next.runId);
+  assert.deepEqual(await readFile(name(root, prior, "inactive")), pointer);
 });
 
-test("同时申请只有一个执行者", async t => {
+test("两个浏览器项目同时申请只有一个执行者", async t => {
   const root = await state(t);
-  const desktopAttempts = Promise.allSettled([
+  const attempts = await Promise.allSettled([
     claimDesktop("blogsite", root),
     claimDesktop("plugin-fixture", root),
   ]);
-  const [pushAttempt] = await Promise.allSettled([withDesktopPush(() => desktopAttempts, root)]);
-  const attempts = [pushAttempt, ...await desktopAttempts];
   assert.equal(attempts.filter(attempt => attempt.status === "fulfilled").length, 1);
 });
 
@@ -318,4 +290,32 @@ test("完整验收区分连接前未观测和服务事件为零，检查阶段�
   await assert.rejects(check(during), unsafe);
   await write(name(root, final, "services"), { ...summary, partial: true });
   await assert.rejects(check(before), unsafe);
+});
+
+test("浏览器占用提示说明当前项目、等待目的和出处，不声明其他宿主的授权状态", async t => {
+  const root = await state(t);
+  const lease = await claimDesktop("plugin-fixture", root);
+  await assert.rejects(claimDesktop("blogsite", root), error => {
+    assert.equal(error.code, "DESKTOP_BUSY");
+    assert.equal(error.runId, lease.runId);
+    assert.match(error.message, /插件截图.*避免抢占.*开发和构建可继续.*docs\/desktop-acceptance.md#查看当前占用/u);
+    return true;
+  });
+  assert.ok(!Object.hasOwn(await desktopStatus(root), "obsidian"));
+});
+
+test("无法核实旧推送持有者时不能把权限错误当成进程退出", async t => {
+  const root = await state(t);
+  const lock = path.join(root, "active.json");
+  const prior = { version: 1, project: "push", pid: 2147483646, runId: "11111111-2222-3333-4444-555555555555",
+    startedAt: new Date().toISOString() };
+  await write(lock, prior);
+  t.mock.method(process, "kill", (pid, signal) => {
+    assert.equal(pid, prior.pid);
+    assert.equal(signal, 0);
+    throw Object.assign(new Error("synthetic"), { code: "EPERM" });
+  });
+  assert.equal((await desktopStatus(root)).state, "blocked");
+  await assert.rejects(claimDesktop("blogsite", root), { code: "DESKTOP_BLOCKED" });
+  assert.deepEqual(await read(lock), prior);
 });

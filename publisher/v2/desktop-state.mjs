@@ -1,4 +1,4 @@
-// One lock per OS account, shared by desktop acceptance and the final push.
+// One Chromium instance per OS account. Recognize old push records without taking them over.
 import { createHash, randomUUID } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, mkdir, open, realpath, rename, unlink } from "node:fs/promises";
@@ -19,9 +19,27 @@ const normalReasons = new Set(["DESKTOP_OK", "DESKTOP_CHECK_FAILED"]);
 const reasonPattern = /^DESKTOP_[A-Z_]{2,42}$/u;
 export const desktopRoot = () => path.join(userInfo().homedir, ".local", "state", "kv2-desktop-acceptance");
 
+export function desktopMessage(code, project) {
+  const guide = " 见 docs/desktop-acceptance.md#查看当前占用。";
+  if (code === "DESKTOP_BUSY") {
+    const owner = project === "plugin-fixture" ? "插件截图" : project === "push" ? "旧版推送" : "浏览器验收";
+    return owner + "正在运行或回收。为避免抢占，等该次结束再验收。开发和构建可继续。" + guide;
+  }
+  if (code === "DESKTOP_BLOCKED") return "无法确认旧版推送进程是否仍在运行。请核对进程权限和原请求，勿删除记录或重推。" + guide;
+  if (code === "DESKTOP_STATE_UNSAFE") return "无法核实当前占用。请检查状态目录权限和进程可见性，避免接管其他会话。" + guide;
+  if (code === "DESKTOP_RESOURCE_LIMIT") return "本次浏览器验收达到资源上限。请减少同时打开的页面后再验收。" + guide;
+  if (code === "DESKTOP_AUTH_WAIT") return "浏览器等待系统授权，本次已停止。请先核对授权来源。" + guide;
+  if (code === "DESKTOP_HOST_PROHIBITED") return "该入口只支持网站和插件的受管 Chromium 验收。" + guide;
+  if (code === "DESKTOP_BROWSER_UNAVAILABLE" || code === "DESKTOP_SANDBOX_FAILED") {
+    return "受管浏览器或沙盒不可用。请检查本机浏览器安装和权限。" + guide;
+  }
+  if (code.includes("TIMEOUT")) return "本次浏览器验收超时。请查看本次结果及回收状态。" + guide;
+  return "本次浏览器验收未完成。请按运行号查看失败阶段及回收结果。" + guide;
+}
+
 export class DesktopStop extends Error {
-  constructor(code, runId) {
-    super(runId ? code + " · " + runId : code);
+  constructor(code, runId, project) {
+    super([code, runId, desktopMessage(code, project)].filter(Boolean).join(" · "));
     this.code = code;
     this.runId = runId;
   }
@@ -232,9 +250,16 @@ async function readStatus(root, snapshot) {
   const state = { runId: owner.runId, project: owner.project, pid: owner.pid };
   const active = { status: { ...state, state: "active" } };
   if (owner.project === "push") {
-    return ownerExited(owner.pid)
-      ? { status: { ...state, state: "blocked", reason: "DESKTOP_OWNER_LOST", cleaned: false } }
-      : active;
+    // A v1.3.6 pointer is not the authority for whether a write took
+    // effect. Only retire the Chromium reservation of a departed owner.
+    // The shared Journal still holds unknown/confirmed writes for verify.
+    try {
+      if (!ownerExited(owner.pid)) return active;
+    } catch {
+      return { status: { ...state, state: "blocked", reason: "DESKTOP_OWNER_LOST", cleaned: false } };
+    }
+    if (await readOwner(files.start)) throw invalid();
+    return { ...idle, stale: owner };
   }
 
   // A stop is written *before* cleanup. The supervisor still owns the
@@ -244,7 +269,7 @@ async function readStatus(root, snapshot) {
     if (owner.pid === process.pid) {
       if (Date.now() - process.uptime() * 1000 <= Date.parse(owner.startedAt) + 1000) return active;
     } else {
-      table = await snapshot();
+      try { table = await snapshot(); } catch { return active; }
       const supervisor = table.get(owner.pid);
       if (!supervisor || !(Date.parse(supervisor.birth) > Date.parse(owner.startedAt))) return active;
     }
@@ -261,7 +286,7 @@ export async function desktopStatus(root = desktopRoot(), snapshot = processSnap
 
 function checkIdle(state) {
   if (state.state !== "idle") {
-    throw new DesktopStop(state.state === "active" ? "DESKTOP_BUSY" : "DESKTOP_BLOCKED", state.runId);
+    throw new DesktopStop(state.state === "active" ? "DESKTOP_BUSY" : "DESKTOP_BLOCKED", state.runId, state.project);
   }
 }
 
@@ -293,7 +318,9 @@ export async function reconcileDesktop(root = desktopRoot(), snapshot = processS
 // Read-only evidence for a specific offline test worker. Use the same owner,
 // tree hashes and release checks as the supervisor, never the latest log by date.
 export async function offlineBrowserEvidence(runs, pid, table, root = desktopRoot()) {
-  await requireIdleDesktop(root);
+  // Another project may already own the next session. Only this worker's
+  // immutable records and its actual remaining processes are relevant here.
+  if (!await stateDirectory(root, false)) throw invalid();
   const ids = Array.isArray(runs) ? runs : [runs];
   if (!positiveInteger(pid) || !table?.size || table.has(pid) || ids.length < 1 || ids.length > 2 ||
       new Set(ids).size !== ids.length || !ids.every(id => matches(validId, id))) throw invalid();
@@ -350,17 +377,6 @@ async function verifyOwner(lock, owner) {
 async function release(lock, owner) {
   await verifyOwner(lock, owner);
   await unlink(lock).catch(() => { throw invalid(); });
-}
-
-export async function withDesktopPush(work, root = desktopRoot(), snapshot = processSnapshot) {
-  if (typeof work !== "function") throw invalid();
-  const { owner, lock } = await acquire("push", root, snapshot);
-  await verifyOwner(lock, owner);
-  try {
-    return await work();
-  } finally {
-    await release(lock, owner);
-  }
 }
 
 export async function claimDesktop(project, root = desktopRoot(), snapshot = processSnapshot) {

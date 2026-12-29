@@ -12,7 +12,7 @@ import { runContextCheck, verifyBrowser } from "../publisher/v2/browser";
 import { analytics, comments, giscusResource, isCounterRead, isDiscussionRead, isGiscusWidget, isPublicGiscusRead,
   matchesWidget } from "../publisher/v2/engagement-reads";
 import { withChromium } from "../publisher/v2/desktop-guard.mjs";
-import { desktopStatus, DesktopStop, requireIdleDesktop } from "../publisher/v2/desktop-state.mjs";
+import { desktopStatus, DesktopStop } from "../publisher/v2/desktop-state.mjs";
 
 const site = new URL(productionTarget.baseUrl);
 const examples = [
@@ -279,7 +279,6 @@ async function checkArticle(context: BrowserContext, page: Page,
 }
 
 async function main() {
-  await requireIdleDesktop();
   if (process.argv[2] === "--counter" && process.argv.length === 4) return inspectCounter(process.argv[3]);
   if (process.argv[2] === "--publisher" && process.argv.length === 4) return publisher(process.argv[3]);
   const slow = process.argv[2] === "--slow-comments" && process.argv.length === 3;

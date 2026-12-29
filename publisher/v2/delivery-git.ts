@@ -8,7 +8,7 @@ import {
   DeliveryError, commitPattern, githubBranch, isRepositoryToken, productionPagesTarget, readArtifact, requireDelivery,
   verifyArtifact,
 } from "./delivery-artifact";
-import { withDesktopPush } from "./desktop-state.mjs";
+import { withFileLock } from "./file-lock.mjs";
 import type { DeliveryInput } from "./ports";
 
 const gitBinary = "/usr/bin/git";
@@ -216,6 +216,15 @@ async function verifyTree(repository: string, commit: string, entries: [string, 
   }
 }
 
+// All installed versions already serialize acceptance and pending pushes in
+// the same site journal. This extra OS lock covers only the final Git write.
+// The fixed delivery directory belongs to that journal, never to a browser.
+export function withTargetWrite<T>(directory: string, repository: string, work: () => Promise<T>) {
+  const target = sha256(JSON.stringify([repository.toLowerCase(), githubBranch]));
+  return withFileLock(path.join(directory, ".write-" + target + ".lock"), work,
+    busy => new DeliveryError(busy ? "TARGET_BUSY" : "DELIVERY_DIRECTORY_INVALID"));
+}
+
 export class GitDelivery {
   constructor(private readonly directory: string, private readonly remote: Remote) {}
 
@@ -329,10 +338,7 @@ export class GitDelivery {
           // Only an observed branch head resolves a lost acknowledgment.
         }
       };
-      // Claim after remote checks and atomically exclude any concurrent
-      // browser launch through the last write. Local fixtures never touch
-      // the account-wide record.
-      if (this.remote.protocol === "https") await withDesktopPush(send);
+      if (this.remote.protocol === "https") await withTargetWrite(this.directory, this.remote.repository, send);
       else await send();
       const observed = await this.head().catch(() => null);
       requireDelivery(observed === commit, "DELIVERY_PUSH_UNKNOWN");

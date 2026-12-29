@@ -8,7 +8,7 @@ import path from "node:path";
 import test from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { hostDiagnostics, supervise, withChromium } from "../publisher/v2/desktop-guard.mjs";
-import { claimDesktop, desktopStatus, requireIdleDesktop, withDesktopPush } from "../publisher/v2/desktop-state.mjs";
+import { claimDesktop, desktopStatus, requireIdleDesktop } from "../publisher/v2/desktop-state.mjs";
 import { processTree, processSnapshot } from "../publisher/v2/desktop-processes.mjs";
 
 async function state(t) {
@@ -581,9 +581,6 @@ test("连续断管最多两次，第二次仍失败就抛出，独立任务可�
   }, { testRoot: root }), error => error.code === "DESKTOP_CONNECTION_LOST" && error.runId === ids[1]);
   assert.equal(ids.length, 2);
   assert.ok((await results(root)).every(record => record.reason === "DESKTOP_CONNECTION_LOST"));
-  let writes = 0;
-  await assert.rejects(withDesktopPush(() => { writes++; throw Error("write failed"); }, root), /write failed/u);
-  assert.equal(writes, 1);
   assert.equal(await supervise("blogsite", scenario().driver, async () => 123, { testRoot: root }), 123);
 });
 
@@ -722,9 +719,6 @@ test("短名父进程的独立组后代尚存时不重试、不抢占、不向�
   assert.deepEqual(f.sent, []);
   assert.equal((await desktopStatus(root, f.driver.snapshot)).state, "active");
   await assert.rejects(claimDesktop("blogsite", root, f.driver.snapshot), { code: "DESKTOP_BUSY" });
-  let writes = 0;
-  await assert.rejects(withDesktopPush(() => { writes++; }, root, f.driver.snapshot), { code: "DESKTOP_BUSY" });
-  assert.equal(writes, 0);
   f.table.delete(orphan.pid);
   nested.parent = 1;
   await assert.rejects(claimDesktop("blogsite", root, f.driver.snapshot), { code: "DESKTOP_BUSY" });

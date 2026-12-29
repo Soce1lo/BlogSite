@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import { cp, mkdtemp, rename, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -18,6 +19,7 @@ import { authorizeWriter, maintenance, validateMaintenanceTarget } from "../publ
 import { lockedBackup } from "../publisher/v2/backup-lock";
 import type { Home } from "../publisher/v2/runtime";
 import { productionTarget } from "../publisher/site/engagement";
+import { failureMessage, jobMessage } from "../publisher/v2/guidance";
 
 test("同一真实仓库只允许一个活动任务库，不能用 --home 绕过未知任务", () => {
   const old = process.env.HOME;
@@ -387,4 +389,78 @@ test("未配置和暂停备份均不可创建远程传输，新站点不得凭�
   const pending = job();
   assert.equal(journal.accept(pending, expires()).job.view.backup.ecs, "pending");
   await assert.rejects(journal.setBackupEnabled(false, async () => {}), { code: "TARGET_BUSY" });
+});
+
+test("同站新旧程序连接共享受理和推送占用，未知结果不重复写入", async t => {
+  const { first, other } = await sharedJournals(t);
+  const accepted = job();
+  first.accept(accepted, expires());
+  const current = first.claim(accepted.view.requestId, "release");
+  const pending = job();
+  const fields = { planId: pending.view.planId, intent: "content" };
+  other.add({ plan: { ...fields, inputDigest: digest(fields) } } as Parameters<Journal["add"]>[0]);
+  for (const state of ["preparing", "pushing"] as const) {
+    current.view.stage = state;
+    if (state === "pushing") {
+      current.commit = next;
+      current.view.pushState = "unknown";
+      current.view.outcome = "needsAttention";
+      current.view.allowedActions = ["status", "verify"];
+      delete current.worker;
+    }
+    first.update(current, true);
+    assert.throws(() => other.accept(pending, expires()), { code: "TARGET_BUSY" });
+    assert.equal(other.accept(accepted, expires()).fresh, false);
+    assert.throws(() => other.claim(accepted.view.requestId, "release"),
+      { code: state === "preparing" ? "TARGET_BUSY" : "PLAN_ALREADY_ACCEPTED" });
+    assert.equal(other.held()?.view.requestId, accepted.view.requestId);
+  }
+});
+
+test("用户说明区分写入中、未知、已推待查、未推送与备份失败，未知错误不回显私人输入", () => {
+  const view = job().view;
+  const status = () => jobMessage(view) ?? "";
+  assert.match(status(), /已受理.*原请求.*docs\/publisher-v2.md#发布等待与处理/u);
+  Object.assign(view, { stage: "pushing", pushState: "unknown" });
+  assert.match(status(), /正在写入远端/u);
+  view.outcome = "needsAttention";
+  assert.match(status(), /结果未知.*候选提交.*不要换号重发/u);
+  Object.assign(view, { stage: "verifying", pushState: "confirmed", allowedActions: ["status", "verify"],
+    problem: { code: "DESKTOP_BUSY" } });
+  assert.match(status(), /已确认推送.*浏览器验收.*继续核验原任务/u);
+  Object.assign(view, { pushState: "notApplied", outcome: "failed", problem: { code: "INTERRUPTED_BEFORE_PUSH" } });
+  assert.match(status(), /未写入远端/u);
+  Object.assign(view, { onlineVerified: true, outcome: "completed", backup: { local: "saved", ecs: "failed" } });
+  assert.match(status(), /已核验.*仅补传/u);
+  view.backup.ecs = "notConfigured";
+  delete view.problem;
+  assert.equal(status(), "");
+  for (const code of ["TARGET_BUSY", "BUILD_BUSY", "MAINTENANCE_BUSY", "BACKUP_BUSY",
+    "DELIVERY_PUSH_UNKNOWN", "PAGES_DEPLOYMENT_TIMEOUT", "SITE_UPDATE_REQUIRED"]) {
+    assert.match(failureMessage(code), /docs\/publisher-v2.md#发布等待与处理/u);
+  }
+  assert.doesNotMatch(failureMessage("synthetic-private-note"), /synthetic-private-note/u);
+});
+
+test("CLI 查看原任务只在 stderr 给出等待原因和操作，stdout 仍是单行 JSON，状态查询不改修订", async t => {
+  const dir = await mkdtemp(path.join(tmpdir(), "blogsite-test-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const journal = seeded(path.join(dir, "publisher.sqlite"));
+  const original = job();
+  journal.accept(original, expires());
+  original.commit = next;
+  Object.assign(original.view, { stage: "pushing", outcome: "needsAttention", pushState: "unknown",
+    allowedActions: ["status", "verify"], problem: { code: "DELIVERY_PUSH_UNKNOWN" } });
+  journal.update(original, true);
+  journal.close();
+  const read = spawnSync(process.execPath, ["--import", "tsx", "publisher/cli.ts", "v2", "status",
+    "--home", dir, "--request-id", original.view.requestId], { encoding: "utf8", timeout: 8000 });
+  assert.equal(read.status, 0, read.stderr);
+  assert.match(read.stdout, /^[^\n]+\n$/u);
+  const status = JSON.parse(read.stdout);
+  assert.equal(status.pushState, "unknown");
+  assert.equal(status.revision, original.view.revision);
+  assert.deepEqual(status.problem, { code: "DELIVERY_PUSH_UNKNOWN" });
+  assert.match(read.stderr, /推送结果未知.*候选提交.*发布等待与处理/u);
+  assert.ok(!read.stderr.includes(dir) && !read.stderr.includes(original.view.requestId));
 });

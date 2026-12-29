@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import childProcess, { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -9,7 +9,8 @@ import { inventory } from "../publisher/files";
 import type { Snapshot, Target } from "../publisher/protocol";
 import { createDelivery, createGitHubDeliveryPort, createPublicReader, createRehearsalDelivery } from "../publisher/v2/delivery";
 import { GitHubPages } from "../publisher/v2/pages";
-import { GitDelivery, deliveryDirectory, productionRemote, rehearsalRemote } from "../publisher/v2/delivery-git";
+import { GitDelivery, deliveryDirectory, productionRemote, rehearsalRemote, withTargetWrite } from "../publisher/v2/delivery-git";
+import { desktopStatus, requireIdleDesktop } from "../publisher/v2/desktop-state.mjs";
 import type { DeliveryInput } from "../publisher/v2/ports";
 import { productionTarget } from "../publisher/site/engagement";
 
@@ -351,22 +352,71 @@ test("Pages 遵守限流响应，超出轮询窗口时保留率限失败", async
   assert.deepEqual(blocked.waits, []);
 });
 
-test("活动任务或未决推送先于 Pages 检查，不能并发准备或推送新提交", async t => {
+test("无关插件验收期间仍可读、准备和写入，只有实际浏览器核验需要等待", async t => {
   const f = await fixture(t);
-  let calls = 0;
-  const unexpected = async () => { calls++; throw Error("unexpected external work"); };
-  const git = { prepare: unexpected, push: unexpected, checkWriter: unexpected } as unknown as GitDelivery;
-  const pages = { verifyConfiguration: unexpected, checkWriter: unexpected } as unknown as GitHubPages;
-  const port = createGitHubDeliveryPort(rehearsal, git, pages, false, {
-    idle: async () => { throw Object.assign(Error(), { code: "DESKTOP_BLOCKED" }); },
-    online: unexpected, browser: unexpected,
+  const ui = await realpath(await mkdtemp(path.join(f.dir, "ui-")));
+  const owner = { version: 1, runId: "11111111-2222-3333-4444-555555555555", project: "plugin-fixture",
+    pid: process.pid, startedAt: new Date().toISOString() };
+  await writeFile(path.join(ui, "active.json"), JSON.stringify(owner), { mode: 0o600 });
+  const calls: string[] = [];
+  const git = {
+    head: async () => commit,
+    prepare: async () => { calls.push("prepare"); return commit; },
+    push: async () => withTargetWrite(f.dir, "example/demo.git", async () => { calls.push("write"); }),
+    checkWriter: async () => { calls.push("permission"); },
+    verify: async () => { calls.push("read-git"); return []; },
+  } as unknown as GitDelivery;
+  const pages = {
+    checkWriter: async () => {}, verifyConfiguration: async () => {},
+    deployment: async () => { calls.push("read-pages"); return { id: 1, runId: 2, commit, status: "success" }; },
+  } as unknown as GitHubPages;
+  const checks = {
+    idle: () => requireIdleDesktop(ui), // A premature check would fail the test.
+    online: async () => { calls.push("read-http"); return []; },
+    browser: async () => { calls.push("browser"); await requireIdleDesktop(ui); return []; },
+  };
+  const port = createGitHubDeliveryPort(rehearsal, git, pages, false, checks);
+  assert.equal(await port.head(), commit);
+  await port.checkWriter!(f.parent);
+  assert.equal(await port.prepare(f.input), commit);
+  await port.push(commit, f.parent);
+  assert.deepEqual(calls, ["permission", "prepare", "write"]);
+  await assert.rejects(port.verify(commit, f.input, () => {}), { code: "DESKTOP_BUSY" });
+  assert.deepEqual(calls, ["permission", "prepare", "write", "read-git", "read-pages", "read-http", "browser"]);
+  assert.equal((await desktopStatus(ui)).state, "active");
+  assert.deepEqual(JSON.parse(await readFile(path.join(ui, "active.json"), "utf8")), owner);
+});
+
+test("写互斥限定同一仓库和分支，另一个目标独立，失败不重放，进程退出归还", async t => {
+  const dir = await realpath(await mkdtemp(path.join(tmpdir(), "blogsite-target-write-")));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const target = "example/demo.git";
+  const child = (interrupt: boolean) => spawnSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", `
+    import { withTargetWrite } from "./publisher/v2/delivery-git.ts";
+    try {
+      await withTargetWrite(process.argv[1], "Example/Demo.git", async () => {
+        if (process.argv[2] === "interrupt") process.exit(0);
+        process.stdout.write("entered");
+      });
+    } catch (error) { process.stdout.write(error.code); }
+  `, dir, interrupt ? "interrupt" : "contend"], { encoding: "utf8", timeout: 8000 });
+  let writes = 0;
+  await withTargetWrite(dir, target, async () => {
+    writes++;
+    await assert.rejects(withTargetWrite(dir, target.toUpperCase(), async () => { writes++; }), { code: "TARGET_BUSY" });
+    const blocked = child(false);
+    assert.equal(blocked.status, 0, blocked.stderr);
+    assert.equal(blocked.stdout, "TARGET_BUSY");
+    assert.equal(await withTargetWrite(dir, "example/other.git", async () => "ok"), "ok");
+    assert.deepEqual(await desktopStatus(dir), { state: "idle" });
   });
-  const blocked = { code: "DESKTOP_BLOCKED" };
-  await assert.rejects(port.checkWriter!(commit), blocked);
-  await assert.rejects(port.prepare(f.input), blocked);
-  await assert.rejects(port.push(commit, f.parent), blocked);
-  await assert.rejects(port.verify(commit, f.input, () => { calls++; }), blocked);
-  assert.equal(calls, 0);
+  assert.equal(writes, 1);
+  await assert.rejects(withTargetWrite(dir, target, async () => { writes++; throw Error("failed write"); }), /failed write/u);
+  assert.equal(writes, 2);
+  const interrupted = child(true);
+  assert.equal(interrupted.status, 0, interrupted.stderr);
+  assert.equal(interrupted.stdout, "");
+  assert.equal(await withTargetWrite(dir, target, async () => "next"), "next");
 });
 
 test("总时限到达时不得先结束任务，监督器完成清理前不释放核验", async t => {
@@ -382,7 +432,6 @@ test("总时限到达时不得先结束任务，监督器完成清理前不释�
     verifyConfiguration: async () => { log.push("unexpected"); },
   } as unknown as GitHubPages;
   const port = createGitHubDeliveryPort(rehearsal, git, pages, false, {
-    idle: async () => {},
     online: async () => { t.mock.timers.tick(20 * 60_000 - 1); return []; },
     browser: async (_, { signal } = {}) => {
       assert.ok(signal && !signal.aborted);

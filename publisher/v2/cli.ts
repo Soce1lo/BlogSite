@@ -15,7 +15,8 @@ import { startChild, stopPreview, worker, type Work } from "./process";
 import { boundHome, defaultHome, openHome, requireTargetHome, runtime, type Home } from "./runtime";
 import { productionTarget } from "../site/engagement";
 import { capabilities, directoryFrame, encodeResponse, limits, parseRequest, publisherVersion, readFrame, type Frame } from "./wire";
-import type { Confirmation } from "./ports";
+import type { Confirmation, JobView } from "./ports";
+import { failureMessage, jobMessage } from "./guidance";
 import { githubTarget, isRepositoryToken } from "./delivery-artifact";
 
 type Options = Record<string, string | undefined>;
@@ -24,28 +25,6 @@ const fields = [
   "request-id", "input-digest", "package", "intent", "confirmation", "confirm", "release", "client-id", "page",
   "from", "digest", "out", "config", "important", "site", "repository", "base-url", "parent", "candidate",
 ];
-const messages: Record<string, string> = {
-  UNAUTHORIZED: "请先将本机客户端绑定至指定站点。",
-  TARGET_MISMATCH: "本机配置与当前目标不一致，请检查绑定。",
-  REQUEST_CONFLICT: "请求编号已被其他确认使用。",
-  PLAN_ALREADY_ACCEPTED: "该计划已受理，请按原请求查询。",
-  REQUEST_NOT_FOUND: "未找到原请求。请核对工作区和交付记录，禁止自动重发。",
-  TARGET_BUSY: "已有任务仍在处理或待核验，请先查看该任务。",
-  PREVIEW_REQUIRED: "请核对同一计划的冻结预览和产物摘要。",
-  SITE_UPDATE_REQUIRED: "构建程序已改变，请先单独审阅站点更新。",
-  REVIEW_REQUIRED: "请逐项确认全部待核对变化及撤稿。",
-  NO_ARTIFACT_CHANGE: "访客网站没有变化，未产生新提交。",
-  NO_PUBLIC_CHANGE: "没有待发布的公开变化。",
-  CONFIRMATION_EXPIRED: "确认已失效，请重新核对本批。",
-  DELIVERY_DISABLED: "仅可预演，尚未启用正式交付。",
-  BACKUP_CONFIG: "尚未配置可用的独立备份仓库。",
-  BACKUP_DISABLED: "当前只保留本机快照，异地备份已停用。",
-  BACKUP_NOT_ALLOWED: "此发布版本未授权异地补传。",
-  BACKUP_BUSY: "仍有备份传输待核对，请先查询原任务。",
-  BACKUP_CONFLICT: "备份策略、仓库或请求不匹配。",
-  WORKER_INTERRUPTED: "未收到进程的完整响应。请按原请求查证。",
-  MAINTENANCE_BUSY: "本站正在修改配置或核对写入身份，请稍后重试。",
-};
 
 function needed(values: Options, name: string) {
   const value = values[name];
@@ -323,11 +302,14 @@ export async function runCLI(command: string, args: string[]) {
     const mode = home.journal.site()?.mode;
     const reply = { protocolVersion: 2, operation, ok: true,
       ...(mode === "rehearsal" ? { rehearsal: true } : {}), ...result };
+    if (command === "v2" && "stage" in result && "pushState" in result) {
+      const hint = jobMessage(result as JobView);
+      if (hint) console.error(hint);
+    }
     console.log(frame ? encodeResponse(reply) : JSON.stringify(reply));
   } catch (error) {
     const code = error instanceof TypeError ? "INVALID_REQUEST" : safeCode(error);
-    const message = error instanceof PublishingError ? error.message :
-      messages[code] ?? "操作未完成，请核对目标、任务及可恢复状态。";
+    const message = failureMessage(code);
     const routes = error instanceof PublishingError ? error.routes : [];
     const known = ["rpc", "v2", ...capabilities, "pair", "init", "credential", "enable", "disable", "backup", "restore"];
     console.log(JSON.stringify({ protocolVersion: 2, operation: known.includes(operation) ? operation : "invalid",
