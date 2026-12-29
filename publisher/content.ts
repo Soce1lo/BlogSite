@@ -70,8 +70,13 @@ export function checkMarkdown(text: string, base?: URL) {
         "UNSAFE_INPUT",
       );
     }
-    if (["codeFenced", "codeIndented", "codeText"].includes(token.type)) {
+    // URL parameters may contain encoded arrays such as [[1,2]]. Keep URL
+    // scheme/path validation separate from checking author-visible prose.
+    const destination = ["resourceDestination", "definitionDestination", "autolinkProtocol",
+      "literalAutolinkHttp", "literalAutolinkWww"].includes(kind);
+    if (destination || ["codeFenced", "codeIndented", "codeText"].includes(token.type)) {
       checkProse(text.slice(cursor, token.start.offset));
+      if (destination) ensure(!/\[\[|<%/u.test(context.sliceSerialize(token)), "UNSAFE_INPUT");
       cursor = token.end.offset;
     }
   }

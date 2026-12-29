@@ -227,3 +227,21 @@ test("构建依据包含站点脚本、Markdown 解析器、公开资格规则�
     assert.ok(inputs.includes(name), name);
   assert.ok(inputs.every((name) => !path.isAbsolute(name) && !name.startsWith("../")));
 });
+
+test("旧版公开外链的编码数组允许保留，正文或链接标签里的编码双链仍会被拦截", async t => {
+  const f = await fixture(t);
+  const base = await loadBundle(f.source.dir);
+  const url = "https://example.org/chart?data=%5B%5B1%2C2%5D%5D";
+  const page = base.snapshot.pages[0];
+  const seeding = [`[图](${url})`, `[引用图][chart]\n\n[chart]: ${url}`, `<${url}>`, url].join("\n\n");
+  await writeFile(path.join(f.source.dir, page.markdownRef), seeding);
+  page.markdownSha256 = hash(seeding);
+  await writeFile(path.join(f.source.dir, "snapshot.json"), JSON.stringify(base.snapshot));
+  const loaded = await loadBundle(f.source.dir);
+  assert.deepEqual(loaded.snapshot.pages[0], page);
+  assert.equal((await merge(loaded, f.handoff)).effects.updated.length, 1);
+  for (const text of ["%5B%5Bprivate%5D%5D", "[%5B%5Bprivate%5D%5D](" + url + ")",
+    "[图](https://example.org/index?src=%2FUsers%2Fsynthetic%2Fnote.md)"]) {
+    assert.throws(() => checkMarkdown(text), { code: "UNSAFE_INPUT" });
+  }
+});
