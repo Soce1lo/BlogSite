@@ -26,7 +26,7 @@ pnpm dev
 
 ## 验证
 
-已安装依赖的 macOS 可用一条命令完成常规和 Quartz 测试。
+日常开发按[改动范围](docs/codex-maintenance-guide.md#按修改范围验证)选择合成测试。需要在 macOS 核对离线安装、进程回收和浏览器时，运行完整验收。
 
 ```sh
 pnpm test:full
@@ -53,4 +53,3 @@ pnpm exec tsc --noEmit
 
 - [Quartz 切换](docs/adr/0002-quartz-pages.md) · [按次交付](docs/adr/0003-publisher-v2.md) · [凭据升级](docs/adr/0004-private-credentials-and-desktop-checks.md) · [本机快照](docs/adr/0005-local-snapshots.md) · [来源同步退役](docs/adr/0006-retire-vault-sync.md)
 - [维护指南](docs/codex-maintenance-guide.md) · [术语表](GLOSSARY.md) · [微光集 ECS 存档](deploy/microlight/README.md)
-- 以下[需求](BlogSite%20V1%20计划要求.md)、[第一阶段](docs/phase-1-execution-report.md)、[第二阶段](docs/phase-2-execution-report.md)和[第三阶段](docs/phase-3-execution-report.md)只记录历史，不能作为操作指南。

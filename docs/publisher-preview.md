@@ -38,8 +38,6 @@ publisher_cli preview --state "$work/demo" --plan "$plan_id" --input-digest "$in
 
 ## 核对仓库中的公开副本
 
-可对照[桌面首页](screenshots/quartz-home.png)、[文章与反链](screenshots/quartz-reading.png)、[手机正文目录](screenshots/quartz-mobile-toc.png)和[手机深色阅读](screenshots/quartz-mobile-dark.png)。
-
 在同一终端使用另一个新目录。`adopt` 仅从本仓库现有的三个公开集合和已引用图片提取允许的字段，包含未列出详情。它不读取旧同步报告的私人来源信息，不尝试将网页重新绑定到个人笔记。请从已审核的 BlogSite 版本运行，未提交的公开副本修改也会参与本机预演。
 
 ```sh
