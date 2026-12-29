@@ -8,14 +8,18 @@ import { ensure, sha256, type Asset, type Page } from "./protocol";
 const privateMarker = /kv2-private|sourceVaultPath|(?:file|obsidian):\/\//iu;
 // A CJK punctuation mark or a Markdown backtick also separates a path from surrounding prose.
 // A /users/ segment in an ordinary URL or a relative documentation path is not an absolute path.
-const localPath = /(?<![a-z0-9_./-])(?:[a-z]:[\\/](?!\/)|\/(?:users|home|private|volumes|tmp)\/)/iu;
+const localPath = /(?<![a-z0-9_./-])(?:~[\\/]|[a-z]:[\\/](?!\/)|\/(?:users|home|private|volumes|tmp)\/)/iu;
 const privatePath =
   /(?<![a-z0-9_-])(?:90-support[\\/]sites(?:[\\/]|$)|(?:\.obsidian|private|knowledgevault)[\\/]|01-daily[\\/](?=[^\s`]))/iu;
 
-export function publicText(value: string) {
-  const readable = decodeString(value).replace(/%([0-9a-f]{2})/giu, (_, hex) =>
+function readableText(value: string) {
+  return decodeString(value).replace(/%([0-9a-f]{2})/giu, (_, hex) =>
     String.fromCharCode(parseInt(hex, 16)),
   );
+}
+
+export function publicText(value: string) {
+  const readable = readableText(value);
   ensure(
     !privateMarker.test(readable) &&
       !localPath.test(readable) &&
@@ -23,6 +27,7 @@ export function publicText(value: string) {
       !value.includes("\0"),
     "UNSAFE_INPUT",
   );
+  return readable;
 }
 
 function checkExternal(value: string, base: URL) {
@@ -45,6 +50,10 @@ export function checkMarkdown(text: string, base?: URL) {
       .document()
       .write(preprocess()(text, undefined, true)),
   );
+  const checkProse = (value: string) => {
+    ensure(!/\[\[|<%/u.test(value), "UNSAFE_INPUT");
+    if (/[&%\\]/u.test(value)) ensure(!/\[\[/u.test(readableText(value)), "UNSAFE_INPUT");
+  };
   let cursor = 0;
   for (const [event, token, context] of tokens) {
     if (event !== "enter") continue;
@@ -62,11 +71,11 @@ export function checkMarkdown(text: string, base?: URL) {
       );
     }
     if (["codeFenced", "codeIndented", "codeText"].includes(token.type)) {
-      ensure(!/\[\[|<%/u.test(text.slice(cursor, token.start.offset)), "UNSAFE_INPUT");
+      checkProse(text.slice(cursor, token.start.offset));
       cursor = token.end.offset;
     }
   }
-  ensure(!/\[\[|<%/u.test(text.slice(cursor)), "UNSAFE_INPUT");
+  checkProse(text.slice(cursor));
 }
 
 export const media: Record<string, string> = {
@@ -149,8 +158,8 @@ export function inspectMetadata(page: Page) {
     page.series,
   ]) {
     if (item !== undefined) {
-      publicText(item);
-      ensure(item.trim() && !/\[\[|[<>]/u.test(item), "UNSAFE_INPUT");
+      const readable = publicText(item);
+      ensure(item.trim() && !/\[\[/u.test(readable) && !/[<>]/u.test(item), "UNSAFE_INPUT");
     }
   }
   ensure(page.visibility === "public" || !page.showInDirectory, "INVALID_REQUEST");

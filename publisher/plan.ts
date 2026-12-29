@@ -25,6 +25,12 @@ async function replacement(
   const { operation, previousPermalink, markdownRef, markdown, aliases, ...fields } = change;
   const route = fields.permalink;
   ensure(!old || old.firstPublished === fields.firstPublished, "SOURCE_CHANGED", [route]);
+  // Old exports materialized an empty list. Keep the baseline representation
+  // when both sides mean “no public tags”, without inheriting a nonempty list.
+  if (old && !old.tags?.length && !fields.tags?.length) {
+    if (old.tags) fields.tags = [];
+    else delete fields.tags;
+  }
   // The old routes are append-only, including when an older client sends aliases: [].
   const history = new Set([...(old?.aliases ?? []), ...(aliases ?? [])]);
   if (old && old.permalink !== route) history.add(old.permalink);
@@ -170,8 +176,11 @@ export async function merge(base: Bundle, dir?: string) {
     reviewRequired.push(...assetChanges(old?.assets ?? [], page.assets, route));
     if (!old || effects.updated.includes(route)) {
       effects.details.push({ before: old ? pageInfo(old) : null, after: pageInfo(page) });
+      pages.set(route, page);
+    } else {
+      // Repackaging an unchanged page must not replace its stored file references.
+      pages.set(route, old);
     }
-    pages.set(route, page);
   }
 
   const next = [...pages.values()].sort((a, b) => a.permalink.localeCompare(b.permalink, "en"));

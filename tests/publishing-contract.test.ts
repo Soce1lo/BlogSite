@@ -48,6 +48,16 @@ test("v2 不把设备凭据写入交接包，拒绝越界字段、旧协议和�
   ] }, { changes: [{ ...fixture.changes[0], pageId: "private" }] }]) {
     assert.equal(request({ ...fixture, auth, ...invalid }), false);
   }
+  const [page] = fixture.changes;
+  const withPage = (values: object) => request({ ...fixture, auth, changes: [{ ...page, ...values }] });
+  assert.ok(withPage({ tags: ["纸艺", "Light"], description: "只交接这一段" }));
+  assert.ok(withPage({ tags: [] }));
+  const { tags: _tags, ...withoutTags } = page;
+  assert.ok(request({ ...fixture, auth, changes: [withoutTags] }));
+  for (const extra of [{ created: "2026-01-01" }, { sourceVaultPath: "local.md" }, { privateTags: ["本地"] },
+    { tags: "纸艺" }, { description: null }, { aliases: ["笔记别名"] }]) {
+    assert.equal(withPage(extra), false);
+  }
   const confirmation = {
     protocolVersion: 2, operation: "release", auth, siteId: "demo", requestId: "req-43",
     baseRelease: "a".repeat(40), planId: "p-" + "1".repeat(36), target: (await json("v1/examples/r42/snapshot")).target,
