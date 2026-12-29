@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { constants, createWriteStream } from "node:fs";
-import { access, mkdir, mkdtemp, readFile, readdir, realpath, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { run } from "node:test";
@@ -9,7 +9,7 @@ import { tap } from "node:test/reporters";
 import { fileURLToPath } from "node:url";
 import quartz from "../publisher/quartz-version.json" with { type: "json" };
 import { browserExecutable } from "../publisher/v2/desktop-pipe.mjs";
-import { desktopRoot, DesktopStop, offlineBrowserEvidence, requireIdleDesktop } from "../publisher/v2/desktop-state.mjs";
+import { DesktopStop, offlineBrowserEvidence, requireIdleDesktop } from "../publisher/v2/desktop-state.mjs";
 import { processSnapshot } from "../publisher/v2/desktop-processes.mjs";
 import { nodeVersion } from "../publisher/v2/install-integrity.mjs";
 import { collectResults, markdown, testFiles } from "./full-test-report.mjs";
@@ -25,26 +25,6 @@ Object.assign(process.env, {
   BLOGSITE_TEST_INSTALL: "1", BLOGSITE_TEST_BROWSER: "1", BLOGSITE_TEST_PROCESS_TREE: "1",
   BLOGSITE_TEST_RESTIC: process.env.BLOGSITE_TEST_RESTIC || "restic",
 });
-
-async function checkpoint() {
-  await requireIdleDesktop();
-  const names = new Set(await readdir(desktopRoot()).catch(error => {
-    if (error.code === "ENOENT") return [];
-    throw error;
-  }));
-  const starts = new Set();
-  for (const name of names) {
-    if (name.endsWith(".start.json")) {
-      const id = name.slice(0, -".start.json".length);
-      if (!names.has(id + ".result.json")) throw new DesktopStop("DESKTOP_REVIEW_REQUIRED", id);
-      starts.add(id);
-    }
-    if (name.endsWith(".stop.json") && !names.has(name.replace(".stop.json", ".archived.json"))) {
-      throw new DesktopStop("DESKTOP_REVIEW_REQUIRED", name.slice(0, -".stop.json".length));
-    }
-  }
-  return starts;
-}
 
 function revision() {
   const git = (...args) => execFileSync("git", ["--no-optional-locks", ...args], { encoding: "utf8", stdio: "pipe" }).trim();
@@ -78,7 +58,7 @@ async function main() {
     step = "需要 macOS arm64 或 x64 及 Node " + nodeVersion;
     if (process.platform !== "darwin" || !["arm64", "x64"].includes(process.arch) || process.versions.node !== nodeVersion) throw new Error();
     step = "检查受管桌面状态与进程采样权限";
-    const before = await checkpoint();
+    await requireIdleDesktop();
     await processSnapshot();
     step = "需要系统 Google Chrome";
     await access(browserExecutable, constants.X_OK);
@@ -108,9 +88,10 @@ async function main() {
     const { owner, ...result } = results.finish();
     Object.assign(report, result);
     step = "核对本轮浏览器归属、第三方事件和完整退出";
-    const created = [...await checkpoint()].filter(id => !before.has(id));
-    if (created.length !== 1 || !owner) throw new Error();
-    report.desktop = await offlineBrowserEvidence(created[0], owner, await processSnapshot());
+    if (!owner || !result.browserRuns.length) throw new Error();
+    const evidence = await offlineBrowserEvidence(result.browserRuns, owner, await processSnapshot());
+    if ((evidence.previous ?? evidence).startedAt < startedAt) throw new Error();
+    report.desktop = evidence;
     step = "复核执行期间的代码版本和测试清单";
     const after = revision();
     if (report.git.head !== after.head || report.git.dirty !== after.dirty ||

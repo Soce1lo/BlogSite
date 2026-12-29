@@ -143,7 +143,7 @@ async function review(preview: Awaited<ReturnType<typeof buildPreview>>, extra?:
   const routes = [...cases].map(([name, route]) => ({ name, pathname: reviewPath(route, base, sitemap) }));
   const parent = path.join(root, "output/playwright");
   await mkdir(parent, { recursive: true });
-  const folder = await mkdtemp(path.join(parent, "design-"));
+  let folder = await mkdtemp(path.join(parent, "design-"));
   const { server, response } = await serve(preview);
   const origin = new URL(response.previewUrl).origin;
   const samples: Array<{ name: string; pathname: string; screenshot?: string; issues: string[];
@@ -156,11 +156,26 @@ async function review(preview: Awaited<ReturnType<typeof buildPreview>>, extra?:
     checkpoints.push({ stage, at: new Date().toISOString() });
   };
   let runId = "", stage = "启动", completed = false;
+  const report = async (passed: boolean) => {
+    const data = { runId, completed, automatedChecksPassed: passed, artifactDigest: preview.result.artifactDigest,
+      screens, failures: [...failures], samples, interactions, checkpoints };
+    await writeFile(path.join(folder, "report.json"), JSON.stringify(data, null, 2) + "\n");
+  };
   try {
-    await withChromium(chromium, "blogsite", async (browser, watch) => {
+    await withChromium(chromium, "blogsite", async (browser, watch, info) => {
       const status = await desktopStatus();
-      if (status.state !== "active" || status.pid !== process.pid) throw new DesktopStop("DESKTOP_OWNER_LOST");
-      runId = status.runId;
+      if (status.state !== "active" || status.pid !== process.pid || status.runId !== info.runId) {
+        throw new DesktopStop("DESKTOP_OWNER_LOST");
+      }
+      if (runId) {
+        // Keep the first screenshots and any failed checks. A fresh attempt
+        // must not silently replace a bad layout or append to a partial set.
+        for (const item of interactions) if (!item.passed) failures.add(item.name);
+        await report(false);
+        folder = await mkdtemp(path.join(parent, "design-"));
+        samples.length = interactions.length = checkpoints.length = 0;
+      }
+      runId = info.runId;
       console.log("视觉验收", runId, path.relative(root, folder));
       const context = await browser.newContext({
         serviceWorkers: "block", colorScheme: "light", reducedMotion: "reduce", deviceScaleFactor: 1,
@@ -181,9 +196,13 @@ async function review(preview: Awaited<ReturnType<typeof buildPreview>>, extra?:
       const sample = async (id: string, capture = true) => {
         const geometry = await measure(page);
         const issues = layoutIssues(geometry);
-        const screenshot = capture || issues.length ? id + ".png" : undefined;
-        if (screenshot) await page.screenshot({ path: path.join(folder, screenshot), animations: "disabled" });
-        samples.push({ name: id, pathname: new URL(page.url()).pathname, screenshot, geometry, issues });
+        const entry: (typeof samples)[number] = { name: id, pathname: new URL(page.url()).pathname, geometry, issues };
+        samples.push(entry);
+        if (issues.length) failures.add(id + " 布局检查失败");
+        if (capture || issues.length) {
+          await page.screenshot({ path: path.join(folder, id + ".png"), animations: "disabled" });
+          entry.screenshot = id + ".png";
+        }
       };
       for (const { name, pathname } of routes) {
         stage = name;
@@ -323,9 +342,7 @@ async function review(preview: Awaited<ReturnType<typeof buildPreview>>, extra?:
   } finally {
     await new Promise<void>(resolve => server.close(() => resolve()));
     const passed = completed && !failures.size && samples.every(item => !item.issues.length);
-    const report = { runId, completed, automatedChecksPassed: passed, artifactDigest: preview.result.artifactDigest,
-      screens, failures: [...failures], samples, interactions, checkpoints };
-    await writeFile(path.join(folder, "report.json"), JSON.stringify(report, null, 2) + "\n");
+    await report(passed);
     console.log(path.relative(root, folder) + "/report.json", samples.length, "项检查");
     console.log("连续交互", interactions.filter(check => check.passed).length, "/", interactions.length);
     for (const item of samples) if (item.issues.length) console.error(item.name, ...item.issues);
@@ -354,7 +371,7 @@ async function main() {
 }
 
 main().catch(error => {
-  if (error instanceof DesktopStop) console.error(error.message, "请按 docs/desktop-acceptance.md 停止并核对记录。");
+  if (error instanceof DesktopStop) console.error(error.message, "本次视觉验收未通过，运行记录见 docs/desktop-acceptance.md。");
   else console.error("视觉验收未完成，请检查 Quartz 环境、站点地图路径及本轮报告。");
   process.exitCode = 1;
 });

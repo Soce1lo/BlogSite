@@ -47,10 +47,19 @@ function publicIdentity({ pid, parent, group, birth, identity }) {
 // own process group. An unrelated process or a reused PID never authorizes a signal.
 export function processTree(rootPid, snapshot = processSnapshot, signal = process.kill) {
   const known = new Map(), provisional = new Map();
-  const zombies = new Set(), departed = new Set();
+  // A child of an unresolved parent may detach before the next sample.
+  // Remember it solely to detect occupancy, never as a signal target.
+  const unverified = new Map();
+  const observeOnly = ({ pid, birth, group }) => {
+    if (!known.has(pid)) unverified.set(pid, { pid, birth, group });
+  };
+  const zombies = new Set(), departed = new Set(), disputed = new Set();
   let first = true, observation;
   let peakRssKiB = 0, peakCpu = 0;
-  const conflict = (kind, pid) => { observation ??= { kind, pid }; };
+  const conflict = (kind, pid) => {
+    observation ??= { kind, pid };
+    disputed.add(pid);
+  };
   const inspect = table => {
     const root = table.get(rootPid);
     if (first) {
@@ -67,7 +76,9 @@ export function processTree(rootPid, snapshot = processSnapshot, signal = proces
     for (const [pid, prev] of known) {
       const now = table.get(pid);
       if (!now) { departed.add(pid); continue; }
-      if (departed.has(pid) || now.birth !== prev.birth || now.group !== prev.group) conflict("identity-changed", pid);
+      if (disputed.has(pid)) continue;
+      if (departed.has(pid) || now.birth !== prev.birth || now.group !== prev.group ||
+          (pid === rootPid && now.parent !== process.pid)) conflict("identity-changed", pid);
       else if (pid === rootPid && now.incomplete) conflict("unresolved", pid);
       else if (pid !== rootPid && (now.incomplete || now.state?.startsWith("Z"))) hold(now);
       else if (now.identity !== prev.identity || zombies.has(pid) || now.state?.startsWith("Z")) {
@@ -76,7 +87,10 @@ export function processTree(rootPid, snapshot = processSnapshot, signal = proces
     }
     for (const [pid, prev] of provisional) {
       const now = table.get(pid);
-      if (!now) provisional.delete(pid);
+      if (!now) {
+        provisional.delete(pid);
+        unverified.delete(pid);
+      }
       else if (now.birth !== prev.birth || now.group !== prev.group || now.parent !== prev.parent ||
           (zombies.has(pid) && !now.state?.startsWith("Z"))) conflict("identity-changed", pid);
     }
@@ -85,28 +99,47 @@ export function processTree(rootPid, snapshot = processSnapshot, signal = proces
       count = live.size;
       for (const proc of table.values()) {
         if (live.has(proc.pid) || waiting.has(proc.pid) || !live.has(proc.parent) ||
-            proc.pid <= 1 || proc.pid === process.pid || known.has(proc.pid)) continue;
+            proc.pid <= 1 || proc.pid === process.pid || known.has(proc.pid) || disputed.has(proc.pid)) continue;
         const prev = provisional.get(proc.pid);
         if (prev && (prev.birth !== proc.birth || prev.group !== proc.group || prev.parent !== proc.parent ||
             (zombies.has(proc.pid) && !proc.state?.startsWith("Z")))) continue;
         if (proc.incomplete || proc.state?.startsWith("Z")) {
           provisional.set(proc.pid, proc);
+          observeOnly(proc);
           hold(proc);
           continue;
         }
         provisional.delete(proc.pid);
+        unverified.delete(proc.pid);
         known.set(proc.pid, publicIdentity(proc));
         live.set(proc.pid, proc);
       }
     } while (count !== live.size);
     for (const pid of provisional.keys()) if (!waiting.has(pid)) conflict("unresolved", pid);
-    // A dedicated group only supplies a missing-member alarm, never authority to signal.
-    for (const proc of table.values()) {
-      if (live.has(proc.pid) || waiting.has(proc.pid)) continue;
-      // A provisional parent cannot establish ownership of a new child, even
-      // if the latter detaches into its own group before the next snapshot.
-      if (waiting.has(proc.parent)) conflict("unresolved", proc.pid);
-      if (known.get(rootPid).group === rootPid && proc.group === rootPid) conflict("unknown-group", proc.pid);
+    // An unresolved chain may contain children with their own groups.
+    // Follow only current identities; the entire chain remains observation-only.
+    const uncertain = new Set(waiting.keys());
+    for (const [pid, prev] of unverified) {
+      const now = table.get(pid);
+      if (now?.birth === prev.birth && now.group === prev.group) uncertain.add(pid);
+    }
+    if (uncertain.size) {
+      do {
+        count = uncertain.size;
+        for (const proc of table.values()) {
+          if (!uncertain.has(proc.parent) || live.has(proc.pid) || uncertain.has(proc.pid) ||
+              proc.pid <= 1 || proc.pid === process.pid) continue;
+          uncertain.add(proc.pid);
+          observeOnly(proc);
+          conflict("unresolved", proc.pid);
+        }
+      } while (uncertain.size !== count);
+    }
+    // A dedicated group supplies an alarm, never authority to signal.
+    if (known.get(rootPid).group === rootPid) {
+      for (const proc of table.values()) {
+        if (proc.group === rootPid && !live.has(proc.pid) && !waiting.has(proc.pid)) conflict("unknown-group", proc.pid);
+      }
     }
     let rss = 0, cpu = 0;
     for (const proc of [...live.values(), ...waiting.values()]) {
@@ -137,7 +170,8 @@ export function processTree(rootPid, snapshot = processSnapshot, signal = proces
   return {
     sample,
     missingRoot: () => conflict("root-missing", rootPid),
-    stats: () => ({ processes: [...known.values()], peakRssKiB, peakCpu, observation }),
+    stats: () => ({ processes: [...known.values()], peakRssKiB, peakCpu, observation,
+      unverified: [...unverified.values()] }),
     async reap(graceMs) {
       if (first) return false;
       // Bound the whole sweep, including repeated identity checks. Never
@@ -151,9 +185,11 @@ export function processTree(rootPid, snapshot = processSnapshot, signal = proces
         if (!live.size && !waiting.size) return !observation;
         if (waiting.size && performance.now() >= graceEnd) {
           conflict("unresolved", waiting.keys().next().value);
-          return false;
+          if (!live.size) return false;
         }
-        if (observation || (live.size && [...live.values()].every(item => completed.has(item.identity)))) return false;
+        // A suspect PID cannot confer ownership, but does not prevent us
+        // from closing an independently verified root or a known sibling.
+        if (live.size && [...live.values()].every(item => completed.has(item.identity))) return false;
         if (performance.now() >= graceEnd) {
           // Membership may change during cleanup. A late helper gets its own
           // TERM and full grace period, even when its parent is due for KILL.
@@ -163,7 +199,7 @@ export function processTree(rootPid, snapshot = processSnapshot, signal = proces
             if (completed.has(id) || (sent !== undefined && performance.now() - sent < graceMs)) continue;
             if (performance.now() >= deadline) return false;
             const check = (await sample()).live.get(item.pid);
-            if (observation || check?.identity !== id || performance.now() >= deadline) continue;
+            if (disputed.has(item.pid) || check?.identity !== id || performance.now() >= deadline) continue;
             try {
               if (signal(item.pid, sent === undefined ? "SIGTERM" : "SIGKILL") === false) {
                 completed.add(id);

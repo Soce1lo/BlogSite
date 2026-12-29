@@ -1,9 +1,11 @@
 // One lock per OS account, shared by desktop acceptance and the final push.
 import { createHash, randomUUID } from "node:crypto";
 import { constants } from "node:fs";
-import { lstat, mkdir, open, realpath, unlink } from "node:fs/promises";
+import { lstat, mkdir, open, realpath, rename, unlink } from "node:fs/promises";
 import { userInfo } from "node:os";
 import path from "node:path";
+import { processSnapshot } from "./desktop-processes.mjs";
+import { browserStillRunning, retryableBrowserFailure, withDesktopTransition } from "./desktop-recovery.mjs";
 
 const recordName = "active.json";
 const recordLimit = 4096;
@@ -100,8 +102,7 @@ function ledger(root, id) {
     launch: path.join(root, id + ".tree.json"),
     end: path.join(root, id + ".exit-tree.json"),
     result: path.join(root, id + ".result.json"),
-    review: path.join(root, id + ".review.json"),
-    archived: path.join(root, id + ".archived.json"),
+    inactive: path.join(root, id + ".inactive.json"),
   };
 }
 
@@ -191,66 +192,143 @@ function ownerExited(pid) {
   return false;
 }
 
-async function readStatus(root) {
-  if (!await stateDirectory(root, false)) return { status: { state: "idle" } };
+function validObservations(entries, owner) {
+  return Array.isArray(entries) && entries.every(entry =>
+    hasFields(entry, ["pid", "birth", "group"]) && positiveInteger(entry.pid) && entry.pid !== 1 &&
+    entry.pid !== owner.pid && positiveInteger(entry.group) && matches(birthPattern, entry.birth));
+}
+
+async function hasOccupant(files, owner, result, snapshot) {
+  const end = await readTree(files.end, owner);
+  const launch = await readTree(files.launch, owner);
+  const hint = (await read(files.observation, treeLimit))?.value;
+  if (hint && (hint.runId !== owner.runId || !positiveInteger(hint.pid) || hint.pid === 1 || hint.pid === owner.pid ||
+      (hint.unverified !== undefined && !validObservations(hint.unverified, owner)))) throw invalid();
+  if (!end && !launch && !hint) return false;
+  const table = await snapshot();
+  if (hint?.unverified?.some(({ pid, birth, group }) => {
+    const current = table.get(pid);
+    return current?.birth === birth && current.group === group;
+  })) return true;
+  if (end || launch) {
+    return browserStillRunning(end?.identities, table) || browserStillRunning(launch?.identities, table);
+  }
+  // If the first sample failed, we may only have the root returned by spawn.
+  // Its dedicated group can exclude a second launch but never justify a kill.
+  if (hint.kind !== "unresolved") throw invalid();
+  const root = table.get(hint.pid);
+  if (root && result && Date.parse(root.birth) > Date.parse(result.endedAt)) return false;
+  return root?.parent === owner.pid || [...table.values()].some(proc => proc.group === hint.pid);
+}
+
+async function readStatus(root, snapshot) {
+  const idle = { status: { state: "idle" } };
+  if (!await stateDirectory(root, false)) return idle;
   const owner = await readOwner(path.join(root, recordName));
-  if (!owner) return { status: { state: "idle" } };
+  if (!owner) return idle;
   const files = ledger(root, owner.runId);
   const stop = await readStop(files.stop, owner);
   const result = await readResult(files, owner, stop);
   const state = { runId: owner.runId, project: owner.project, pid: owner.pid };
-  if (result || stop) {
-    return {
-      owner, files,
-      status: { ...state, state: "blocked", reason: result?.reason ?? stop.reason, cleaned: result?.cleaned ?? false },
-    };
+  const active = { status: { ...state, state: "active" } };
+  if (owner.project === "push") {
+    return ownerExited(owner.pid)
+      ? { status: { ...state, state: "blocked", reason: "DESKTOP_OWNER_LOST", cleaned: false } }
+      : active;
   }
-  if (ownerExited(owner.pid)) {
-    return { status: { ...state, state: "blocked", reason: "DESKTOP_OWNER_LOST", cleaned: false } };
+
+  // A stop is written *before* cleanup. The supervisor still owns the
+  // browser until it finishes, even if the first error has already arrived.
+  let table;
+  if ((!result || (result.cleaned && normalReasons.has(result.reason))) && !ownerExited(owner.pid)) {
+    if (owner.pid === process.pid) {
+      if (Date.now() - process.uptime() * 1000 <= Date.parse(owner.startedAt) + 1000) return active;
+    } else {
+      table = await snapshot();
+      const supervisor = table.get(owner.pid);
+      if (!supervisor || !(Date.parse(supervisor.birth) > Date.parse(owner.startedAt))) return active;
+    }
   }
-  return { status: { ...state, state: "active" } };
+  const start = await readOwner(files.start);
+  if (start && !sameOwner(start, owner)) throw invalid();
+  if (await hasOccupant(files, owner, result, () => table ?? snapshot())) return active;
+  return { ...idle, stale: owner };
 }
 
-export async function desktopStatus(root = desktopRoot()) {
-  return (await readStatus(root)).status;
+export async function desktopStatus(root = desktopRoot(), snapshot = processSnapshot) {
+  return (await readStatus(root, snapshot)).status;
 }
 
-export async function requireIdleDesktop(root = desktopRoot()) {
-  const state = await desktopStatus(root);
+function checkIdle(state) {
   if (state.state !== "idle") {
     throw new DesktopStop(state.state === "active" ? "DESKTOP_BUSY" : "DESKTOP_BLOCKED", state.runId);
   }
 }
 
-// Read-only evidence for a specific offline test worker. Use the same owner,
-// tree hashes and release checks as the supervisor, never the latest log by date.
-export async function offlineBrowserEvidence(runId, pid, table, root = desktopRoot()) {
-  await requireIdleDesktop(root);
-  if (!matches(validId, runId) || !positiveInteger(pid)) throw invalid();
-  const files = ledger(root, runId);
-  const owner = await readOwner(files.start);
-  if (!owner || owner.project !== "blogsite" || owner.runId !== runId || owner.pid !== pid ||
-      await readStop(files.stop, owner)) throw invalid();
-  const result = await readResult(files, owner);
-  const end = await readTree(files.end, owner);
-  const services = (await read(path.join(root, runId + ".services.json")))?.value;
-  if (result?.reason !== "DESKTOP_OK" || !result.cleaned || !end || !matchesTree(result.exitEvidence, end) ||
-      services?.runId !== runId ||
-      services.truncated !== false || !Array.isArray(services.events) || services.events.length ||
-      !Array.isArray(services.warnings) || services.warnings.length) throw invalid();
-  const browser = end.identities.keys().next().value;
-  if (!table?.size || [...table.values()].some(p => p.pid === pid || end.identities.has(p.pid) ||
-      end.identities.has(p.parent) || p.group === browser)) throw invalid();
-  const { reason, startedAt, endedAt, treeExited, controlReleased, cleaned, exitEvidence } = result;
-  return { runId, reason, startedAt, endedAt, treeExited, controlReleased, cleaned,
-    processes: exitEvidence.count, remaining: 0, thirdPartyEvents: services.events.length, warnings: services.warnings.length };
+export async function requireIdleDesktop(root = desktopRoot()) {
+  checkIdle(await desktopStatus(root));
 }
 
-// A crashed owner leaves the exclusive name in place. Neither an elapsed
-// timeout, a different process nor a reboot can silently unlock it.
-async function acquire(project, root) {
-  await stateDirectory(root, true);
+// Migrate v1 pointers left by older tools on the next claim. Preserve the
+// pointer byte for byte alongside the original, immutable failure records.
+export async function reconcileDesktop(root = desktopRoot(), snapshot = processSnapshot, expectedRunId) {
+  const { status, stale } = await readStatus(root, snapshot);
+  checkIdle(status);
+  if (!stale) return;
+  if (expectedRunId !== undefined && stale.runId !== expectedRunId) throw new DesktopStop("DESKTOP_BUSY");
+  return withDesktopTransition(root, async () => {
+    const current = await readStatus(root, snapshot);
+    checkIdle(current.status);
+    if (!current.stale) return;
+    if (!sameOwner(current.stale, stale)) throw new DesktopStop("DESKTOP_BUSY");
+    const target = ledger(root, stale.runId).inactive;
+    if (await lstat(target).catch(error => { if (!missing(error)) throw invalid(); })) throw invalid();
+    const lock = path.join(root, recordName);
+    await verifyOwner(lock, stale);
+    await rename(lock, target);
+    return stale.runId;
+  });
+}
+
+// Read-only evidence for a specific offline test worker. Use the same owner,
+// tree hashes and release checks as the supervisor, never the latest log by date.
+export async function offlineBrowserEvidence(runs, pid, table, root = desktopRoot()) {
   await requireIdleDesktop(root);
+  const ids = Array.isArray(runs) ? runs : [runs];
+  if (!positiveInteger(pid) || !table?.size || table.has(pid) || ids.length < 1 || ids.length > 2 ||
+      new Set(ids).size !== ids.length || !ids.every(id => matches(validId, id))) throw invalid();
+  let previous;
+  for (const runId of ids) {
+    const files = ledger(root, runId);
+    const owner = await readOwner(files.start);
+    if (!owner || owner.project !== "blogsite" || owner.runId !== runId || owner.pid !== pid ||
+        (previous && previous.endedAt > owner.startedAt)) throw invalid();
+    const stop = await readStop(files.stop, owner);
+    const result = await readResult(files, owner, stop);
+    const end = await readTree(files.end, owner);
+    const services = (await read(path.join(root, runId + ".services.json")))?.value;
+    const last = runId === ids.at(-1);
+    if (!result || !result.cleaned || !end || !matchesTree(result.exitEvidence, end) ||
+        (last ? result.reason !== "DESKTOP_OK" : !retryableBrowserFailure(result.reason)) ||
+        (last && (!services || services.partial === true)) || (!services && stop?.phase === "checking") ||
+        (services !== undefined && (services?.runId !== runId || services.truncated !== false ||
+          !Array.isArray(services.events) || services.events.length ||
+          !Array.isArray(services.warnings) || services.warnings.length))) throw invalid();
+    const browser = end.identities.keys().next().value;
+    if ([...table.values()].some(p => p.pid === pid || end.identities.has(p.pid) ||
+        end.identities.has(p.parent) || p.group === browser)) throw invalid();
+    const { reason, startedAt, endedAt, treeExited, controlReleased, cleaned, exitEvidence } = result;
+    const run = { runId, reason, startedAt, endedAt, treeExited, controlReleased, cleaned,
+      processes: exitEvidence.count, remaining: 0, thirdPartyEvents: services?.events.length ?? null,
+      warnings: services?.warnings.length ?? null, servicesComplete: !!services && !services.partial };
+    if (last) return previous ? { ...run, previous } : run;
+    previous = run;
+  }
+}
+
+async function acquire(project, root, snapshot) {
+  await stateDirectory(root, true);
+  await reconcileDesktop(root, snapshot);
   const runId = randomUUID();
   const owner = { version: 1, runId, project, pid: process.pid, startedAt: new Date().toISOString() };
   const lock = path.join(root, recordName);
@@ -274,9 +352,9 @@ async function release(lock, owner) {
   await unlink(lock).catch(() => { throw invalid(); });
 }
 
-export async function withDesktopPush(work, root = desktopRoot()) {
+export async function withDesktopPush(work, root = desktopRoot(), snapshot = processSnapshot) {
   if (typeof work !== "function") throw invalid();
-  const { owner, lock } = await acquire("push", root);
+  const { owner, lock } = await acquire("push", root, snapshot);
   await verifyOwner(lock, owner);
   try {
     return await work();
@@ -285,12 +363,17 @@ export async function withDesktopPush(work, root = desktopRoot()) {
   }
 }
 
-export async function claimDesktop(project, root = desktopRoot()) {
+export async function claimDesktop(project, root = desktopRoot(), snapshot = processSnapshot) {
   if (!profiles.has(project)) throw new DesktopStop("DESKTOP_HOST_PROHIBITED");
-  const { owner, lock } = await acquire(project, root);
+  const { owner, lock } = await acquire(project, root, snapshot);
   const { runId } = owner;
   const files = ledger(root, runId);
-  await save(files.start, owner);
+  try {
+    await save(files.start, owner);
+  } catch (error) {
+    await release(lock, owner);
+    throw error;
+  }
   return {
     runId,
     async stopped(reason, phase) {
@@ -306,7 +389,7 @@ export async function claimDesktop(project, root = desktopRoot()) {
       treeIdentities(processes, owner);
       await save(files.launch, { runId, processes }, treeLimit);
     },
-    async finish({ reason, cleaned, processes, observation, peakRssKiB = null, peakCpu = null,
+    async finish({ reason, cleaned, processes, observation, unverified = [], peakRssKiB = null, peakCpu = null,
       treeExited = false, controlReleased = false }) {
       if (!matches(reasonPattern, reason) || typeof cleaned !== "boolean" || typeof treeExited !== "boolean" ||
           typeof controlReleased !== "boolean" || (peakRssKiB !== null && !finiteNonnegative(peakRssKiB)) ||
@@ -323,123 +406,28 @@ export async function claimDesktop(project, root = desktopRoot()) {
         const bytes = await save(files.end, { runId, processes }, treeLimit);
         end = { identities, summary: treeSummary(bytes, identities.size) };
       }
-      if (observation) {
+      if (!validObservations(unverified, owner)) throw invalid();
+      if (observation || unverified.length) {
+        observation ??= { kind: "unresolved", pid: unverified[0].pid };
         if (!positiveInteger(observation.pid) || !["identity-changed", "unknown-group", "unresolved",
           "root-missing", "signal-failed"].includes(observation.kind)) throw invalid();
-        await save(files.observation, { runId, kind: observation.kind, pid: observation.pid });
+        await save(files.observation, { runId, kind: observation.kind, pid: observation.pid,
+          ...(unverified.length ? { unverified } : {}) }, treeLimit);
       }
       const endedAt = new Date().toISOString();
       if (endedAt < (stop?.stoppedAt ?? owner.startedAt)) throw invalid();
       const verified = cleaned && treeExited && controlReleased && sameTree(launch, end);
-      await save(files.result, { ...owner, reason, cleaned: verified, treeExited, controlReleased,
-        launchEvidence: launch?.summary ?? null, exitEvidence: end?.summary ?? null, peakRssKiB, peakCpu, endedAt });
-      if (verified && normalReasons.has(reason)) {
-        await readResult(files, owner, await readStop(files.stop, owner));
+      const complete = async () => {
+        await save(files.result, { ...owner, reason, cleaned: verified, treeExited, controlReleased,
+          launchEvidence: launch?.summary ?? null, exitEvidence: end?.summary ?? null, peakRssKiB, peakCpu, endedAt });
+        const result = await readResult(files, owner, stop);
+        if (!verified && await hasOccupant(files, owner, result, snapshot)) return false;
         await release(lock, owner);
-      }
+        return true;
+      };
+      // Old clients also release successful runs themselves. Only a failed
+      // run can race a newer client's automatic migration while finishing.
+      return verified && normalReasons.has(reason) ? complete() : withDesktopTransition(root, complete);
     },
   };
-}
-
-// Operator-only. Only one reviewer can retire this exact lock, and each
-// recipient checks the full evidence against the bounded result before review.
-export async function archiveReviewedRun(runId, root = desktopRoot()) {
-  const { owner, files, status } = await readStatus(root);
-  if (!matches(validId, runId) || status.runId !== runId || status.state !== "blocked" ||
-      !status.cleaned || (normalReasons.has(status.reason) && !ownerExited(owner.pid))) {
-    throw new DesktopStop("DESKTOP_REVIEW_REQUIRED");
-  }
-  const lock = path.join(root, recordName);
-  await verifyOwner(lock, owner);
-  await save(files.review, { runId, reviewedAt: new Date().toISOString() });
-  await save(files.archived, owner);
-  await release(lock, owner);
-}
-
-// A v1 result is immutable. Re-check the ledger for each distinct review
-// procedure. An observation never qualifies for the old short-name procedure.
-async function retainedEvidence(runId, root, kind) {
-  const { status, owner, files } = await readStatus(root);
-  const refuse = () => { throw new DesktopStop("DESKTOP_REVIEW_REQUIRED"); };
-  if (status.state !== "blocked" || status.runId !== runId || status.project !== "blogsite" ||
-      status.reason !== "DESKTOP_OWNER_LOST" || status.cleaned || !ownerExited(owner.pid)) refuse();
-  const stop = await readStop(files.stop, owner);
-  const result = await readResult(files, owner, stop);
-  if (!stop || !result?.controlReleased || result.treeExited || result.cleaned ||
-      (await read(files.review)) || (await read(files.archived))) refuse();
-  const extra = await read(files.observation);
-  const observation = extra?.value;
-  if (kind === "cleanup") {
-    if (stop.phase !== "cleanup" || extra) refuse();
-  } else if (kind !== "updater" || stop.phase !== "checking" ||
-      !hasFields(observation, ["runId", "kind", "pid"]) || observation.runId !== runId ||
-      observation.kind !== "unresolved" || !positiveInteger(observation.pid) ||
-      observation.pid === 1 || observation.pid === owner.pid) refuse();
-  const launch = await readTree(files.launch, owner), end = await readTree(files.end, owner);
-  if (!sameTree(launch, end) || !matchesTree(result.launchEvidence, launch) ||
-      !matchesTree(result.exitEvidence, end)) refuse();
-  const hashes = {};
-  if (extra) {
-    if (end.identities.has(observation.pid)) refuse();
-    hashes.observation = createHash("sha256").update(extra.bytes).digest("hex");
-  }
-  for (const key of ["start", "stop", "result"]) {
-    const record = await read(files[key]);
-    const expected = { start: owner, stop, result }[key];
-    if (!record || JSON.stringify(record.value) !== JSON.stringify(expected)) refuse();
-    hashes[key] = createHash("sha256").update(record.bytes).digest("hex");
-  }
-  hashes.launch = launch.summary.sha256;
-  hashes.end = end.summary.sha256;
-  await verifyOwner(path.join(root, recordName), owner);
-  return { owner, stop, result, processes: [...end.identities.values()], hashes, observation };
-}
-
-export function cleanupEvidence(runId, root = desktopRoot()) {
-  return retainedEvidence(runId, root, "cleanup");
-}
-
-export function updaterEvidence(runId, root = desktopRoot()) {
-  return retainedEvidence(runId, root, "updater");
-}
-
-async function reviewExit(runId, kind, { archive = false, reviewedHashes, priorProof } = {}) {
-  const root = desktopRoot();
-  const evidence = await retainedEvidence(runId, root, kind);
-  const { verifyDarwinExit, verifyUpdaterExit } = await import("./desktop-recovery.mjs");
-  let prior;
-  if (priorProof) {
-    if (kind !== "updater" || !matches(digestPattern, priorProof.sha256)) throw invalid();
-    const saved = await read(priorProof.file);
-    if (!saved || createHash("sha256").update(saved.bytes).digest("hex") !== priorProof.sha256 ||
-        saved.value?.runId !== runId || JSON.stringify(saved.value.hashes) !== JSON.stringify(evidence.hashes) ||
-        !validTime(saved.value.reviewedAt) || saved.value.reviewedAt <= evidence.result.endedAt ||
-        saved.value.reviewedAt > new Date().toISOString()) throw invalid();
-    const stat = await lstat(priorProof.file);
-    if (Math.abs(stat.birthtimeMs - Date.parse(saved.value.reviewedAt)) > 2000 ||
-        stat.mtimeMs - stat.birthtimeMs > 2000 || stat.ctimeMs - stat.birthtimeMs > 2000) throw invalid();
-    prior = saved.value;
-  }
-  const verification = kind === "updater" ? await verifyUpdaterExit(evidence, prior) : await verifyDarwinExit(evidence);
-  if (prior) verification.priorProof = { reviewedAt: prior.reviewedAt, sha256: priorProof.sha256 };
-  const current = await retainedEvidence(runId, root, kind);
-  if (JSON.stringify(current.hashes) !== JSON.stringify(evidence.hashes)) throw invalid();
-  const review = { runId, reviewedAt: new Date().toISOString(), hashes: current.hashes, verification };
-  if (archive) {
-    if (!process.stdin.isTTY || !process.stdout.isTTY ||
-        JSON.stringify(reviewedHashes) !== JSON.stringify(current.hashes)) throw new DesktopStop("DESKTOP_REVIEW_REQUIRED");
-    const files = ledger(root, runId);
-    await save(files.review, review);
-    await save(files.archived, current.owner);
-    await release(path.join(root, recordName), current.owner);
-  }
-  return review;
-}
-
-export function reviewCleanupExit(runId, options) {
-  return reviewExit(runId, "cleanup", options);
-}
-
-export function reviewUpdaterExit(runId, options) {
-  return reviewExit(runId, "updater", options);
 }

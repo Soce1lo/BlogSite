@@ -142,5 +142,8 @@ test("真实 Chromium 等待冷启动后验证中文搜索、图谱、明暗、�
   assert.deepEqual(await verifyBrowser({
     ...f.input,
     target: { ...f.input.target, baseUrl: f.previewUrl },
-  }, { allowThirdParty: false }), []);
+  }, {
+    allowThirdParty: false,
+    onAttempt: ({ attempt, runId }) => t.diagnostic(`blogsite-browser-run ${attempt} ${runId}`),
+  }), []);
 });

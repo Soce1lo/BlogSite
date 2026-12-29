@@ -351,7 +351,7 @@ test("Pages 遵守限流响应，超出轮询窗口时保留率限失败", async
   assert.deepEqual(blocked.waits, []);
 });
 
-test("已有桌面停止记录先于 Pages 检查，不能准备或推送新提交", async t => {
+test("活动任务或未决推送先于 Pages 检查，不能并发准备或推送新提交", async t => {
   const f = await fixture(t);
   let calls = 0;
   const unexpected = async () => { calls++; throw Error("unexpected external work"); };

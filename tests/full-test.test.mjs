@@ -6,6 +6,9 @@ import test from "node:test";
 import { collectResults, markdown, testFiles } from "../scripts/full-test-report.mjs";
 
 const root = "/fixture";
+const first = "11111111-1111-1111-1111-111111111111", second = "22222222-2222-2222-2222-222222222222";
+const run = (attempt, id) => ({ type: "test:diagnostic", data: { file: path.join(root, files[3]),
+  message: "blogsite-browser-run " + attempt + " " + id } });
 const cases = [
   ["tests/desktop-guard.test.mjs", "可控的合成 Node 子树"],
   ["tests/publisher-device-install.test.ts", "macOS 离线安装"],
@@ -20,6 +23,7 @@ function sample(change = () => {}) {
   const events = cases.map(([file, name]) => ({ type: "test:pass",
     data: { file: path.join(root, file), name, details: { type: "test" } } }));
   events.push({ type: "test:diagnostic", data: { file: path.join(root, files[3]), message: "blogsite-browser-owner 123" } });
+  events.push(run(1, first));
   for (const file of files) events.push({ type: "test:summary", data: {
     file: path.join(root, file), success: true, counts: counts(file === files[3] ? 2 : 1), duration_ms: 10,
   } });
@@ -80,4 +84,17 @@ test("预检未通过时报告明确写明没有统计，不引用不存在的 T
   assert.match(report, /缺少运行条件/u);
   assert.match(report, /未取得完整测试统计/u);
   assert.doesNotMatch(report, /complete\.tap|undefined|NaN/u);
+});
+
+test("完整验收只接收本次浏览器用例上报的一至两个不同运行号", () => {
+  assert.deepEqual(sample().browserRuns, [first]);
+  const retried = sample(events => events.splice(7, 0, run(2, second)));
+  assert.deepEqual(retried.browserRuns, [first, second]);
+  assert.deepEqual(retried.issues, []);
+  for (const update of [
+    events => events.splice(6, 1), events => events.splice(6, 1, run(2, second)),
+    events => events.splice(7, 0, run(2, first)), events => events.splice(7, 0, run(1, second)),
+    events => events.splice(7, 0, run(2, second), run(2, first)),
+    events => { events[6].data.file = "/fixture/tests/other.test.ts"; },
+  ]) assert.ok(sample(update).issues.length);
 });

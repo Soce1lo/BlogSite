@@ -4,12 +4,12 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, 
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { archiveReviewedRun, claimDesktop, desktopStatus, offlineBrowserEvidence, withDesktopPush } from "../publisher/v2/desktop-state.mjs";
+import { claimDesktop, desktopStatus, offlineBrowserEvidence, reconcileDesktop, requireIdleDesktop, withDesktopPush } from "../publisher/v2/desktop-state.mjs";
 
 const unsafe = { code: "DESKTOP_STATE_UNSAFE" };
 const blocked = { code: "DESKTOP_BLOCKED" };
 const busy = { code: "DESKTOP_BUSY" };
-const reviewRequired = { code: "DESKTOP_REVIEW_REQUIRED" };
+const empty = async () => new Map();
 
 async function state(t) {
   const root = await mkdtemp(path.join(await realpath(tmpdir()), "blogsite-test-state-"));
@@ -79,23 +79,30 @@ test("只有记录确实不存在才空闲，其他权限或格式错误都会�
   await assert.rejects(desktopStatus(publicDirectory), unsafe);
 });
 
-test("首次停止记录和不完整清理永久阻塞，无法伪造可归档的停止记录", async t => {
+test("停止时仍在回收就互斥，结束后失败和缺少退出证明只留在本轮记录里", async t => {
   const root = await state(t);
   const lease = await claimDesktop("plugin-fixture", root);
   await lease.stopped("DESKTOP_FATAL", "checking");
   const stopFile = name(root, lease, "stop");
   const original = await read(stopFile);
   await write(stopFile, { ...original, cleaned: true });
-  await assert.rejects(archiveReviewedRun(lease.runId, root), unsafe);
+  await assert.rejects(desktopStatus(root), unsafe);
   await write(stopFile, original);
-  await assert.rejects(archiveReviewedRun(lease.runId, root), reviewRequired);
+  assert.equal((await desktopStatus(root)).state, "active");
+  await assert.rejects(claimDesktop("blogsite", root), busy);
+  await assert.rejects(withDesktopPush(() => assert.fail("must stay busy"), root), busy);
   await lease.finish({ reason: "DESKTOP_FATAL", cleaned: false });
-  assert.deepEqual(await desktopStatus(root), {
-    state: "blocked", project: "plugin-fixture", runId: lease.runId, pid: process.pid,
-    reason: "DESKTOP_FATAL", cleaned: false,
-  });
-  await assert.rejects(archiveReviewedRun(lease.runId, root), reviewRequired);
-  await assert.rejects(withDesktopPush(() => assert.fail("push must stay blocked"), root), blocked);
+  await requireIdleDesktop(root);
+  const failure = await read(name(root, lease, "result"));
+  assert.equal(failure.reason, "DESKTOP_FATAL");
+  assert.equal(failure.cleaned, false);
+  assert.deepEqual(await read(stopFile), original);
+  let calls = 0;
+  await withDesktopPush(() => { calls++; }, root);
+  assert.equal(calls, 1);
+  const next = await claimDesktop("blogsite", root);
+  assert.notEqual(lease.runId, next.runId);
+  assert.deepEqual(await read(name(root, lease, "result")), failure);
 });
 
 test("结束摘要受限且完整进程证据能由独立读取者复核", async t => {
@@ -107,9 +114,10 @@ test("结束摘要受限且完整进程证据能由独立读取者复核", async
   await lease.finish({ reason: "DESKTOP_RESOURCE_LIMIT", processes, ...success });
 
   const status = await desktopStatus(root);
-  assert.equal(status.cleaned, true);
+  assert.deepEqual(status, { state: "idle" });
   const resultFile = name(root, lease, "result");
   const result = await read(resultFile);
+  assert.equal(result.cleaned, true);
   assert.ok((await stat(resultFile)).size <= 4096);
   assert.equal(result.launchEvidence.count, 33);
   assert.equal(result.exitEvidence.count, processes.length);
@@ -124,16 +132,15 @@ test("结束摘要受限且完整进程证据能由独立读取者复核", async
   });
   assert.deepEqual(JSON.parse(independent), status);
 
+  // Restore just the pointer, as a v1 client did on failure.
+  await write(path.join(root, "active.json"), await read(name(root, lease, "start")));
   const treeFile = name(root, lease, "exit-tree");
   await write(treeFile, { runId: lease.runId, processes: processes.slice(0, -1) });
-  await assert.rejects(archiveReviewedRun(lease.runId, root), unsafe);
+  await assert.rejects(reconcileDesktop(root, empty), unsafe);
   await write(treeFile, { runId: lease.runId, processes });
-  const reviews = await Promise.allSettled([
-    archiveReviewedRun(lease.runId, root), archiveReviewedRun(lease.runId, root),
-  ]);
-  assert.equal(reviews.filter(review => review.status === "fulfilled").length, 1);
+  assert.equal(await reconcileDesktop(root, empty), lease.runId);
   assert.deepEqual(await desktopStatus(root), { state: "idle" });
-  assert.ok((await readdir(root)).includes(lease.runId + ".archived.json"));
+  assert.ok((await readdir(root)).includes(lease.runId + ".inactive.json"));
 });
 
 test("结束记录分别校验 owner、原因、时间和退出证据", async t => {
@@ -143,6 +150,7 @@ test("结束记录分别校验 owner、原因、时间和退出证据", async t 
   await lease.launched(processes);
   await lease.stopped("DESKTOP_FATAL", "cleanup");
   await lease.finish({ reason: "DESKTOP_FATAL", processes, ...success });
+  await write(path.join(root, "active.json"), await read(name(root, lease, "start")));
   const resultFile = name(root, lease, "result");
   const result = await read(resultFile);
   for (const corrupt of [
@@ -156,7 +164,7 @@ test("结束记录分别校验 owner、原因、时间和退出证据", async t 
   ]) {
     await write(resultFile, corrupt);
     await assert.rejects(desktopStatus(root), unsafe);
-    await assert.rejects(archiveReviewedRun(lease.runId, root), unsafe);
+    await assert.rejects(reconcileDesktop(root, empty), unsafe);
   }
   await write(resultFile, result);
   const stopFile = name(root, lease, "stop");
@@ -164,28 +172,43 @@ test("结束记录分别校验 owner、原因、时间和退出证据", async t 
   await write(stopFile, null);
   await assert.rejects(desktopStatus(root), unsafe);
   await write(stopFile, { ...stop, reason: "DESKTOP_TIMEOUT" });
-  await assert.rejects(archiveReviewedRun(lease.runId, root), unsafe);
+  await assert.rejects(reconcileDesktop(root, empty), unsafe);
   await write(stopFile, stop);
   await rm(name(root, lease, "tree"));
-  await assert.rejects(archiveReviewedRun(lease.runId, root), unsafe);
+  await assert.rejects(reconcileDesktop(root, empty), unsafe);
 });
 
-test("缺少任一退出证明或启动进程身份时，finish 保留当轮阻塞", async t => {
+test("退出证明不足仍如实记为未确认，已无运行实例即可接受下一次任务", async t => {
   for (const overrides of [{ treeExited: false }, { controlReleased: false }, { processes: [] }]) {
     const root = await state(t);
-    const lease = await claimDesktop("blogsite", root);
+    const lease = await claimDesktop("blogsite", root, empty);
     const processes = rows(2);
     await lease.launched(processes);
     await lease.stopped("DESKTOP_FATAL", "cleanup");
     await lease.finish({ reason: "DESKTOP_FATAL", ...success, processes, ...overrides });
-    assert.equal((await desktopStatus(root)).cleaned, false);
-    await assert.rejects(archiveReviewedRun(lease.runId, root), reviewRequired);
+    assert.equal((await read(name(root, lease, "result"))).cleaned, false);
+    await requireIdleDesktop(root);
+    await claimDesktop("plugin-fixture", root);
   }
+});
+
+test("仍存活的受管成员保持互斥，退出后无须再次确认", async t => {
   const root = await state(t);
-  const lease = await claimDesktop("blogsite", root);
-  await lease.finish({ reason: "DESKTOP_OK", ...success, processes: rows(2) });
-  assert.equal((await desktopStatus(root)).cleaned, false);
-  await assert.rejects(claimDesktop("plugin-fixture", root), blocked);
+  const processes = rows(2);
+  const live = new Map([[processes[1].pid, processes[1]]]);
+  const snapshot = async () => live;
+  const lease = await claimDesktop("blogsite", root, snapshot);
+  await lease.launched(processes);
+  await lease.stopped("DESKTOP_OWNER_LOST", "checking");
+  await lease.finish({ reason: "DESKTOP_OWNER_LOST", cleaned: false, processes, controlReleased: true });
+  assert.equal((await desktopStatus(root, snapshot)).state, "active");
+  await assert.rejects(claimDesktop("plugin-fixture", root, snapshot), busy);
+  const original = await readFile(name(root, lease, "result"));
+  live.clear();
+  assert.equal((await desktopStatus(root, snapshot)).state, "idle");
+  const next = await claimDesktop("plugin-fixture", root, snapshot);
+  assert.equal((await desktopStatus(root)).runId, next.runId);
+  assert.deepEqual(await readFile(name(root, lease, "result")), original);
 });
 
 test("push 与两个桌面项目占用同一把锁，完成和普通错误均释放", async t => {
@@ -226,7 +249,7 @@ test("push owner 失联保留记录，释放期间发现 owner 改动会失败�
   assert.equal((await desktopStatus(root)).reason, "DESKTOP_OWNER_LOST");
   await assert.rejects(withDesktopPush(() => assert.fail("push must stay blocked"), root), blocked);
   await assert.rejects(claimDesktop("blogsite", root), blocked);
-  await assert.rejects(archiveReviewedRun(replacement.runId, root), reviewRequired);
+  await assert.rejects(reconcileDesktop(root, empty), blocked);
 });
 
 test("同时申请只有一个执行者", async t => {
@@ -238,4 +261,61 @@ test("同时申请只有一个执行者", async t => {
   const [pushAttempt] = await Promise.allSettled([withDesktopPush(() => desktopAttempts, root)]);
   const attempts = [pushAttempt, ...await desktopAttempts];
   assert.equal(attempts.filter(attempt => attempt.status === "fulfilled").length, 1);
+});
+
+test("完整验收只核对本轮一至两次实际记录，拒绝断言失败、错误项目、重复和残留", async t => {
+  const root = await state(t);
+  const table = new Map([[1, { pid: 1, parent: 0, group: 1 }]]);
+  async function record(project, reason) {
+    const run = await claimDesktop(project, root, empty);
+    await run.launched(rows(1));
+    if (!["DESKTOP_OK", "DESKTOP_CHECK_FAILED"].includes(reason)) await run.stopped(reason, "checking");
+    await run.finish({ reason, ...success, processes: rows(2) });
+    if (reason !== "DESKTOP_CHECK_FAILED") {
+      await write(name(root, run, "services"), { runId: run.runId, events: [], warnings: [], truncated: false,
+        partial: reason !== "DESKTOP_OK" });
+    }
+    return run.runId;
+  }
+  const assertion = await record("blogsite", "DESKTOP_CHECK_FAILED");
+  const plugin = await record("plugin-fixture", "DESKTOP_TIMEOUT");
+  const previous = await record("blogsite", "DESKTOP_RENDERER_CRASH");
+  const current = await record("blogsite", "DESKTOP_OK");
+  const check = ids => offlineBrowserEvidence(ids, process.pid, table, root);
+  const passed = await check([previous, current]);
+  assert.equal(passed.runId, current);
+  assert.equal(passed.previous.reason, "DESKTOP_RENDERER_CRASH");
+  assert.equal(passed.previous.runId, previous);
+  assert.equal(passed.previous.servicesComplete, false);
+  assert.equal(passed.servicesComplete, true);
+  for (const ids of [[], [assertion, current], [plugin, current], [previous], [current, current],
+    [previous, assertion, current], [current, previous]]) await assert.rejects(check(ids), unsafe);
+  await write(path.join(root, previous + ".services.json"), { runId: previous, events: [{}], warnings: [], truncated: false });
+  await assert.rejects(check([previous, current]), unsafe);
+  assert.equal((await check([current])).runId, current);
+});
+
+test("完整验收区分连接前未观测和服务事件为零，检查阶段缺失服务记录或部分成功均不能通过", async t => {
+  const root = await state(t);
+  const table = new Map([[1, { pid: 1, parent: 0, group: 1 }]]);
+  async function attempt(phase) {
+    const run = await claimDesktop("blogsite", root, empty);
+    await run.launched(rows(1));
+    const reason = phase ? "DESKTOP_CONNECTION_LOST" : "DESKTOP_OK";
+    if (phase) await run.stopped(reason, phase);
+    await run.finish({ reason, ...success, processes: rows(1) });
+    return run;
+  }
+  const before = await attempt("connecting"), during = await attempt("checking"), final = await attempt();
+  const check = first => offlineBrowserEvidence([first.runId, final.runId], process.pid, table, root);
+  const summary = { runId: final.runId, events: [], warnings: [], truncated: false };
+  await write(name(root, final, "services"), summary);
+  const record = await check(before);
+  assert.equal(record.previous.thirdPartyEvents, null);
+  assert.equal(record.previous.warnings, null);
+  assert.equal(record.previous.servicesComplete, false);
+  assert.equal(record.thirdPartyEvents, 0);
+  await assert.rejects(check(during), unsafe);
+  await write(name(root, final, "services"), { ...summary, partial: true });
+  await assert.rejects(check(before), unsafe);
 });

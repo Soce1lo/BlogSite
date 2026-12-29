@@ -24,7 +24,7 @@ export function collectResults(root, files) {
   const byFile = new Map();
   const issues = new Set();
   const passed = new Set();
-  const owners = [];
+  const owners = [], browserRuns = [];
   let total, cases = 0;
 
   function observe({ type, data }) {
@@ -32,6 +32,11 @@ export function collectResults(root, files) {
     if (type === "test:diagnostic" && file === "tests/quartz/delivery.test.ts") {
       const match = /^blogsite-browser-owner ([1-9]\d*)$/u.exec(data.message);
       if (match) owners.push(Number(match[1]));
+      const run = /^blogsite-browser-run ([12]) ([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/u.exec(data.message);
+      if (run) {
+        if (Number(run[1]) !== browserRuns.length + 1 || browserRuns.includes(run[2])) issues.add("浏览器尝试次序或运行号异常");
+        browserRuns.push(run[2]);
+      }
     }
     if (type === "test:pass" || type === "test:fail") {
       if (data.details.type === "suite") return;
@@ -62,7 +67,8 @@ export function collectResults(root, files) {
     const checks = required.map(([file, name]) => ({ file, name, passed: passed.has(file) }));
     for (const check of checks) if (!check.passed) issues.add("缺少必要用例 " + check.name);
     if (owners.length !== 1) issues.add("无法确认唯一的浏览器测试进程");
-    return { results, checks, counts: total?.counts, durationMs: total?.duration_ms,
+    if (!browserRuns.length || browserRuns.length > 2) issues.add("无法确认本轮浏览器运行号");
+    return { results, checks, browserRuns, counts: total?.counts, durationMs: total?.duration_ms,
       owner: owners.length === 1 ? owners[0] : undefined, issues: [...issues] };
   }
   return { observe, finish };
@@ -91,6 +97,8 @@ export function markdown(report) {
     "- 运行号 `" + desktop.runId + "`",
     "- 已核对 " + desktop.processes + " 个进程的退出记录及控制管道释放",
     "- 第三方事件 " + desktop.thirdPartyEvents + "，告警 " + desktop.warnings);
+  if (desktop?.previous) lines.push("- 首次尝试 `" + desktop.previous.runId + "` 失败，" + desktop.previous.reason +
+    "，已核对回收后重试一次");
   lines.push("", "[结构化报告](summary.json)");
   if (report.tapSha256) lines.push("", "[本次 TAP 日志](complete.tap)", "", "SHA-256 `" + report.tapSha256 + "`");
   return lines.join("\n") + "\n";

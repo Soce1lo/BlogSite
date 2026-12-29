@@ -8,7 +8,7 @@ import { digest, validateSnapshot } from "../publisher/protocol";
 import { productionTarget, services } from "../publisher/site/engagement";
 import { screens } from "./utils/design-checks";
 import { openArticle, type NavigationAttempt } from "./engagement-navigation";
-import { verifyBrowser } from "../publisher/v2/browser";
+import { runContextCheck, verifyBrowser } from "../publisher/v2/browser";
 import { analytics, comments, giscusResource, isCounterRead, isDiscussionRead, isGiscusWidget, isPublicGiscusRead,
   matchesWidget } from "../publisher/v2/engagement-reads";
 import { withChromium } from "../publisher/v2/desktop-guard.mjs";
@@ -50,20 +50,35 @@ async function inspectCounter(route: string) {
   const paths = [target.pathname, "TOTAL"].map(p => new URL(counterUrl(services.goatcounter!, p)).pathname);
   const allowed = new Set(paths);
   await mkdir("output/playwright", { recursive: true });
-  const output = await mkdtemp("output/playwright/design-counter-");
+  let output = await mkdtemp("output/playwright/design-counter-");
   let runId = "", pixelAttempts = 0, passed = false;
   const reads: { scope: string; status: number; query: string; count: string | null; age: string | null }[] = [];
   const layouts: { name: string; value: string; visible: boolean; fits: boolean }[] = [];
+  const valid = () => pixelAttempts === 0 && reads.every(r => r.count !== null && r.query) &&
+    layouts.every(l => l.visible && l.fits && l.value === reads[0]?.count);
+  const report = async () => {
+    const data = { runId, route, reads, layouts, pixelAttempts, passed };
+    await writeFile(path.join(output, "report.json"), JSON.stringify(data, null, 2) + "\n");
+    console.log(JSON.stringify(data));
+  };
   try {
-    await withChromium(chromium, "blogsite", async (browser, watch) => {
+    await withChromium(chromium, "blogsite", async (browser, watch, info) => {
       const status = await desktopStatus();
-      if (status.state !== "active" || status.pid !== process.pid) throw new DesktopStop("DESKTOP_OWNER_LOST");
-      runId = status.runId;
+      if (status.state !== "active" || status.pid !== process.pid || status.runId !== info.runId) {
+        throw new DesktopStop("DESKTOP_OWNER_LOST");
+      }
+      if (runId) {
+        if (!valid()) process.exitCode = 1;
+        await report();
+        output = await mkdtemp("output/playwright/design-counter-");
+        reads.length = layouts.length = pixelAttempts = 0;
+      }
+      runId = info.runId;
       console.log(runId, output);
       const context = await browser.newContext({ serviceWorkers: "block", reducedMotion: "reduce", colorScheme: "light" });
       watch(context);
       context.setDefaultTimeout(6000);
-      try {
+      await runContextCheck(context, async () => {
         await context.routeWebSocket("**/*", socket => socket.close());
         await context.route("**/*", requestRoute => {
           const request = requestRoute.request();
@@ -108,17 +123,12 @@ async function inspectCounter(route: string) {
           layouts.push({ name, ...result });
           await page.screenshot({ path: path.join(output, name + ".png"), animations: "disabled" });
         }
-      } finally {
-        await context.close();
-      }
+      });
     });
-    passed = pixelAttempts === 0 && reads.length === 2 && reads.every(r => r.count !== null && r.query) &&
-      layouts.length === screens.length && layouts.every(l => l.visible && l.fits && l.value === reads[0].count);
+    passed = valid() && reads.length === 2 && layouts.length === screens.length;
     if (!passed) process.exitCode = 1;
   } finally {
-    const report = { runId, route, reads, layouts, pixelAttempts, passed };
-    await writeFile(path.join(output, "report.json"), JSON.stringify(report, null, 2) + "\n");
-    console.log(JSON.stringify(report));
+    await report();
   }
 }
 
@@ -132,6 +142,7 @@ async function publisher(release: string) {
   if (snapshot.baseRelease !== release || digest(snapshot.target) !== digest(productionTarget)) throw new Error();
   const events: unknown[] = [];
   const warnings = await verifyBrowser({ candidate: snapshot, previous: snapshot, target: productionTarget, intent: "site" }, {
+    onAttempt: () => { events.length = 0; },
     onServiceEvent: event => events.push(event),
   });
   console.log(JSON.stringify({ warnings, events }));
@@ -277,15 +288,26 @@ async function main() {
   if (!samples.length) throw new Error();
   if (samples.length !== examples.length) console.log("仅核验当前有公开篇章的集合");
   await mkdir("output/playwright", { recursive: true });
-  const output = await mkdtemp("output/playwright/design-engagement-");
+  let output = await mkdtemp("output/playwright/design-engagement-");
   const results: Awaited<ReturnType<typeof checkArticle>>[] = [];
   const navigation: NavigationAttempt[] = [];
   let runId = "", stage = "start";
+  const report = async () => {
+    await writeFile(path.join(output, "report.json"), JSON.stringify({ runId, stage, navigation, results }, null, 2) + "\n");
+    if (navigation.some(item => item.outcome !== "committed")) console.log(JSON.stringify({ navigation }));
+  };
   try {
-    await withChromium(chromium, "blogsite", async (browser, watch) => {
+    await withChromium(chromium, "blogsite", async (browser, watch, info) => {
       const status = await desktopStatus();
-      if (status.state !== "active" || status.pid !== process.pid) throw new DesktopStop("DESKTOP_OWNER_LOST");
-      runId = status.runId;
+      if (status.state !== "active" || status.pid !== process.pid || status.runId !== info.runId) {
+        throw new DesktopStop("DESKTOP_OWNER_LOST");
+      }
+      if (runId) {
+        await report();
+        output = await mkdtemp("output/playwright/design-engagement-");
+        navigation.length = results.length = 0;
+      }
+      runId = info.runId;
       console.log(runId, output);
       const cases = slow ? [samples[0]] : [...samples, samples[0]];
       for (const [i, sample] of cases.entries()) {
@@ -297,21 +319,18 @@ async function main() {
         });
         watch(context);
         context.setDefaultTimeout(5000);
-        try {
+        await runContextCheck(context, async () => {
           await context.routeWebSocket("**/*", socket => socket.close());
           const result = await checkArticle(context, await context.newPage(), sample, output, scenario, navigation);
           results.push(result);
           console.log(JSON.stringify(result));
           if (!result.ok) process.exitCode = 1;
-        } finally {
-          await context.close();
-        }
+        });
       }
       stage = "completed";
     });
   } finally {
-    await writeFile(path.join(output, "report.json"), JSON.stringify({ runId, stage, navigation, results }, null, 2) + "\n");
-    if (navigation.some(item => item.outcome !== "committed")) console.log(JSON.stringify({ navigation }));
+    await report();
   }
 }
 main().catch(error => {

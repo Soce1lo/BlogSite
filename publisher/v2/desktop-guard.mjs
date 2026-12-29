@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { claimDesktop, DesktopStop } from "./desktop-state.mjs";
 import { processTree } from "./desktop-processes.mjs";
+import { retryableBrowserFailure } from "./desktop-recovery.mjs";
 
 const defaults = { startupMs: 18000, connectMs: 7000, runMs: 100000,
   closeMs: 3500, pollMs: 1000, maxRssKiB: 2 * 1024 * 1024, maxCpu: 300, maxProcesses: 32 };
@@ -40,12 +41,26 @@ export function hostDiagnostics(stop) {
   };
 }
 
-// An injected driver is used only by isolated Node tests, never from an RPC
-// request. There is one launch attempt, owned until the exit check completes.
+export function isChromiumDisconnect(error) {
+  return error?.code !== "ERR_ASSERTION" && error?.name !== "AssertionError" && (error?.name === "TargetClosedError" ||
+    /browser has been closed|target (?:page, context or browser has been )?closed|page crashed|browser disconnected/iu.test(error?.message ?? ""));
+}
+
+// Only replay the browser check. Git, RPC, publishing and the test runner
+// stay outside this boundary.
 export async function supervise(project, driver, exercise, options = {}) {
+  const first = await runAttempt(project, driver, exercise, options, 1);
+  if (!first.retry) return first.value;
+  return (await runAttempt(project, driver, exercise, options, 2)).value;
+}
+
+async function runAttempt(project, driver, exercise, options, attempt) {
   const cfg = { ...defaults, ...options };
   if (options.signal?.aborted) throw new DesktopStop("DESKTOP_TIMEOUT");
-  const lease = await claimDesktop(project, options.testRoot);
+  const lease = await claimDesktop(project, options.testRoot, driver.snapshot);
+  const info = Object.freeze({ runId: lease.runId, attempt });
+  let released = false, launchRejected = false, exercising = false, pendingCheck;
+  let replayable = options.retry !== false && attempt === 1;
   let host, tree, timer, monitoring, failure, functionalError, result;
   let closing = false, closeRequested = false, cleaned = false, highCpu = 0;
   let treeExited = false, controlReleased = false;
@@ -54,10 +69,12 @@ export async function supervise(project, driver, exercise, options = {}) {
   let phase = "startup";
   const abort = new Promise(resolve => { cancel = resolve; });
   const stop = reason => {
-    if (!sealed && !failure) {
+    if (sealed) return;
+    if (["DESKTOP_INTERRUPTED", "DESKTOP_AUTH_WAIT", "DESKTOP_SANDBOX_FAILED",
+      "DESKTOP_RESOURCE_LIMIT", "DESKTOP_PROFILE_CLEANUP_FAILED"].includes(reason)) replayable = false;
+    if (!failure) {
       failure = new DesktopStop(reason, lease.runId);
-      // Publish the first failure before cleanup. A crash in the cleanup
-      // path must not erase the original incident or permit a second launch.
+      // Keep the first failure even if closing the browser also fails.
       written = lease.stopped(reason, phase).catch(() => {});
       cancel();
     }
@@ -92,10 +109,11 @@ export async function supervise(project, driver, exercise, options = {}) {
   options.signal?.addEventListener("abort", expired, { once: true });
   try {
     if (options.signal?.aborted) throw new DesktopStop("DESKTOP_TIMEOUT");
+    options.onAttempt?.(info);
     const launching = Promise.resolve().then(() => driver.launch(events));
     launching.then(late => {
       if (closing) void late.close().catch(() => {});
-    }, () => {});
+    }, () => { launchRejected = true; });
     try {
       host = await timed(launching, cfg.startupMs, "DESKTOP_START_TIMEOUT");
     } catch (error) {
@@ -119,17 +137,25 @@ export async function supervise(project, driver, exercise, options = {}) {
       try {
         phase = "checking";
         client.once?.("disconnected", events.disconnected);
-        result = await exercise(client, observe);
+        exercising = true;
+        result = await exercise(client, observe, info);
       } catch (error) {
-        if (error instanceof DesktopStop) throw error;
-        diagnostic(error?.message ?? "");
-        if (/browser has been closed|target closed|page crashed|browser disconnected/iu.test(error?.message ?? "")) {
-          stop("DESKTOP_CONNECTION_LOST");
+        if (error instanceof DesktopStop) {
+          replayable = false;
+          throw error;
         }
-        functionalError = error;
+        if (isChromiumDisconnect(error)) {
+          stop("DESKTOP_CONNECTION_LOST");
+        } else {
+          functionalError = { error };
+          replayable = false;
+        }
+      } finally {
+        exercising = false;
       }
     };
-    await timed(Promise.race([work(), abort]), cfg.runMs, "DESKTOP_TIMEOUT");
+    pendingCheck = work();
+    await timed(Promise.race([pendingCheck, abort]), cfg.runMs, "DESKTOP_TIMEOUT");
   } catch (error) {
     stop(error instanceof DesktopStop ? error.code : "DESKTOP_START_FAILED");
   } finally {
@@ -145,31 +171,47 @@ export async function supervise(project, driver, exercise, options = {}) {
       catch { stop("DESKTOP_CLOSE_FAILED"); }
       try {
         treeExited = Boolean(await tree?.reap(cfg.closeMs));
+      } catch { stop("DESKTOP_CLEANUP_UNVERIFIED"); }
+      try {
         controlReleased = await timed(host.controlReleased(), cfg.closeMs, "DESKTOP_CONTROL_BUSY");
         cleaned = treeExited && controlReleased;
         if (!controlReleased) stop("DESKTOP_CONTROL_BUSY");
       } catch { stop("DESKTOP_CLEANUP_UNVERIFIED"); }
     }
     if (!cleaned) stop("DESKTOP_CLEANUP_UNVERIFIED");
-    if (cleaned && !failure && driver.dispose) {
+    if ((cleaned || (!host && launchRejected)) && driver.dispose) {
       try { await driver.dispose(); }
       catch { stop("DESKTOP_PROFILE_CLEANUP_FAILED"); }
     }
-    // All observation channels have either closed or produced a sticky
-    // failure. Do not allow late stream callbacks to race the final record.
+    // Do not run two copies of a callback if it ignored the disconnect.
+    if (replayable && retryableBrowserFailure(failure?.code) && exercising) {
+      try { await timed(pendingCheck, cfg.closeMs, "DESKTOP_CHECK_PENDING"); }
+      catch { replayable = false; }
+    }
+    // Do not allow late stream callbacks to race the final record.
     sealed = true;
     options.signal?.removeEventListener("abort", expired);
     for (const signal of signals) lifecycle.off(signal, interrupted);
     await written;
     const reason = failure?.code ?? (functionalError ? "DESKTOP_CHECK_FAILED" : "DESKTOP_OK");
-    await lease.finish({ reason, cleaned, treeExited, controlReleased, ...tree?.stats() });
+    const stats = tree?.stats();
+    const observation = stats?.observation ?? (host && !stats?.processes.length
+      ? { kind: "unresolved", pid: host.pid } : undefined);
+    released = await lease.finish({ reason, cleaned, treeExited, controlReleased, ...stats, observation });
+    if (!cleaned && released && controlReleased && driver.dispose) {
+      try { await driver.dispose(); } catch { replayable = false; }
+    }
   }
-  if (failure) throw failure;
-  if (functionalError) throw functionalError;
-  return result;
+  if (failure) {
+    if (replayable && !options.signal?.aborted && released && retryableBrowserFailure(failure.code) &&
+        (host ? controlReleased && tree?.stats().processes.length : launchRejected)) return { retry: true };
+    throw failure;
+  }
+  if (functionalError) throw functionalError.error;
+  return { value: result };
 }
 
-export async function withChromium(chromium, project, exercise, signal) {
+export async function withChromium(chromium, project, exercise, signal, { retry = true, onAttempt } = {}) {
   if (chromium.name() !== "chromium" || !["blogsite", "plugin-fixture"].includes(project)) {
     throw new DesktopStop("DESKTOP_HOST_PROHIBITED");
   }
@@ -184,6 +226,6 @@ export async function withChromium(chromium, project, exercise, signal) {
       if (events.cancelled()) throw new DesktopStop("DESKTOP_INTERRUPTED");
       return launchChrome(chromium, home, events);
     },
-    dispose: () => rm(home, { recursive: true, force: true }),
-  }, exercise, { signal });
+    dispose: () => home && rm(home, { recursive: true, force: true }),
+  }, exercise, { signal, retry, onAttempt });
 }

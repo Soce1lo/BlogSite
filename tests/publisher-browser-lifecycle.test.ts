@@ -50,7 +50,7 @@ test("线上验证只持有一个浏览环境，桌面释放后再创建独立�
   assert.equal(f.opened[1].isMobile, true);
 });
 
-test("检查中断或清理失败会结束本次验证，不并行创建或自动重试", async () => {
+test("视口内断言或清理失败会结束本次检查，视口层不重复创建环境", async () => {
   for (const device of ["desktop", "mobile"] as const) {
     const f = profiles();
     f.checks[device] = async () => { throw new Error("invalid layout"); };
@@ -66,4 +66,20 @@ test("检查中断或清理失败会结束本次验证，不并行创建或自�
   await assert.rejects(checkViewports(cancelled.browser, cancelled.checks, controller.signal), { name: "AbortError" });
   assert.equal(cancelled.opened.length, 1);
   assert.equal(cancelled.live.size, 0);
+});
+
+test("内容检查和关闭同时失败时保留原断言，不把断言改判成可重试的断管", async () => {
+  for (const device of ["desktop", "mobile"] as const) {
+    let closed = 0;
+    const f = profiles(() => {
+      if (++closed === (device === "desktop" ? 1 : 2)) {
+        throw Object.assign(new Error("Target page, context or browser has been closed"), { name: "TargetClosedError" });
+      }
+    });
+    const assertion = new assert.AssertionError({ message: "article mismatch" });
+    f.checks[device] = async () => { throw assertion; };
+    await assert.rejects(checkViewports(f.browser, f.checks), error => error === assertion);
+    assert.equal(f.live.size, 0);
+    assert.equal(f.opened.length, closed);
+  }
 });

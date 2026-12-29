@@ -4,7 +4,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
 import type { Browser, BrowserContext, Page as BrowserPage, Request, Route } from "playwright-core";
 import { chromium } from "playwright-core";
-import { withChromium } from "./desktop-guard.mjs";
+import { isChromiumDisconnect, withChromium, type ChromiumAttempt } from "./desktop-guard.mjs";
 import { desktopRoot, desktopStatus, DesktopStop } from "./desktop-state.mjs";
 import { DeliveryError, requireDelivery } from "./delivery-artifact";
 import type { DeliveryInput } from "./ports";
@@ -45,13 +45,14 @@ interface BrowserOptions {
   allowThirdParty?: boolean;
   signal?: AbortSignal;
   onServiceEvent?: (entry: ServiceEvent) => void;
+  onAttempt?: (info: ChromiumAttempt) => void;
 }
 
 export async function verifyBrowser(input: BrowserInput, options: BrowserOptions = {}) {
   try {
-    return await withChromium(chromium, "blogsite", async (browser, watch) => {
+    return await withChromium(chromium, "blogsite", async (browser, watch, { runId }) => {
       const status = await desktopStatus();
-      if (status.state !== "active" || status.pid !== process.pid || status.project !== "blogsite") {
+      if (status.state !== "active" || status.pid !== process.pid || status.project !== "blogsite" || status.runId !== runId) {
         throw new DesktopStop("DESKTOP_OWNER_LOST");
       }
       const started = performance.now();
@@ -63,17 +64,35 @@ export async function verifyBrowser(input: BrowserInput, options: BrowserOptions
         if (count++ < 128) events.push({ ...event, elapsedMs: Math.round(performance.now() - started) });
         options.onServiceEvent?.(event);
       };
-      const warnings = await observeBrowser(browser, input, { ...options, onServiceEvent }, watch);
-      const artifactDigest = /^[a-f0-9]{64}$/u.test(input.artifactDigest ?? "") ? input.artifactDigest : undefined;
-      const summary = { runId: status.runId, artifactDigest, events, truncated: count > events.length, warnings };
-      await writeFile(path.join(desktopRoot(), status.runId + ".services.json"), JSON.stringify(summary) + "\n",
-        { mode: 0o600, flag: "wx" });
-      return warnings;
-    }, options.signal);
+      const warnings = new Set<string>();
+      let partial = true;
+      try {
+        await observeBrowser(browser, input, { ...options, onServiceEvent }, watch, warnings);
+        partial = false;
+        return [...warnings].sort();
+      } finally {
+        const artifactDigest = /^[a-f0-9]{64}$/u.test(input.artifactDigest ?? "") ? input.artifactDigest : undefined;
+        const summary = { runId, artifactDigest, events, truncated: count > events.length, warnings: [...warnings].sort(), partial };
+        await writeFile(path.join(desktopRoot(), runId + ".services.json"), JSON.stringify(summary) + "\n",
+          { mode: 0o600, flag: "wx" });
+      }
+    }, options.signal, { onAttempt: options.onAttempt });
   } catch (error) {
     if (error instanceof DesktopStop || error instanceof BrowserVerificationError) throw error;
     throw new DeliveryError("ONLINE_BROWSER_UNAVAILABLE");
   }
+}
+
+// A disconnect during cleanup must not turn a failed check into a
+// transport failure that the supervisor could replay.
+export async function runContextCheck(context: Pick<BrowserContext, "close">, check: () => Promise<void>) {
+  try {
+    await check();
+  } catch (error) {
+    try { await context.close(); } catch { /* Keep the first error. */ }
+    throw error;
+  }
+  await context.close();
 }
 
 // Each profile has its own theme, history, renderers and request interception.
@@ -92,21 +111,18 @@ export async function checkViewports(
     const context = await browser.newContext({
       serviceWorkers: "block", colorScheme: "light", forcedColors: "none", ...profiles[name],
     });
-    try {
+    await runContextCheck(context, async () => {
       signal?.throwIfAborted();
       context.setDefaultTimeout(clientTimeout);
       await checks[name](context);
-    } finally {
-      await context.close();
-    }
+    });
   }
 }
 
 async function observeBrowser(browser: Browser, input: BrowserInput, options: BrowserOptions,
-  watch: (context: BrowserContext) => void) {
+  watch: (context: BrowserContext) => void, warnings: Set<string>) {
   const base = new URL(input.target.baseUrl);
   const href = (route: string) => new URL(route.slice(1), base);
-  const warnings = new Set<string>();
   let broken = false;
   const interrupted = new Set<string>();
   let active: { context: BrowserContext; topic: Discussion; confirmed: boolean; deadline: number } | undefined;
@@ -490,9 +506,8 @@ async function observeBrowser(browser: Browser, input: BrowserInput, options: Br
     await checkViewports(browser, { desktop: desktopChecks, mobile: mobileChecks }, options.signal);
     check = "first-party-resources";
     requireDelivery(!broken && interrupted.size === 0, "ONLINE_BROWSER_FAILED");
-    return [...warnings].sort();
   } catch (error) {
-    if (error instanceof BrowserVerificationError) throw error;
+    if (error instanceof BrowserVerificationError || isChromiumDisconnect(error)) throw error;
     throw new BrowserVerificationError(check);
   }
 }
